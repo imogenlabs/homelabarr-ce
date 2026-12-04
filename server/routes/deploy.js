@@ -37,6 +37,15 @@ export default function deployRoutes({
         });
       }
 
+      // Older scripts may still post the retired standalone id. Say so now instead
+      // of acknowledging a deploy that the bridge cannot find a template for.
+      if (appId === 'it-tools') {
+        return res.status(410).json({
+          error: 'App id retired',
+          details: "'it-tools' is no longer a standalone deploy. Deploy 'self-hosted-it-tools' from the catalog. A container left by the old route (homelabarr-it-tools-*) can be removed from the dashboard."
+        });
+      }
+
       if (!config || typeof config !== 'object') {
         return res.status(400).json({
           error: 'Configuration object is required',

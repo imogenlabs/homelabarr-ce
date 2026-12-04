@@ -171,6 +171,10 @@ jobs:
           status=$(api -o /tmp/app-logs -w '%{http_code}' "$base/containers/it-tools/logs")
           echo "Logs HTTP status: $status"
           [[ "$status" == 200 ]]
+          # A Docker failure still answers 200 with a stock "Logs unavailable" line, so
+          # read the body. The route trims 8 characters off each line; "not accessible"
+          # is the part of that line that survives.
+          jq -e '.success == true and (.logs | length > 0) and (.logs | contains("not accessible") | not)' /tmp/app-logs
           status=$(api -X POST -o /dev/null -w '%{http_code}' "$base/containers/it-tools/stop")
           echo "Stop HTTP status: $status"
           [[ "$status" == 200 ]]
@@ -178,7 +182,10 @@ jobs:
           status=$(api -X DELETE -o /dev/null -w '%{http_code}' "$base/containers/it-tools")
           echo "Remove HTTP status: $status"
           [[ "$status" == 200 ]]
-          ! docker inspect it-tools >/dev/null 2>&1
+          if docker inspect it-tools >/dev/null 2>&1; then
+            echo "it-tools still exists after removal"
+            exit 1
+          fi
           echo "it-tools was listed, logged, stopped and removed"
       # Plain docker, not compose: CORS_ORIGIN was exported inside the README
       # step only, so compose refuses to interpolate here and would hide the logs.

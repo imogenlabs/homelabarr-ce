@@ -340,6 +340,24 @@ describe('AC2 — POST /deploy input validation and CLI bridge delegation', () =
     expect(res.body.error).toBe('App ID is required');
   });
 
+  it('refuses the retired it-tools id with 410 and starts nothing', async () => {
+    const cliBridge = { deployApplication: vi.fn() };
+    const streamingCLIBridge = { deployApplicationWithProgress: vi.fn() };
+    const { app } = buildApp({ cliBridge, streamingCLIBridge });
+
+    const res = await request(app)
+      .post('/deploy')
+      .set('Cookie', adminCookie())
+      .set('x-requested-with', 'XMLHttpRequest')
+      .send({ appId: 'it-tools', config: {} });
+
+    expect(res.status).toBe(410);
+    expect(res.body.error).toBe('App id retired');
+    expect(res.body.details).toContain('self-hosted-it-tools');
+    expect(cliBridge.deployApplication).not.toHaveBeenCalled();
+    expect(streamingCLIBridge.deployApplicationWithProgress).not.toHaveBeenCalled();
+  });
+
   it('rejects a missing config with 400 (with the Configuration error body)', async () => {
     const { app } = buildApp({ cliBridge: null });
 
