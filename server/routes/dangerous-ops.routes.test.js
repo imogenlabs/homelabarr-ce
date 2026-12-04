@@ -4,10 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 // HLCE-229: integration tests for the highest-blast-radius operations —
-// container delete (dockerode), deploy spawn(docker run), and the
+// container delete (dockerode), the container list (dockerode), and the
 // compose down -v removal path. These exercise the real route factories
 // (containers.js, deploy.js, applications.js) and the REAL requireAuth
-// middleware, with child_process (execSync/spawn) and the dockerManager /
+// middleware, with child_process (execSync/exec) and the dockerManager /
 // cliBridge collaborators mocked per the ticket Test Plan.
 //
 // The verb-allowlist + safeJoin path seal that backs `down -v` lives one
@@ -29,18 +29,15 @@ process.env.BCRYPT_COST = '4';
 process.env.RATE_LIMIT_DISABLED = 'true';
 delete process.env.SMTP_HOST;
 
-// child_process is mocked at the module level so containers.js (execSync for
-// `docker ps` — the per-container stats sweep now goes through dockerode, not a
-// shell, per HLCE-283) and deploy.js (spawn) all receive the fakes. The `exec`
-// fake stays so the list-stats tests can assert no `docker stats`/`docker
-// inspect` command is ever built. vi.mock is hoisted above imports.
+// child_process stays mocked so the tests can prove no route builds a shell
+// command: the container list and the stats sweep go through dockerode.
+// vi.mock is hoisted above imports.
 vi.mock('child_process', () => ({
   execSync: vi.fn(),
   exec: vi.fn(),
-  spawn: vi.fn(),
 }));
 
-let request, express, cookieParser, execSync, exec, spawn;
+let request, express, cookieParser, execSync, exec;
 let requireAuth, optionalAuth, generateToken;
 let containerRoutes, deployRoutes, applicationRoutes;
 
@@ -48,7 +45,7 @@ beforeAll(async () => {
   request = (await import('supertest')).default;
   express = (await import('express')).default;
   cookieParser = (await import('cookie-parser')).default;
-  ({ execSync, exec, spawn } = await import('child_process'));
+  ({ execSync, exec } = await import('child_process'));
   const auth = await import('../auth.js');
   requireAuth = auth.requireAuth;
   optionalAuth = auth.optionalAuth;
@@ -61,7 +58,6 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.mocked(execSync).mockReset();
   vi.mocked(exec).mockReset();
-  vi.mocked(spawn).mockReset();
   // Reset the shared logger spies so per-test assertions on logger.info/warn/error
   // (HLCE-277 mutation-hardening) don't pick up calls from an earlier test.
   silentLogger.info.mockClear();
@@ -108,8 +104,23 @@ function buildApp(overrides = {}) {
   return { app, deps, logActivity };
 }
 
+// A container as docker.listContainers() returns it.
+function apiContainer(overrides = {}) {
+  return {
+    Id: 'abc123hex',
+    Names: ['/plex'],
+    Image: 'plex:latest',
+    State: 'running',
+    Status: 'Up',
+    Ports: [],
+    Created: 1700000000,
+    Labels: {},
+    ...overrides,
+  };
+}
+
 // A dockerManager double whose getContainer() returns spy-able container ops.
-function dockerManagerStub({ status = 'available', container } = {}) {
+function dockerManagerStub({ status = 'available', container, listed = [], listError } = {}) {
   const c = container || {
     inspect: vi.fn().mockResolvedValue({ State: { Running: false } }),
     stop: vi.fn().mockResolvedValue(undefined),
@@ -119,7 +130,10 @@ function dockerManagerStub({ status = 'available', container } = {}) {
     stats: vi.fn().mockResolvedValue({}),
     logs: vi.fn().mockResolvedValue(Buffer.from('ts-line-1\n')),
   };
-  const docker = { getContainer: vi.fn().mockReturnValue(c) };
+  const docker = {
+    getContainer: vi.fn().mockReturnValue(c),
+    listContainers: listError ? vi.fn().mockRejectedValue(listError) : vi.fn().mockResolvedValue(listed),
+  };
   return {
     _docker: docker,
     _container: c,
@@ -312,103 +326,8 @@ describe('AC1/AC3 — DELETE /applications/:appId (remove, optionally with volum
   });
 });
 
-describe('AC2 — POST / deploy spawns docker with an argv array (no shell)', () => {
-  function fakeChild() {
-    return { stdout: { on: vi.fn() }, stderr: { on: vi.fn() }, on: vi.fn(), kill: vi.fn() };
-  }
-
-  it('it-tools deploy calls spawn("docker", [argv], opts) with NO shell', async () => {
-    vi.mocked(spawn).mockReturnValue(fakeChild());
-    const { app, logActivity } = buildApp({ cliBridge: null });
-
-    const res = await request(app)
-      .post('/deploy')
-      .set('Cookie', adminCookie())
-      .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools', config: { port: '8080' } });
-
-    expect(res.status).toBe(200);
-    expect(spawn).toHaveBeenCalledTimes(1);
-    const [cmd, args, opts] = vi.mocked(spawn).mock.calls[0];
-    expect(cmd).toBe('docker');
-    expect(Array.isArray(args)).toBe(true);
-    // Mutation-hardening (HLCE-277): pin the full argv so the run/-d/--name/--restart/
-    // unless-stopped/-p/image string literals are all asserted (not just `run`).
-    expect(args[0]).toBe('run');
-    expect(args).toContain('-d');
-    expect(args).toContain('--name');
-    expect(args).toContain('--restart');
-    expect(args).toContain('unless-stopped');
-    expect(args).toContain('-p');
-    expect(args).toContain('8080:80');
-    expect(args).toContain('corentinth/it-tools:latest');
-    // the generated container name carries the appId prefix
-    const nameArg = args[args.indexOf('--name') + 1];
-    expect(nameArg).toMatch(/^homelabarr-it-tools-\d+$/);
-    // critical: no shell interpretation
-    expect(opts?.shell).toBeUndefined();
-    expect(opts).toMatchObject({ stdio: ['pipe', 'pipe', 'pipe'] });
-    // and the success body reflects the docker-cli path verbatim
-    expect(res.body).toMatchObject({
-      success: true,
-      message: 'it-tools deployed successfully using Docker CLI',
-      containerId: 'generated-by-docker',
-      url: 'http://localhost:8080',
-      source: 'docker-cli',
-      appId: 'it-tools',
-      port: 8080,
-    });
-    expect(res.body.containerName).toMatch(/^homelabarr-it-tools-\d+$/);
-    // the startup log names the app + the mode (Template Mode here, no cliBridge) —
-    // pins the L26 template string + the `cliBridge ? 'CLI Bridge' : 'Template Mode'`.
-    expect(silentLogger.info).toHaveBeenCalledWith(expect.stringContaining('Starting deployment of it-tools using Template Mode'));
-    // and the docker argv is echoed to the log (the dockerArgs.join(' ')) — kills L60.
-    expect(silentLogger.info).toHaveBeenCalledWith(expect.stringContaining('docker run -d --name'));
-    // the deploy is logged against the authed user (u-admin), proving the
-    // `req.user?.id || 'anonymous'` chain resolves to the real id (kills L95/L96).
-    expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({
-      action: 'application_deployed', targetType: 'application', targetId: 'it-tools',
-      targetName: 'it-tools', userId: 'u-admin', username: 'admin', details: { mode: 'docker-cli' },
-    }));
-  });
-
-  it('it-tools deploy defaults the port to 8080 when config omits it', async () => {
-    // config.port || '8080' → the default string. Kills the `|| '8080'` mutant.
-    vi.mocked(spawn).mockReturnValue(fakeChild());
-    const { app } = buildApp({ cliBridge: null });
-    const res = await request(app)
-      .post('/deploy')
-      .set('Cookie', adminCookie())
-      .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools', config: { somethingElse: 'x' } });
-    expect(res.status).toBe(200);
-    const [, args] = vi.mocked(spawn).mock.calls[0];
-    expect(args).toContain('8080:80');
-    expect(res.body).toMatchObject({ port: 8080, url: 'http://localhost:8080' });
-  });
-
-  it('a malicious port is passed as ONE literal argv element, never shell-evaluated', async () => {
-    vi.mocked(spawn).mockReturnValue(fakeChild());
-    const { app } = buildApp({ cliBridge: null });
-    const evilPort = '8080 && rm -rf / #';
-
-    const res = await request(app)
-      .post('/deploy')
-      .set('Cookie', adminCookie())
-      .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools', config: { port: evilPort } });
-
-    expect(res.status).toBe(200);
-    const [, args] = vi.mocked(spawn).mock.calls[0];
-    // the port mapping is exactly one element, containing the raw string verbatim
-    expect(args).toContain(`${evilPort}:80`);
-    // and the metacharacters were NOT split into separate argv tokens
-    expect(args).not.toContain('rm');
-    expect(args).not.toContain('&&');
-  });
-
-  it('rejects a missing appId with 400 (with the App ID error body) before any spawn', async () => {
-    vi.mocked(spawn).mockReturnValue(fakeChild());
+describe('AC2 — POST /deploy input validation and CLI bridge delegation', () => {
+  it('rejects a missing appId with 400 (with the App ID error body)', async () => {
     const { app } = buildApp({ cliBridge: null });
 
     const res = await request(app)
@@ -419,44 +338,38 @@ describe('AC2 — POST / deploy spawns docker with an argv array (no shell)', ()
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('App ID is required');
-    expect(spawn).not.toHaveBeenCalled();
   });
 
-  it('rejects a missing config with 400 (with the Configuration error body) before any spawn', async () => {
-    vi.mocked(spawn).mockReturnValue(fakeChild());
+  it('rejects a missing config with 400 (with the Configuration error body)', async () => {
     const { app } = buildApp({ cliBridge: null });
 
     const res = await request(app)
       .post('/deploy')
       .set('Cookie', adminCookie())
       .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools' });
+      .send({ appId: 'media-servers-plex' });
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Configuration object is required');
-    expect(spawn).not.toHaveBeenCalled();
   });
 
   it('rejects a NON-OBJECT config (string) with 400 — the `typeof config !== object` clause', async () => {
     // appId is present but config is a string. With the real `!config || typeof
     // config !== 'object'` this is a 400; a `||` → `&&` mutation would let it
     // through (since !config is false), so this test pins the OR.
-    vi.mocked(spawn).mockReturnValue(fakeChild());
     const { app } = buildApp({ cliBridge: null });
 
     const res = await request(app)
       .post('/deploy')
       .set('Cookie', adminCookie())
       .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools', config: 'not-an-object' });
+      .send({ appId: 'media-servers-plex', config: 'not-an-object' });
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Configuration object is required');
-    expect(spawn).not.toHaveBeenCalled();
   });
 
-  it('non-it-tools deploy with a CLI bridge delegates to cliBridge.deployApplication (no raw spawn)', async () => {
-    vi.mocked(spawn).mockReturnValue(fakeChild());
+  it('deploy with a CLI bridge delegates to cliBridge.deployApplication', async () => {
     const cliBridge = { deployApplication: vi.fn().mockResolvedValue({ id: 'dep-1' }) };
     const { app } = buildApp({ cliBridge, streamingCLIBridge: null });
 
@@ -481,11 +394,10 @@ describe('AC2 — POST / deploy spawns docker with an argv array (no shell)', ()
       // mode omitted → defaults to { type: 'standard', useAuthentik: false }
       { type: 'standard', useAuthentik: false }
     );
-    expect(spawn).not.toHaveBeenCalled();
   });
 });
 
-describe('AC4 — execSync stats/inspect path cannot be injected via container id', () => {
+describe('AC4 — container list and stats go through dockerode, never a shell', () => {
   it('GET /containers/:id/stats uses dockerode (getContainer), never execSync', async () => {
     const container = {
       stats: vi.fn().mockResolvedValue({}),
@@ -504,18 +416,15 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
     expect(execSync).not.toHaveBeenCalled();
   });
 
-  it('the list-stats sweep uses dockerode (getContainer) with the ps-derived id, never a shell (HLCE-283)', async () => {
-    // docker ps -a (execSync) returns one container whose Id is a benign hex
-    // string; the per-container stats/inspect sweep now goes through dockerode
-    // (getContainer().stats()/.inspect()) — no `docker stats`/`docker inspect`
-    // command is ever built, so there's no shell string to inject into.
-    const psJson = JSON.stringify({ ID: 'abc123hex', Names: 'plex', Image: 'plex:latest', State: 'running', Status: 'Up', Ports: '', CreatedAt: '', Labels: '' });
-    vi.mocked(execSync).mockImplementation((command) => command.includes('docker ps') ? psJson + '\n' : '');
+  it('the list-stats sweep uses dockerode (getContainer) with the listed id, never a shell', async () => {
+    // The list comes from dockerode's listContainers; the per-container
+    // stats and inspect sweep also goes through dockerode, so no shell
+    // command is ever built.
     const container = {
       stats: vi.fn().mockResolvedValue({}),
       inspect: vi.fn().mockResolvedValue({ Config: {}, Mounts: [], State: { StartedAt: new Date(0).toISOString() } }),
     };
-    const dockerManager = dockerManagerStub({ container });
+    const dockerManager = dockerManagerStub({ container, listed: [apiContainer({ Id: 'abc123hex' })] });
     const { app } = buildApp({ dockerManager });
 
     const res = await request(app)
@@ -523,25 +432,22 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
       .set('Cookie', adminCookie());
 
     expect(res.status).toBe(200);
-    // ps via execSync; the stats/inspect sweep via dockerode against the
-    // ps-derived id only — and NEVER a `docker stats`/`docker inspect` shell-out.
-    expect(vi.mocked(execSync).mock.calls.some((c) => c[0].includes('docker ps'))).toBe(true);
-    expect(vi.mocked(exec).mock.calls.some((c) => c[0].includes('docker stats') || c[0].includes('docker inspect'))).toBe(false);
+    expect(dockerManager._docker.listContainers).toHaveBeenCalledWith({ all: true });
+    expect(execSync).not.toHaveBeenCalled();
+    expect(exec).not.toHaveBeenCalled();
     expect(dockerManager._docker.getContainer).toHaveBeenCalledWith('abc123hex');
     expect(container.stats).toHaveBeenCalledWith({ stream: false });
     expect(container.inspect).toHaveBeenCalledTimes(1);
   });
 
   it('GET /containers?stats=true computes stats from dockerode objects (calculateCPU/Memory/Network/Uptime)', async () => {
-    // After the HLCE-283 refactor the list-stats sweep reads the dockerode stats
-    // object (the same shape GET /containers/:id/stats consumes) instead of
-    // parsing `docker stats` CLI strings. Feed a realistic stats object and prove
-    // the calculate* helpers transform it.
+    // The list-stats sweep reads the dockerode stats object (the same shape
+    // GET /containers/:id/stats consumes). Feed a realistic one and prove the
+    // calculate* helpers transform it.
     //   cpuDelta = 200-100 = 100 ; systemDelta = 2000-1000 = 1000 ; 1 cpu
     //   cpu% = 100/1000 * 1 * 100 = 10
     //   mem usage = 268435456 - 0 cache = 268435456 ; limit 1073741824 → 25%
-    const ps = JSON.stringify({ ID: 'statsid', Names: 'plex', Image: 'plex:latest', State: 'running', Status: 'Up', Ports: '', CreatedAt: '', Labels: '' });
-    vi.mocked(execSync).mockImplementation((command) => command.includes('docker ps') ? ps + '\n' : '');
+    const listed = [apiContainer({ Id: 'statsid' })];
     const container = {
       stats: vi.fn().mockResolvedValue({
         cpu_stats: { cpu_usage: { total_usage: 200 }, system_cpu_usage: 2000, online_cpus: 1 },
@@ -551,7 +457,7 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
       }),
       inspect: vi.fn().mockResolvedValue({ Config: { Image: 'plex' }, Mounts: [], State: { StartedAt: new Date(Date.now() - 3000).toISOString() } }),
     };
-    const dockerManager = dockerManagerStub({ container });
+    const dockerManager = dockerManagerStub({ container, listed });
     const { app } = buildApp({ dockerManager });
 
     const res = await request(app).get('/containers?stats=true').set('Cookie', adminCookie());
@@ -572,13 +478,12 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
   it('GET /containers?stats=true falls back to zeroed stats when a container stats call rejects', async () => {
     // A per-container dockerode failure (e.g. the container vanished mid-sweep)
     // must degrade to the zeroed-stats entry, not 500 the whole list.
-    const ps = JSON.stringify({ ID: 'badid', Names: 'x', Image: 'i', State: 'running', Status: 'Up', Ports: '', CreatedAt: '', Labels: '' });
-    vi.mocked(execSync).mockImplementation((command) => command.includes('docker ps') ? ps + '\n' : '');
+    const listed = [apiContainer({ Id: 'badid' })];
     const container = {
       stats: vi.fn().mockRejectedValue(new Error('no such container')),
       inspect: vi.fn().mockRejectedValue(new Error('no such container')),
     };
-    const dockerManager = dockerManagerStub({ container });
+    const dockerManager = dockerManagerStub({ container, listed });
     const { app } = buildApp({ dockerManager });
     const res = await request(app).get('/containers?stats=true').set('Cookie', adminCookie());
     expect(res.status).toBe(200);
@@ -594,13 +499,12 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
     // memory_stats.limit 0 → calculateMemoryUsage substitutes limit 1 and the
     // usage/limit ratio is tiny → percentage ~0. networks absent → {} (kills the
     // calculateNetworkUsage guard mutant).
-    const ps = JSON.stringify({ ID: 'zid', Names: 'a', Image: 'i', State: 'running', Status: 'Up', Ports: '', CreatedAt: '', Labels: '' });
-    vi.mocked(execSync).mockImplementation((command) => command.includes('docker ps') ? ps + '\n' : '');
+    const listed = [apiContainer({ Id: 'zid' })];
     const container = {
       stats: vi.fn().mockResolvedValue({ memory_stats: { usage: 500, limit: 0, stats: {} } }),
       inspect: vi.fn().mockResolvedValue({ Config: {}, Mounts: [], State: { StartedAt: new Date().toISOString() } }),
     };
-    const dockerManager = dockerManagerStub({ container });
+    const dockerManager = dockerManagerStub({ container, listed });
     const { app } = buildApp({ dockerManager });
     const res = await request(app).get('/containers?stats=true').set('Cookie', adminCookie());
     expect(res.status).toBe(200);
@@ -628,18 +532,51 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
     expect(res.body.stats.memory).toMatchObject({ usage: 100, limit: 200, percentage: 50 });
   });
 
-  it('GET /containers maps empty-valued and missing labels correctly', async () => {
-    // 'k1=v1,k2=' → { k1:'v1', k2:'' }: the `value || ''` keeps an empty string,
-    // and a key with no '=' contributes ''. Kills the Labels-reduce mutants.
-    const ps = JSON.stringify({ ID: 'lid', Names: 'a', Image: 'i', State: 'running', Status: 'Up', Ports: '8.8.8.8:90->90/tcp', CreatedAt: '', Labels: 'k1=v1,k2=' });
-    vi.mocked(execSync).mockReturnValue(ps + '\n');
-    const dockerManager = dockerManagerStub();
+  it('GET /containers keeps label values that contain = or , and empty values intact', async () => {
+    const labels = { k1: 'v1', k2: '', 'traefik.http.routers.x.rule': 'Host(`a.com`) && PathPrefix(`/a`)', opts: 'a=b,c=d' };
+    const dockerManager = dockerManagerStub({ listed: [apiContainer({ Id: 'lid', Labels: labels })] });
     const { app } = buildApp({ dockerManager });
     const res = await request(app).get('/containers').set('Cookie', adminCookie());
     expect(res.status).toBe(200);
-    expect(res.body.containers[0].Labels).toEqual({ k1: 'v1', k2: '' });
-    // the public-port regex pulls 90 out of the mapping string
-    expect(res.body.containers[0].Ports).toEqual([{ PublicPort: '90' }]);
+    expect(res.body.containers[0].Labels).toEqual(labels);
+  });
+
+  it('GET /containers reports the first published port, even when several are mapped', async () => {
+    const dockerManager = dockerManagerStub({
+      listed: [apiContainer({
+        Id: 'multi',
+        Ports: [
+          { PrivatePort: 9000, Type: 'tcp' },
+          { IP: '0.0.0.0', PrivatePort: 80, PublicPort: 8080, Type: 'tcp' },
+          { IP: '0.0.0.0', PrivatePort: 443, PublicPort: 8443, Type: 'tcp' },
+        ],
+      })],
+    });
+    const { app } = buildApp({ dockerManager });
+    const res = await request(app).get('/containers').set('Cookie', adminCookie());
+    expect(res.status).toBe(200);
+    expect(res.body.containers[0].Ports).toEqual([{ PublicPort: '8080' }]);
+  });
+
+  it('GET /containers reports an empty PublicPort when nothing is published', async () => {
+    const dockerManager = dockerManagerStub({
+      listed: [
+        apiContainer({ Id: 'none', Ports: [] }),
+        apiContainer({ Id: 'internal', Ports: [{ PrivatePort: 9000, Type: 'tcp' }] }),
+      ],
+    });
+    const { app } = buildApp({ dockerManager });
+    const res = await request(app).get('/containers').set('Cookie', adminCookie());
+    expect(res.status).toBe(200);
+    expect(res.body.containers.map((c) => c.Ports)).toEqual([[{ PublicPort: '' }], [{ PublicPort: '' }]]);
+  });
+
+  it('GET /containers tolerates a container with no Names, Ports or Labels', async () => {
+    const dockerManager = dockerManagerStub({ listed: [{ Id: 'bare', Image: 'i', State: 'exited', Status: 'Exited', Created: 1 }] });
+    const { app } = buildApp({ dockerManager });
+    const res = await request(app).get('/containers').set('Cookie', adminCookie());
+    expect(res.status).toBe(200);
+    expect(res.body.containers[0]).toMatchObject({ Id: 'bare', Names: [], Labels: {}, Ports: [{ PublicPort: '' }] });
   });
 });
 
@@ -647,10 +584,19 @@ describe('AC4 — execSync stats/inspect path cannot be injected via container i
 // route files) — start/stop/restart/logs/list all share the same
 // auth + 503 + dockerManager contract as delete.
 describe('AC5 — supporting container lifecycle handlers (auth + 503 + happy path)', () => {
-  it('GET /containers (no stats) parses `docker ps` output', async () => {
-    const psJson = JSON.stringify({ ID: 'id1', Names: 'app1', Image: 'img:latest', State: 'running', Status: 'Up 2h', Ports: '0.0.0.0:8080->80/tcp', CreatedAt: '', Labels: 'a=b' });
-    vi.mocked(execSync).mockReturnValue(psJson + '\n');
-    const dockerManager = dockerManagerStub();
+  it('GET /containers (no stats) maps the Docker API list into the shape the UI reads', async () => {
+    const dockerManager = dockerManagerStub({
+      listed: [apiContainer({
+        Id: 'id1',
+        Names: ['/app1'],
+        Image: 'img:latest',
+        State: 'running',
+        Status: 'Up 2h',
+        Ports: [{ IP: '0.0.0.0', PrivatePort: 80, PublicPort: 8080, Type: 'tcp' }],
+        Created: 1700000000,
+        Labels: { a: 'b' },
+      })],
+    });
     const { app } = buildApp({ dockerManager });
 
     const res = await request(app).get('/containers').set('Cookie', adminCookie());
@@ -659,24 +605,22 @@ describe('AC5 — supporting container lifecycle handlers (auth + 503 + happy pa
     expect(res.body.success).toBe(true);
     expect(res.body.containers).toHaveLength(1);
     const c = res.body.containers[0];
-    // Mutation-hardening (HLCE-277): assert the full mapped shape, not just Id —
-    // kills the field-rename / Names-prefix / Labels-split / Ports-regex mutants.
     expect(c.Id).toBe('id1');
     expect(c.Names).toEqual(['/app1']);
     expect(c.Image).toBe('img:latest');
     expect(c.State).toBe('running');
     expect(c.Status).toBe('Up 2h');
-    // Labels 'a=b' splits into { a: 'b' }; Ports parses the public port out of the mapping
+    expect(c.Created).toBe(1700000000);
     expect(c.Labels).toEqual({ a: 'b' });
     expect(c.Ports).toEqual([{ PublicPort: '8080' }]);
-    // basic (no-stats) info is zeroed and the live docker status echoes back
     expect(c.stats).toEqual({ cpu: 0, memory: { usage: 0, limit: 0, percentage: 0 }, network: {}, uptime: 0 });
     expect(res.body.docker).toMatchObject({ status: 'connected' });
+    expect(dockerManager._docker.listContainers).toHaveBeenCalledWith({ all: true });
+    expect(execSync).not.toHaveBeenCalled();
   });
 
-  it('GET /containers returns an empty list (not a crash) when `docker ps` throws', async () => {
-    vi.mocked(execSync).mockImplementation(() => { throw new Error('no docker'); });
-    const dockerManager = dockerManagerStub();
+  it('GET /containers returns an empty list (not a crash) when the Docker API call throws', async () => {
+    const dockerManager = dockerManagerStub({ listError: new Error('no docker') });
     const { app } = buildApp({ dockerManager });
 
     const res = await request(app).get('/containers').set('Cookie', adminCookie());
@@ -684,9 +628,8 @@ describe('AC5 — supporting container lifecycle handlers (auth + 503 + happy pa
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.containers).toEqual([]);
-    // even on the empty path the CLI-status block reports back (kills the
-    // success:false / docker-status mutants on the early-return branch)
-    expect(res.body.docker).toMatchObject({ status: 'connected', message: 'CLI-based Docker access' });
+    expect(res.body.docker).toMatchObject({ status: 'connected', message: 'Docker API access' });
+    expect(silentLogger.error).toHaveBeenCalledWith('Error fetching containers from the Docker API:', expect.any(Error));
   });
 
   for (const op of ['start', 'stop', 'restart']) {
@@ -886,26 +829,14 @@ describe('AC5 — supporting container lifecycle handlers (auth + 503 + happy pa
     expect(silentLogger.warn).toHaveBeenCalled();
   });
 
-  it('GET /containers skips a malformed `docker ps` line instead of crashing', async () => {
-    const good = JSON.stringify({ ID: 'okid', Names: 'a', Image: 'i', State: 's', Status: 'u', Ports: '', CreatedAt: '', Labels: '' });
-    vi.mocked(execSync).mockReturnValue(good + '\nnot-json-here\n');
-    const dockerManager = dockerManagerStub();
-    const { app } = buildApp({ dockerManager });
-    const res = await request(app).get('/containers').set('Cookie', adminCookie());
-    expect(res.status).toBe(200);
-    expect(res.body.containers).toHaveLength(1);
-  });
-
   it('GET /containers?stats=true degrades a single container gracefully when its dockerode stats call throws', async () => {
-    const ps = JSON.stringify({ ID: 'id1', Names: 'a', Image: 'i', State: 'running', Status: 'Up', Ports: '', CreatedAt: '', Labels: '' });
-    vi.mocked(execSync).mockImplementation((command) => command.includes('docker ps') ? ps + '\n' : '');
-    // The per-container dockerode sweep (HLCE-283) rejects → the route degrades
+    // The per-container dockerode sweep rejects → the route degrades
     // that one container instead of crashing the whole list.
     const container = {
       stats: vi.fn().mockRejectedValue(new Error('stats unavailable')),
       inspect: vi.fn().mockRejectedValue(new Error('stats unavailable')),
     };
-    const dockerManager = dockerManagerStub({ container });
+    const dockerManager = dockerManagerStub({ container, listed: [apiContainer({ Id: 'id1' })] });
     const { app } = buildApp({ dockerManager });
     const res = await request(app).get('/containers?stats=true').set('Cookie', adminCookie());
     expect(res.status).toBe(200);
@@ -913,19 +844,8 @@ describe('AC5 — supporting container lifecycle handlers (auth + 503 + happy pa
   });
 });
 
-describe('AC2/AC5 — deploy: streaming bridge, unsupported app, fallback, and spawn callbacks', () => {
-  function capturingChild() {
-    const h = { stdout: {}, stderr: {}, proc: {} };
-    return {
-      _h: h,
-      stdout: { on: (ev, cb) => { h.stdout[ev] = cb; } },
-      stderr: { on: (ev, cb) => { h.stderr[ev] = cb; } },
-      on: (ev, cb) => { h.proc[ev] = cb; },
-      kill: vi.fn(),
-    };
-  }
-
-  it('uses the streaming CLI bridge when present, defaulting mode when omitted (no raw spawn)', async () => {
+describe('AC2/AC5 — deploy: streaming bridge, unsupported app, and fallback', () => {
+  it('uses the streaming CLI bridge when present, defaulting mode when omitted ', async () => {
     const streamingCLIBridge = { deployApplicationWithProgress: vi.fn().mockResolvedValue({ ok: true }) };
     const { app, logActivity } = buildApp({ cliBridge: null, streamingCLIBridge });
 
@@ -959,7 +879,6 @@ describe('AC2/AC5 — deploy: streaming bridge, unsupported app, fallback, and s
       res.body.deploymentId
     );
     expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({ action: 'application_deployed', targetType: 'application', targetId: 'media-servers-plex', targetName: 'media-servers-plex', userId: 'u-admin' }));
-    expect(spawn).not.toHaveBeenCalled();
   });
 
   it('streaming bridge passes an EXPLICIT mode straight through (no defaulting)', async () => {
@@ -988,9 +907,9 @@ describe('AC2/AC5 — deploy: streaming bridge, unsupported app, fallback, and s
     expect(res.body).toMatchObject({
       success: false,
       error: 'App not supported in CLI mode',
-      supportedApps: ['it-tools'],
+      details: 'media-servers-plex deployment is not available in CLI mode.',
     });
-    expect(res.body.details).toContain('media-servers-plex');
+    expect(res.body.supportedApps).toBeUndefined();
     // the no-path log fires before the 501 (kills the L191 'No CLI deployment...' string)
     expect(silentLogger.info).toHaveBeenCalledWith('No CLI deployment path available for', 'media-servers-plex');
   });
@@ -1011,52 +930,14 @@ describe('AC2/AC5 — deploy: streaming bridge, unsupported app, fallback, and s
     expect(silentLogger.warn).toHaveBeenCalledWith(expect.stringContaining('Falling back to template mode'));
   });
 
-  it('it-tools deploy wires stdout/stderr/close handlers that log without throwing', async () => {
-    const child = capturingChild();
-    vi.mocked(spawn).mockReturnValue(child);
-    const { app } = buildApp({ cliBridge: null });
-
-    const res = await request(app)
-      .post('/deploy')
-      .set('Cookie', adminCookie())
-      .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools', config: { port: '8080' } });
-
-    expect(res.status).toBe(200);
-    silentLogger.info.mockClear();
-    silentLogger.error.mockClear();
-    // Drive the captured async callbacks the way child_process would.
-    expect(() => {
-      child._h.stdout.data?.(Buffer.from('container-id-output'));
-      child._h.stderr.data?.(Buffer.from('a warning'));
-    }).not.toThrow();
-    // close(0) → success log via logger.info; close(1) → failure via logger.error.
-    // Pins the `code === 0` branch + the two distinct log calls.
-    child._h.proc.close?.(0);
-    expect(silentLogger.info).toHaveBeenCalledWith(expect.stringContaining('deployed successfully'));
-    child._h.proc.close?.(1);
-    // the failure log embeds the ACCUMULATED stderr ('a warning'), proving
-    // errorOutput += data.toString() ran (kills the `-=` assignment mutant).
-    expect(silentLogger.error).toHaveBeenCalledWith(expect.stringContaining('Docker deployment failed with code 1: a warning'));
-  });
-
-  it('rejects an unauthenticated deploy with 401 before any spawn', async () => {
-    vi.mocked(spawn).mockReturnValue(capturingChild());
-    const { app } = buildApp({ cliBridge: null });
-    const res = await request(app).post('/deploy').send({ appId: 'it-tools', config: { port: '8080' } });
+  it('rejects an unauthenticated deploy with 401 before reaching any bridge', async () => {
+    const cliBridge = { deployApplication: vi.fn() };
+    const streamingCLIBridge = { deployApplicationWithProgress: vi.fn() };
+    const { app } = buildApp({ cliBridge, streamingCLIBridge });
+    const res = await request(app).post('/deploy').send({ appId: 'media-servers-plex', config: { PUID: '1000' } });
     expect(res.status).toBe(401);
-    expect(spawn).not.toHaveBeenCalled();
-  });
-
-  it('it-tools deploy surfaces a synchronous spawn failure as 500', async () => {
-    vi.mocked(spawn).mockImplementation(() => { throw new Error('spawn ENOENT'); });
-    const { app } = buildApp({ cliBridge: null });
-    const res = await request(app)
-      .post('/deploy')
-      .set('Cookie', adminCookie())
-      .set('x-requested-with', 'XMLHttpRequest')
-      .send({ appId: 'it-tools', config: { port: '8080' } });
-    expect(res.status).toBe(500);
+    expect(cliBridge.deployApplication).not.toHaveBeenCalled();
+    expect(streamingCLIBridge.deployApplicationWithProgress).not.toHaveBeenCalled();
   });
 
   it('streaming deploy attaches a background rejection handler (no unhandled rejection)', async () => {

@@ -96,9 +96,9 @@ services:
       - hlce-e2e
       - hlce-e2e-internal
     healthcheck:
-      # curl (present in the image) on 127.0.0.1 — busybox wget lacks --spider and
-      # resolves localhost to ::1, which the IPv4-only bind refuses.
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8092/health"]
+      # The image has no curl or wget, so ask with the node already in it. 127.0.0.1, not
+      # localhost: localhost can resolve to ::1, which the IPv4-only bind refuses.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8092/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 20

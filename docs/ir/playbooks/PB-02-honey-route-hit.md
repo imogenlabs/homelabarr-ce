@@ -7,7 +7,7 @@ R10 honey handler emits `honey.hit` with `mitre_tid=T1595.002` to audit log. ALE
 P2. Respond within 1 hour.
 
 ## First action (within 5 min)
-1. Check audit log for source IP: `docker exec backend sh -c 'tail -n 100 /app/server/activity-data/audit-*.jsonl | jq select(.event=="honey.hit")'`
+1. Check audit log for source IP: `docker exec backend sh -c 'tail -n 100 /app/server/activity-data/audit-*.jsonl' | jq 'select(.event=="honey.hit")'` (run `jq` on the host; the backend image no longer carries it)
 2. Note the path, IP, user-agent
 3. Is this a known scanner (Shodan, Censys, GoogleBot)? If yes, likely noise.
 

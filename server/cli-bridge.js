@@ -1,4 +1,4 @@
-import { execSync, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import yaml from 'yaml';
@@ -146,7 +146,8 @@ export class CLIBridge {
   }
 
 
-  constructor() {
+  constructor(dockerManager = null) {
+    this.dockerManager = dockerManager;
     // Path to the main HomelabARR CLI repository
     // CLI_BRIDGE_HOST_PATH env var allows override for Docker deployments
     // where the CLI repo is mounted at a different path than the app working directory
@@ -739,12 +740,31 @@ export class CLIBridge {
       await this.installTraefik();
     }
 
-    // Check if Traefik is running
-    try {
-      execSync('docker ps | grep traefik', { stdio: 'pipe' });
-    } catch (error) {
-      // Start Traefik
+    if (!(await this.isContainerRunning('traefik'))) {
       await this.executeDockerCompose(traefikPath, 'up -d');
+    }
+  }
+
+  async isContainerRunning(name) {
+    if (!this.dockerManager) {
+      DeploymentLogger.logNetworkActivity(`No Docker manager, treating ${name} as not running`, {
+        level: 'warn',
+        component: 'CLIBridge'
+      });
+      return false;
+    }
+    try {
+      const running = await this.dockerManager.executeWithRetry(
+        docker => docker.listContainers({ filters: { status: ['running'], name: [name] } }),
+        `check ${name} is running`
+      );
+      return running.length > 0;
+    } catch (error) {
+      DeploymentLogger.logNetworkActivity(`Could not check whether ${name} is running: ${error.message}`, {
+        level: 'warn',
+        component: 'CLIBridge'
+      });
+      return false;
     }
   }
 
@@ -752,14 +772,10 @@ export class CLIBridge {
    * Ensure Authelia is running
    */
   async ensureAutheliaRunning() {
-    try {
-      execSync('docker ps | grep authelia', { stdio: 'pipe' });
-    } catch (error) {
-      // Start Authelia if not running
-      const autheliaPath = path.join(this.traefik, 'authelia', 'docker-compose.yml');
-      if (fs.existsSync(autheliaPath)) {
-        await this.executeDockerCompose(autheliaPath, 'up -d');
-      }
+    if (await this.isContainerRunning('authelia')) return;
+    const autheliaPath = path.join(this.traefik, 'authelia', 'docker-compose.yml');
+    if (fs.existsSync(autheliaPath)) {
+      await this.executeDockerCompose(autheliaPath, 'up -d');
     }
   }
 
