@@ -154,6 +154,32 @@ jobs:
             sleep 5
           done
           echo "it-tools is running"
+      # The backend image has no docker CLI, so the container list, the port check
+      # and the log, stop and remove buttons all go to the Docker API through the
+      # socket proxy. Prove each one against the app deployed above.
+      - name: List, read logs, stop and remove the app
+        shell: bash
+        run: |
+          csrf=$(awk '$6 == "hl_csrf" {print $7}' /tmp/readme-cookies)
+          api() {
+            curl -sS -b /tmp/readme-cookies -H 'X-Requested-With: XMLHttpRequest' \
+              -H "X-CSRF-Token: $csrf" "$@"
+          }
+          base=http://localhost:8084/api
+          api "$base/containers" | jq -e '.containers[] | select(.Names[0] == "/it-tools") | .State == "running"'
+          api "$base/ports/check" | jq -e '(.source == "docker-api") and (.usedPorts | length > 0)'
+          status=$(api -o /tmp/app-logs -w '%{http_code}' "$base/containers/it-tools/logs")
+          echo "Logs HTTP status: $status"
+          [[ "$status" == 200 ]]
+          status=$(api -X POST -o /dev/null -w '%{http_code}' "$base/containers/it-tools/stop")
+          echo "Stop HTTP status: $status"
+          [[ "$status" == 200 ]]
+          [[ "$(docker inspect -f '{{.State.Running}}' it-tools)" == false ]]
+          status=$(api -X DELETE -o /dev/null -w '%{http_code}' "$base/containers/it-tools")
+          echo "Remove HTTP status: $status"
+          [[ "$status" == 200 ]]
+          ! docker inspect it-tools >/dev/null 2>&1
+          echo "it-tools was listed, logged, stopped and removed"
       # Plain docker, not compose: CORS_ORIGIN was exported inside the README
       # step only, so compose refuses to interpolate here and would hide the logs.
       - name: Show container logs on failure
