@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1680
+**Total brand references found:** 1678
 
 ---
 
@@ -39,7 +39,7 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**33 references**
+**31 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -72,9 +72,7 @@
 | `server/retired-defaults.test.js` | 1 x | `      { name: 'aria', env: ['RPC_SECRET=homelabarr2'] },` |
 | `server/retired-defaults.test.js` | 1 x | `    expect(JSON.stringify(found)).not.toMatch(/changeme\|homelabarr/);` |
 | `server/routes/auth-admin.js` | 1 x | `        from: process.env.SMTP_FROM \|\| 'homelabarr@localhost',` |
-| `server/routes/dangerous-ops.routes.test.js` | 1 x | `    expect(nameArg).toMatch(/^homelabarr-it-tools-\d+$/);` |
-| `server/routes/dangerous-ops.routes.test.js` | 1 x | `    expect(res.body.containerName).toMatch(/^homelabarr-it-tools-\d+$/);` |
-| `server/routes/deploy.js` | 1 x | `          const containerName = 'homelabarr-${appId}-${Date.now()}';` |
+| `server/routes/deploy.js` | 1 x | `          details: "'it-tools' is no longer a standalone deploy. Deploy 'self-hosted-it-tools' from the catalog. A conta` |
 
 ## Docker (`Dockerfile*`, `homelabarr.yml`)
 
