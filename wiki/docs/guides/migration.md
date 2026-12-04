@@ -61,7 +61,7 @@ sudo bash scripts/install-apparmor.sh   # AppArmor hosts only
 docker compose -f homelabarr.yml up -d
 ```
 
-Open `http://your-server-ip:8084` in your browser. You should see the dashboard with 100+ apps.
+Open `http://your-server-ip:8084` in your browser. You should see the sign-in page; once you sign in, the dashboard shows 100+ apps.
 
 !!! tip "Just checking"
     At this point, your OLD containers are still running. CE is running alongside them. Nothing has changed yet. You're just making sure CE starts up properly before touching anything.
