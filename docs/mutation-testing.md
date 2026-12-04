@@ -235,7 +235,8 @@ status check** — a breach never blocks a merge; it's an over-time signal.
 
 The job runs `node scripts/mutation-ci.mjs`, which mutation-tests each high-risk
 module **one at a time** (the harness is single-project/node-only) by overriding
-`--mutate` and setting `MUTATION_TEST_FILE` for the vitest include, then reads the
+`--mutate` and setting `MUTATION_TEST_FILE` for the vitest include (a comma-separated
+list when a module is tested by more than one file, as `deploy.js` is), then reads the
 score out of Stryker's JSON report (`reports/mutation/mutation.json`) and **fails
 the job if any module is below its recorded floor**:
 

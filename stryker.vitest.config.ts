@@ -17,6 +17,6 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: [process.env.MUTATION_TEST_FILE || "server/auth.test.js"],
+    include: (process.env.MUTATION_TEST_FILE || "server/auth.test.js").split(","),
   },
 });
