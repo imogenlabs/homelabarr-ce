@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1681
+**Total brand references found:** 1680
 
 ---
 
@@ -301,7 +301,7 @@
 
 ## Root documentation
 
-**96 references**
+**95 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -370,23 +370,22 @@
 | `CONTRIBUTING.md` | 1 x | `- **Ideas:** post in [#feature-requests](https://discord.gg/Pc7mXX786x) on Discord or start a [Discussion](https://githu` |
 | `CONTRIBUTING.md` | 1 x | `4. 'main' is deployed to [dev.homelabarr.com](https://dev.homelabarr.com) through the 'dev' branch. Releases are tagged ` |
 | `CONTRIBUTING.md` | 1 x | `[Discord](https://discord.gg/Pc7mXX786x) · [r/homelabarr](https://reddit.com/r/homelabarr) · [Discussions](https://git` |
-| `README.md` | 1 x | `    <a href="https://demo.homelabarr.com"><img src="https://img.shields.io/badge/Try_the_Demo-Live-brightgreen?logo=dock` |
-| `README.md` | 1 x | `    <a href="https://discord.gg/Pc7mXX786x"><img src="https://img.shields.io/discord/1334411584927301682?label=Discord&l` |
-| `README.md` | 1 x | `    <a href="https://github.com/imogenlabs/homelabarr-ce">` |
-| `README.md` | 1 x | `    <a href="https://github.com/imogenlabs/homelabarr-ce/releases/latest"><img src="https://img.shields.io/github/v/rele` |
-| `README.md` | 1 x | `    <a href="https://wiki.homelabarr.com"><img src="https://img.shields.io/badge/Docs-Wiki-blue?logo=readthedocs&logoCol` |
 | `README.md` | 1 x | `  --certificate-identity-regexp '^https://github.com/imogenlabs/homelabarr-ce/' \` |
+| `README.md` | 1 x | `  <a href="https://github.com/imogenlabs/homelabarr-ce">` |
 | `README.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:latest` |
-| `README.md` | 1 x | `**Try it first:** the [live demo](https://demo.homelabarr.com) logs in with 'admin' / 'admin' and resets every 30 minute` |
+| `README.md` | 1 x | `**[Live demo](https://demo.homelabarr.com)** · **[Docs](https://wiki.homelabarr.com)** · **[Install](https://wiki.home` |
 | `README.md` | 1 x | `- **Keep the settings:** put 'CORS_ORIGIN' (and 'ALLOW_PLAIN_HTTP') in a '.env' file next to 'homelabarr.yml'.` |
 | `README.md` | 1 x | `- **Update:** from the HomelabARR folder, 'git pull && sudo bash scripts/install-apparmor.sh', then 'docker compose -f h` |
 | `README.md` | 1 x | `All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/).` |
+| `README.md` | 1 x | `Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setu` |
 | `README.md` | 1 x | `Details: [architecture](https://wiki.homelabarr.com/guides/architecture/).` |
 | `README.md` | 1 x | `More options and building from source: [install guide](https://wiki.homelabarr.com/guides/quick-start/).` |
-| `README.md` | 1 x | `[Website](https://homelabarr.com) · [Docs](https://wiki.homelabarr.com) · [Discord](https://discord.gg/Pc7mXX786x) · ` |
+| `README.md` | 1 x | `[![Discord](https://img.shields.io/discord/1334411584927301682?style=flat-square&label=discord&color=18181b)](https://di` |
+| `README.md` | 1 x | `[![Release](https://img.shields.io/github/v/release/imogenlabs/homelabarr-ce?style=flat-square&label=release&color=18181` |
 | `README.md` | 1 x | `cd /opt/homelabarr` |
 | `README.md` | 1 x | `docker compose -f homelabarr.yml up -d` |
 | `README.md` | 1 x | `git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr` |
+| `README.md` | 1 x | `\| [imogenlabs/homelabarr-mobile](https://github.com/imogenlabs/homelabarr-mobile) \| The phone app that connects to you` |
 | `SECURITY.md` | 1 x | `  --certificate-identity-regexp '^https://github.com/imogenlabs/homelabarr-ce/' \` |
 | `SECURITY.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:<tag>` |
 | `SECURITY.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:<tag> \` |
