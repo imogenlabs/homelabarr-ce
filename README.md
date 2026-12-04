@@ -1,30 +1,53 @@
-# HomelabARR
-
 <p align="center">
-    <a href="https://github.com/imogenlabs/homelabarr-ce">
-      <img src="wiki/docs/img/mascot-600.webp" alt="HomelabARR" width="300">
-    </a>
+  <a href="https://github.com/imogenlabs/homelabarr-ce">
+    <img src="wiki/docs/img/mascot-600.webp" alt="HomelabARR" width="120">
+  </a>
 </p>
 
-<p align="center"><strong>Your homelab, one dashboard.</strong></p>
+<h1 align="center">HomelabARR</h1>
+
+<p align="center"><strong>Your homelab, one dashboard. Pick an app, click Deploy, and it is running.</strong></p>
 
 <p align="center">
-    <a href="https://github.com/imogenlabs/homelabarr-ce/releases/latest"><img src="https://img.shields.io/github/v/release/imogenlabs/homelabarr-ce?label=Release&logo=github" alt="Release"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
-    <a href="https://demo.homelabarr.com"><img src="https://img.shields.io/badge/Try_the_Demo-Live-brightgreen?logo=docker&logoColor=white" alt="Live demo"></a>
-    <a href="https://wiki.homelabarr.com"><img src="https://img.shields.io/badge/Docs-Wiki-blue?logo=readthedocs&logoColor=white" alt="Documentation"></a>
-    <a href="https://discord.gg/Pc7mXX786x"><img src="https://img.shields.io/discord/1334411584927301682?label=Discord&logo=discord&color=5865F2" alt="Discord"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="wiki/docs/img/hero-dark.webp">
+    <img src="wiki/docs/img/hero-light.webp" alt="Signing in to HomelabARR, searching for Plex and opening its deploy dialog" width="880">
+  </picture>
 </p>
 
-HomelabARR is a dashboard for self-hosted apps. Open it, pick from 118 apps, click **Deploy**, and the app is running. No hunting for Compose files, no editing YAML, no guessing at ports.
+HomelabARR is a dashboard for self-hosted apps. No hunting for Compose files, no editing YAML, no guessing at ports. Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Ollama, Home Assistant, Immich and 100+ more are ready to go.
 
-Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Ollama, Home Assistant, Immich and more are ready to go. It's free and open source under the MIT license, with no account and no telemetry.
+It is free and open source under the MIT license. There is no account to make. It sends anonymous usage data by default, and one setting turns that off ([Privacy](PRIVACY.md)).
 
-<p align="center">
-    <img src="wiki/docs/img/screenshots/dark-dashboard.png" alt="HomelabARR dashboard" width="700">
-</p>
+[![Release](https://img.shields.io/github/v/release/imogenlabs/homelabarr-ce?style=flat-square&label=release&color=18181b)](https://github.com/imogenlabs/homelabarr-ce/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-18181b?style=flat-square)](LICENSE)
+[![Discord](https://img.shields.io/discord/1334411584927301682?style=flat-square&label=discord&color=18181b)](https://discord.gg/Pc7mXX786x)
 
-**Try it first:** the [live demo](https://demo.homelabarr.com) logs in with `admin` / `admin` and resets every 30 minutes.
+**[Live demo](https://demo.homelabarr.com)** · **[Docs](https://wiki.homelabarr.com)** · **[Install](https://wiki.homelabarr.com/guides/quick-start/)** · **[Releases](https://github.com/imogenlabs/homelabarr-ce/releases)** · **[Security](SECURITY.md)** · **[Eight.ly](https://eight.ly)**
+
+The demo signs in with `admin` / `admin` and resets every 30 minutes.
+
+## How it fits together
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f4f4f5', 'primaryBorderColor': '#a1a1aa', 'primaryTextColor': '#18181b', 'lineColor': '#71717a', 'secondaryColor': '#fafafa', 'tertiaryColor': '#fafafa', 'clusterBkg': '#fafafa', 'clusterBorder': '#d4d4d8', 'actorBkg': '#f4f4f5', 'actorBorder': '#a1a1aa', 'actorTextColor': '#18181b', 'actorLineColor': '#a1a1aa', 'signalColor': '#52525b', 'signalTextColor': '#18181b'}}}%%
+flowchart LR
+  U["Your browser"]
+  subgraph host["Your server"]
+    F["Frontend<br/>nginx, port 8084"]
+    B["Backend<br/>sign-in and deploys"]
+    T[("apps/<br/>Compose files")]
+    P["Socket proxy<br/>list, start, stop, logs"]
+    D["Docker"]
+    A["Your apps<br/>Plex, Sonarr, ..."]
+  end
+  U -- "HTTP or HTTPS" --> F
+  F --> B
+  B -- "reads" --> T
+  B --> P
+  P --> D
+  D --> A
+```
 
 ## Quick start
 
@@ -58,16 +81,42 @@ More options and building from source: [install guide](https://wiki.homelabarr.c
 
 ## What you get
 
-- **118 apps, one click each:** media servers and managers, download clients, AI tools, monitoring, virtual desktops, backup and more.
+- **100+ apps, one click each:** media servers and managers, download clients, AI tools, monitoring, virtual desktops, backup and more.
 - **Your choice of exposure:** plain IP and port, Traefik with SSL, or Traefik with Authelia for two-factor login.
 - **Container management:** start, stop, restart, remove and read logs.
 - **Port Manager:** every port in use across your stack.
 - **Your own apps:** drop a Compose YAML file in `apps/myapps/`.
 - **Mobile app:** manage your homelab from your phone.
 
-Every app is a plain Compose file in `apps/<category>/`. Read it, change it, or write your own.
+## What this repo adds
+
+Every app is a plain Compose file in `apps/<category>/`. Read it, change it, or write your own. The apps are the work of their authors; most images come from [LinuxServer.io](https://www.linuxserver.io) and each project's own registry. HomelabARR does not rebuild them.
+
+What it adds around those files:
+
+- **One click, three ways to expose an app.** The backend rewrites the Compose file for the mode you pick, fills in your timezone, user and data paths, and streams the output back as it runs.
+- **Docker access that is not the raw socket.** The backend talks to Docker through a proxy that lists, starts, stops and reads logs, and refuses exec and image builds.
+- **Sign-in built for a server on your network.** Two-factor, rate limiting, account lockout and an audit log, with images signed on every build.
 
 ## How it works
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f4f4f5', 'primaryBorderColor': '#a1a1aa', 'primaryTextColor': '#18181b', 'lineColor': '#71717a', 'secondaryColor': '#fafafa', 'tertiaryColor': '#fafafa', 'clusterBkg': '#fafafa', 'clusterBorder': '#d4d4d8', 'actorBkg': '#f4f4f5', 'actorBorder': '#a1a1aa', 'actorTextColor': '#18181b', 'actorLineColor': '#a1a1aa', 'signalColor': '#52525b', 'signalTextColor': '#18181b'}}}%%
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant F as Frontend
+  participant A as Backend
+  participant D as Docker
+  B->>F: Click Deploy (app and mode)
+  F->>A: Deploy request
+  A->>A: Load the Compose file for the app
+  A->>A: Adjust it for the mode, fill in your settings
+  A->>D: docker compose up -d, through the socket proxy
+  D-->>A: Output as the image pulls and starts
+  A-->>F: Live progress
+  F-->>B: Deploy dialog shows the log, then "Deployed"
+```
 
 Three containers:
 
@@ -109,14 +158,17 @@ Found a vulnerability? See [SECURITY.md](SECURITY.md). The [threat model](docs/t
 
 All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/).
 
+## Related repositories
+
+| Repository | What it is |
+|:--|:--|
+| [Eight.ly](https://eight.ly) | Eight.ly OS, the NAS operating system from the same team, with its own app store. HomelabARR is the open-source way in. |
+| [imogenlabs/homelabarr-mobile](https://github.com/imogenlabs/homelabarr-mobile) | The phone app that connects to your HomelabARR server |
+
 ## Contributing
 
-Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and tests.
-
-## Community
-
-[Website](https://homelabarr.com) · [Docs](https://wiki.homelabarr.com) · [Discord](https://discord.gg/Pc7mXX786x) · [r/homelabarr](https://www.reddit.com/r/homelabarr/) · Made by [Imogen Labs](https://imogenlabs.ai)
+Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and tests. Questions go to [Discord](https://discord.gg/Pc7mXX786x) or [r/homelabarr](https://www.reddit.com/r/homelabarr/).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Made by [Imogen Labs](https://imogenlabs.ai).

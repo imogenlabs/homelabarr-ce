@@ -106,11 +106,11 @@ Open your web browser and go to:
 http://YOUR-SERVER-IP:8084
 ```
 
-You should see the HomelabARR dashboard with 100+ apps ready to deploy.
+You should see the HomelabARR sign-in page. After you sign in in the next step, the dashboard shows 100+ apps ready to deploy.
 
 ### Step 6: Log in and change your password
 
-Click **Sign In** in the top right corner.
+The sign-in page is the first thing you see when you open the dashboard.
 
 - **Username:** `admin`
 - **Password:** the one `scripts/init-secrets.sh` printed in Step 3 (also in `./secrets/default_admin_password`)
