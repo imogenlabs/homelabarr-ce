@@ -32,7 +32,9 @@ const MODULES = [
   // branches with no integration trigger) — see docs/mutation-testing.md. Floors
   // are set just below the achieved score (ratchet-from-here; raise only).
   { name: "containers", src: "server/routes/containers.js", test: "server/routes/dangerous-ops.routes.test.js", floor: 64 },
-  { name: "deploy", src: "server/routes/deploy.js", test: "server/routes/dangerous-ops.routes.test.js", floor: 66 },
+  // deploy.js also has its own route tests (settings-empty refusal, chosen port,
+  // domain in standard mode); a comma separates several test files.
+  { name: "deploy", src: "server/routes/deploy.js", test: "server/routes/dangerous-ops.routes.test.js,server/routes/deploy.routes.test.js", floor: 66 },
   { name: "applications", src: "server/routes/applications.js", test: "server/routes/dangerous-ops.routes.test.js", floor: 92 },
 ];
 
