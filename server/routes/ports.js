@@ -1,52 +1,18 @@
 import { Router } from 'express';
-import { execSync } from 'child_process';
 
 export default function portRoutes({ sendError, requireAuth, dockerManager, logger }) {
   const router = Router();
 
   router.get('/ports/check', requireAuth, async (req, res) => {
     try {
+      let containers;
       try {
-        const command = 'docker ps -a --format json';
-        const result = execSync(command, {
-          encoding: 'utf8',
-          maxBuffer: 10 * 1024 * 1024,
-          shell: '/bin/sh'
-        });
-
-        const usedPorts = new Set();
-        // Which containers hold each port, so the deploy dialog can tell an
-        // app's own running copy from another app (HLCE-384).
-        const owners = {};
-        const lines = result.split('\n').filter(line => line.trim());
-
-        for (const line of lines) {
-          try {
-            const container = JSON.parse(line);
-            if (container.Ports) {
-              const portMatches = container.Ports.match(/(\d+)->/g);
-              if (portMatches) {
-                portMatches.forEach(match => {
-                  const port = parseInt(match.replace('->', ''));
-                  if (!port) return;
-                  usedPorts.add(port);
-                  const names = String(container.Names || '').split(',').map(n => n.trim()).filter(Boolean);
-                  owners[port] = [...new Set([...(owners[port] || []), ...names])];
-                });
-              }
-            }
-          } catch {}
-        }
-
-        return res.json({
-          success: true,
-          usedPorts: Array.from(usedPorts),
-          owners,
-          docker: { status: 'connected', message: 'Docker CLI integration active' },
-          source: 'cli'
-        });
+        containers = await dockerManager.executeWithRetry(
+          (docker) => docker.listContainers({ all: true }),
+          'Check used ports'
+        );
       } catch (dockerError) {
-        logger.warn('Docker CLI not available, using fallback:', dockerError.message);
+        logger.warn('Docker API not available, using fallback:', dockerError.message);
         return res.json({
           success: true,
           usedPorts: [30002, 8083],
@@ -54,6 +20,27 @@ export default function portRoutes({ sendError, requireAuth, dockerManager, logg
           source: 'template-fallback'
         });
       }
+
+      const usedPorts = new Set();
+      // Which containers hold each port, so the deploy dialog can tell an
+      // app's own running copy from another app (HLCE-384).
+      const owners = {};
+      for (const container of containers) {
+        const names = (container.Names || []).map(name => name.replace(/^\//, '')).filter(Boolean);
+        for (const { PublicPort: port } of container.Ports || []) {
+          if (!port) continue;
+          usedPorts.add(port);
+          owners[port] = [...new Set([...(owners[port] || []), ...names])];
+        }
+      }
+
+      return res.json({
+        success: true,
+        usedPorts: Array.from(usedPorts),
+        owners,
+        docker: { status: 'connected', message: 'Docker API integration active' },
+        source: 'docker-api'
+      });
     } catch (error) {
       sendError(res, 500, 'Failed to check ports', error);
     }

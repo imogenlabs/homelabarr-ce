@@ -25,7 +25,18 @@ for dir in $DATA_DIRS; do
   fi
 done
 
-# Check the endpoint configured for the Docker CLI before starting.
+# Ask the Docker endpoint (DOCKER_HOST: unix socket or tcp) to answer a ping, using the dockerode
+# in node_modules. The image has no docker CLI.
+docker_ping() {
+    timeout 10 node -e "
+const Docker = require('dockerode');
+const u = new URL(process.env.DOCKER_HOST || 'unix:///var/run/docker.sock');
+const opts = u.protocol === 'unix:' ? { socketPath: u.pathname } : { host: u.hostname, port: u.port || 2375 };
+new Docker(opts).ping().then(() => process.exit(0), () => process.exit(1));
+" >/dev/null 2>&1
+}
+
+# Check the endpoint configured for Docker before starting.
 check_docker_endpoint() {
     case "${DOCKER_HOST:-unix:///var/run/docker.sock}" in
         unix://*)
@@ -37,7 +48,7 @@ check_docker_endpoint() {
             fi
             ;;
         tcp://*)
-            if timeout 10 docker version >/dev/null 2>&1; then
+            if docker_ping; then
                 echo "✅ Docker endpoint reachable at $DOCKER_HOST"
                 return 0
             fi
@@ -56,7 +67,7 @@ test_docker_connection() {
     echo "🔍 Testing Docker connection..."
     
     # Try to connect to Docker daemon
-    if timeout 10 docker version >/dev/null 2>&1; then
+    if docker_ping; then
         echo "✅ Docker daemon is accessible"
         return 0
     else

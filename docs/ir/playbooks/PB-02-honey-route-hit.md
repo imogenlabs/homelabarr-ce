@@ -7,7 +7,7 @@ R10 honey handler emits `honey.hit` with `mitre_tid=T1595.002` to audit log. ALE
 P2. Respond within 1 hour.
 
 ## First action (within 5 min)
-1. Check audit log for source IP: `docker exec backend sh -c 'tail -n 100 /app/server/activity-data/audit-*.jsonl | jq select(.event=="honey.hit")'`
+1. Check audit log for source IP: `docker exec backend sh -c 'for f in /app/server/activity-data/audit-*.jsonl.gz /app/server/activity-data/audit-*.jsonl; do [ -e "$f" ] || continue; case "$f" in *.gz) zcat "$f";; *) cat "$f";; esac; done | grep "\"event\":\"honey.hit\""'`. It lists every hit, oldest first, including rotated `.gz` files, and a file that cannot be read prints its error instead of being skipped. To narrow it to the alert, pipe the output through `grep 2026-12-04T05` with the date and hour from the alert, then use the row whose `ts` matches. The image has no `jq`; pipe to `jq .` on your own machine to format a row.
 2. Note the path, IP, user-agent
 3. Is this a known scanner (Shodan, Censys, GoogleBot)? If yes, likely noise.
 

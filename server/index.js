@@ -54,10 +54,12 @@ const logger = {
   }
 };
 
+const dockerManager = createDockerManager();
+
 let cliBridge;
 let streamingCLIBridge;
 try {
-  cliBridge = new CLIBridge();
+  cliBridge = new CLIBridge(dockerManager);
   streamingCLIBridge = new StreamingCLIBridge(cliBridge, progressStream);
   logger.info('CLI Bridge initialized successfully');
 } catch (error) {
@@ -219,8 +221,6 @@ if (isDevelopment) {
 
 let unhandledRejectionCount = 0;
 let uncaughtExceptionCount = 0;
-
-const dockerManager = createDockerManager();
 
 const deps = {
   sendError, getRequestMeta, loginLimiter, lockout, authEnabled, isDevelopment,

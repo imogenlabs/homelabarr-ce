@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { execSync } from 'child_process';
 
 function calculateCPUPercentage(stats) {
   if (!stats || !stats.cpu_stats || !stats.precpu_stats) return 0;
@@ -45,44 +44,26 @@ export default function containerRoutes({ dockerManager, requireAuth, getRequest
 
   router.get('/containers', requireAuth, async (req, res) => {
     try {
-      const serviceStatus = { status: 'connected', message: 'CLI-based Docker access' };
+      const serviceStatus = { status: 'connected', message: 'Docker API access' };
 
       let containers = [];
       try {
-        const command = 'docker ps -a --format json';
-        const result = execSync(command, {
-          encoding: 'utf8',
-          maxBuffer: 10 * 1024 * 1024,
-          shell: process.platform === 'win32' ? 'powershell.exe' : '/bin/sh'
-        });
-
-        if (result && result.trim()) {
-          const lines = result.trim().split('\n');
-          containers = lines.map(line => {
-            try {
-              const container = JSON.parse(line);
-              return {
-                Id: container.ID,
-                Names: container.Names ? [`/${container.Names}`] : [],
-                Image: container.Image,
-                State: container.State,
-                Status: container.Status,
-                Ports: container.Ports || '',
-                Created: container.CreatedAt,
-                Labels: container.Labels ? container.Labels.split(',').reduce((acc, label) => {
-                  const [key, value] = label.split('=');
-                  if (key) acc[key] = value || '';
-                  return acc;
-                }, {}) : {}
-              };
-            } catch (e) {
-              logger.error('Error parsing container:', e);
-              return null;
-            }
-          }).filter(Boolean);
-        }
+        const listed = await dockerManager.executeWithRetry(
+          (docker) => docker.listContainers({ all: true }),
+          'List containers'
+        );
+        containers = listed.map((container) => ({
+          Id: container.Id,
+          Names: container.Names || [],
+          Image: container.Image,
+          State: container.State,
+          Status: container.Status,
+          Ports: [{ PublicPort: String(container.Ports?.find((port) => port.PublicPort)?.PublicPort ?? '') }],
+          Created: container.Created,
+          Labels: container.Labels || {}
+        }));
       } catch (error) {
-        logger.error('Error fetching containers via CLI:', error);
+        logger.error('Error fetching containers from the Docker API:', error);
         containers = [];
       }
 
@@ -99,7 +80,6 @@ export default function containerRoutes({ dockerManager, requireAuth, getRequest
       if (!includeStats) {
         const containersWithBasicInfo = containers.map((container) => ({
           ...container,
-          Ports: typeof container.Ports === 'string' ? [{PublicPort: container.Ports.match(/:(\d+)->/)?.[1] || ''}] : [],
           stats: {
             cpu: 0,
             memory: { usage: 0, limit: 0, percentage: 0 },
@@ -114,11 +94,8 @@ export default function containerRoutes({ dockerManager, requireAuth, getRequest
         });
       }
 
-      // Per-container stats via dockerode (no shell). The id comes straight from
-      // `docker ps` output above, but dockerode talks to the Docker API socket,
-      // so there's no command string to inject into regardless (HLCE-283). This
-      // mirrors the GET /containers/:id/stats path and reuses the same
-      // calculate* helpers as that route. getDocker() is resolved inside the
+      // Per-container stats via dockerode. This mirrors the
+      // GET /containers/:id/stats path and reuses the same calculate* helpers. getDocker() is resolved inside the
       // per-container try so a transient connection failure degrades that one
       // entry to zeroed stats instead of 500-ing the whole list.
       const containersWithStats = await Promise.all(

@@ -1,14 +1,13 @@
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 // HLCE-271 AC3: integration tests for the port-discovery routes (ports.js) —
-// GET /ports/check (execSync `docker ps -a`, with a template-mode fallback when
-// Docker is missing) and GET /ports/available (dockerManager listContainers +
+// GET /ports/check (dockerManager listContainers, with a template-mode fallback
+// when Docker is missing) and GET /ports/available (listContainers +
 // first-free-port scan). Exercises the real route factory and the REAL
-// requireAuth middleware, with child_process (execSync) and dockerManager
-// mocked per the ticket Test Plan.
+// requireAuth middleware, with dockerManager mocked per the ticket Test Plan.
 //
 // Env must be set before auth.js is imported (its key/DB init runs at import),
 // so all imports are dynamic and live in beforeAll.
@@ -24,14 +23,7 @@ process.env.BCRYPT_COST = '4';
 process.env.RATE_LIMIT_DISABLED = 'true';
 delete process.env.SMTP_HOST;
 
-// child_process is mocked at the module level so ports.js (execSync) receives
-// the fake. vi.mock is hoisted above imports.
-vi.mock('child_process', () => ({
-  execSync: vi.fn(),
-  spawn: vi.fn(),
-}));
-
-let request, express, cookieParser, execSync;
+let request, express, cookieParser;
 let requireAuth, generateToken;
 let portRoutes;
 
@@ -39,15 +31,10 @@ beforeAll(async () => {
   request = (await import('supertest')).default;
   express = (await import('express')).default;
   cookieParser = (await import('cookie-parser')).default;
-  ({ execSync } = await import('child_process'));
   const auth = await import('../auth.js');
   requireAuth = auth.requireAuth;
   generateToken = auth.generateToken;
   portRoutes = (await import('./ports.js')).default;
-});
-
-beforeEach(() => {
-  vi.mocked(execSync).mockReset();
 });
 
 const silentLogger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
@@ -73,7 +60,7 @@ function buildApp(overrides = {}) {
   return { app, deps };
 }
 
-// A dockerManager double for the /ports/available path. listContainers is
+// A dockerManager double for the port routes. listContainers is
 // injectable so a test can return its own container list. Mirrors the real
 // executeWithRetry contract: degraded + allowDegraded returns the fallback.
 function dockerManagerStub(status = 'available', listContainers = vi.fn().mockResolvedValue([])) {
@@ -103,30 +90,37 @@ describe('AC3 — GET /ports/check', () => {
     expect(res.status).toBe(401);
   });
 
-  it('parses `docker ps` JSON lines and returns the used ports from CLI', async () => {
-    vi.mocked(execSync).mockReturnValue(
-      '{"Ports":"0.0.0.0:8080->80/tcp"}\n{"Ports":"0.0.0.0:3000->3000/tcp"}\n'
-    );
-    const { app } = buildApp({ dockerManager: dockerManagerStub() });
+  it('returns the used ports from the Docker API', async () => {
+    const listContainers = vi.fn().mockResolvedValue([
+      { Names: ['/a'], Ports: [{ IP: '0.0.0.0', PrivatePort: 80, PublicPort: 8080, Type: 'tcp' }] },
+      { Names: ['/b'], Ports: [{ IP: '0.0.0.0', PrivatePort: 3000, PublicPort: 3000, Type: 'tcp' }] },
+    ]);
+    const { app } = buildApp({ dockerManager: dockerManagerStub('available', listContainers) });
 
     const res = await request(app).get('/ports/check').set('Cookie', adminCookie());
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.source).toBe('cli');
-    expect(res.body.usedPorts).toContain(8080);
-    expect(res.body.usedPorts).toContain(3000);
+    expect(res.body.source).toBe('docker-api');
+    expect(res.body.usedPorts).toEqual([8080, 3000]);
+    expect(listContainers).toHaveBeenCalledWith({ all: true });
   });
 
   // HLCE-384: the dialog needs to know whose port it is, so a redeploy of a
   // running app does not count the app's own port as busy.
   it('reports which containers hold each port', async () => {
-    vi.mocked(execSync).mockReturnValue(
-      '{"Names":"it-tools","Ports":"0.0.0.0:8089->80/tcp, :::8089->80/tcp"}\n' +
-      '{"Names":"web,web-alias","Ports":"0.0.0.0:3000->3000/tcp"}\n' +
-      '{"Names":"idle","Ports":""}\n'
-    );
-    const { app } = buildApp({ dockerManager: dockerManagerStub() });
+    const listContainers = vi.fn().mockResolvedValue([
+      {
+        Names: ['/it-tools'],
+        Ports: [
+          { IP: '0.0.0.0', PrivatePort: 80, PublicPort: 8089, Type: 'tcp' },
+          { IP: '::', PrivatePort: 80, PublicPort: 8089, Type: 'tcp' },
+        ],
+      },
+      { Names: ['/web', '/web-alias'], Ports: [{ IP: '0.0.0.0', PrivatePort: 3000, PublicPort: 3000, Type: 'tcp' }] },
+      { Names: ['/idle'], Ports: [] },
+    ]);
+    const { app } = buildApp({ dockerManager: dockerManagerStub('available', listContainers) });
 
     const res = await request(app).get('/ports/check').set('Cookie', adminCookie());
 
@@ -134,9 +128,41 @@ describe('AC3 — GET /ports/check', () => {
     expect(res.body.owners).toEqual({ 8089: ['it-tools'], 3000: ['web', 'web-alias'] });
   });
 
+  it('counts a port once when the API lists it for both IPv4 and IPv6', async () => {
+    const listContainers = vi.fn().mockResolvedValue([
+      {
+        Names: ['/web'],
+        Ports: [
+          { IP: '0.0.0.0', PrivatePort: 80, PublicPort: 8080, Type: 'tcp' },
+          { IP: '::', PrivatePort: 80, PublicPort: 8080, Type: 'tcp' },
+        ],
+      },
+    ]);
+    const { app } = buildApp({ dockerManager: dockerManagerStub('available', listContainers) });
+
+    const res = await request(app).get('/ports/check').set('Cookie', adminCookie());
+
+    expect(res.body.usedPorts).toEqual([8080]);
+  });
+
+  it('ignores containers and ports that are not published to the host', async () => {
+    const listContainers = vi.fn().mockResolvedValue([
+      { Names: ['/internal'], Ports: [{ PrivatePort: 5432, Type: 'tcp' }] },
+      { Names: ['/stopped'], Ports: [] },
+      { Names: ['/bare'] },
+    ]);
+    const { app } = buildApp({ dockerManager: dockerManagerStub('available', listContainers) });
+
+    const res = await request(app).get('/ports/check').set('Cookie', adminCookie());
+
+    expect(res.status).toBe(200);
+    expect(res.body.usedPorts).toEqual([]);
+    expect(res.body.owners).toEqual({});
+  });
+
   it('falls back to template mode (not an error) when Docker is unavailable', async () => {
-    vi.mocked(execSync).mockImplementation(() => { throw new Error('docker: command not found'); });
-    const { app } = buildApp({ dockerManager: dockerManagerStub() });
+    const listContainers = vi.fn().mockRejectedValue(new Error('connect ENOENT /var/run/docker.sock'));
+    const { app } = buildApp({ dockerManager: dockerManagerStub('available', listContainers) });
 
     const res = await request(app).get('/ports/check').set('Cookie', adminCookie());
 
@@ -145,19 +171,6 @@ describe('AC3 — GET /ports/check', () => {
     expect(res.body.docker.status).toBe('template-mode');
     expect(res.body.usedPorts).toEqual([30002, 8083]);
     expect(silentLogger.warn).toHaveBeenCalled();
-  });
-
-  it('skips a malformed `docker ps` line and still parses the good one', async () => {
-    vi.mocked(execSync).mockReturnValue(
-      'not-json-here\n{"Ports":"0.0.0.0:9090->90/tcp"}\n'
-    );
-    const { app } = buildApp({ dockerManager: dockerManagerStub() });
-
-    const res = await request(app).get('/ports/check').set('Cookie', adminCookie());
-
-    expect(res.status).toBe(200);
-    expect(res.body.source).toBe('cli');
-    expect(res.body.usedPorts).toEqual([9090]);
   });
 });
 

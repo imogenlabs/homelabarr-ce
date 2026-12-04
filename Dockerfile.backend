@@ -10,19 +10,33 @@ RUN apk upgrade --no-cache
 WORKDIR /app
 
 # Install system dependencies for Docker operations and CLI Bridge
-# Pull docker-cli from Alpine edge for latest security patches (29.3.0+)
+# Only what the server runs: docker-compose (the plugin binary, talking to the socket proxy over
+# DOCKER_HOST), dumb-init, bash, shadow and su-exec. No docker CLI, curl, jq or git.
+# Compose comes from Alpine edge for the latest security patches. Its apk package depends on
+# docker-cli, which would put /usr/bin/docker back, so the plugin binary is set aside while both
+# packages are removed (leaving no docker-cli package for scanners to flag) and then put back.
+# ca-certificates is named so apk keeps it when it clears docker-cli's dependencies.
 RUN echo "https://dl-cdn.alpinelinux.org/alpine/edge/community" >> /etc/apk/repositories && \
     apk add --no-cache \
-    'docker-cli>29.2' \
     'docker-cli-compose>2.40' \
+    ca-certificates \
     dumb-init \
-    git \
     bash \
-    curl \
-    jq \
     shadow \
     su-exec && \
-    sed -i '$ d' /etc/apk/repositories
+    sed -i '$ d' /etc/apk/repositories && \
+    cp /usr/libexec/docker/cli-plugins/docker-compose /tmp/docker-compose && \
+    apk del --no-cache docker-cli-compose docker-cli && \
+    mkdir -p /usr/libexec/docker/cli-plugins && \
+    mv /tmp/docker-compose /usr/libexec/docker/cli-plugins/docker-compose && \
+    ln -sf /usr/libexec/docker/cli-plugins/docker-compose /usr/bin/docker-compose
+
+# Build-time assertion, like the better-sqlite3 one below: the image carries no docker CLI, curl,
+# jq or git, and compose still runs. If a package ever pulls one back in, the build fails here.
+RUN ! test -e /usr/bin/docker && \
+    ! apk info -e docker-cli | grep -q . && \
+    for t in curl jq git; do ! command -v "$t" >/dev/null || { echo "$t must not be in the image"; exit 1; }; done && \
+    docker-compose version
 
 # Create homelabarr user
 RUN addgroup -g 1001 homelabarr && \
@@ -94,8 +108,6 @@ RUN mkdir -p \
 # Override: mount a volume and set CLI_BRIDGE_HOST_PATH to the mount point
 ENV PORT=8092
 ENV DOCKER_HOST=unix:///var/run/docker.sock
-ENV DOCKER_BUILDKIT=1
-ENV COMPOSE_DOCKER_CLI_BUILD=1
 
 # Switch to homelabarr user
 USER homelabarr
@@ -105,7 +117,7 @@ EXPOSE 8092
 
 # Health check for backend service
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-  CMD curl -f http://localhost:8092/health || exit 1
+  CMD ["node", "-e", "fetch('http://127.0.0.1:8092/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
 # Production labels for GHCR
 LABEL org.opencontainers.image.title="homelabarr-ce-backend"

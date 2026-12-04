@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
-import { spawn } from 'child_process';
 
 // A host name: dot-separated labels of letters, digits and inner hyphens.
 export function isValidDomain(value) {
@@ -12,7 +11,6 @@ export default function deployRoutes({
   dockerManager,
   cliBridge,
   streamingCLIBridge,
-  sendError,
   getRequestMeta,
   logActivity,
   logger,
@@ -36,6 +34,15 @@ export default function deployRoutes({
         return res.status(400).json({
           error: 'App ID is required',
           details: 'Please provide a valid application identifier'
+        });
+      }
+
+      // Older scripts may still post the retired standalone id. Say so now instead
+      // of acknowledging a deploy that the bridge cannot find a template for.
+      if (appId === 'it-tools') {
+        return res.status(410).json({
+          error: 'App id retired',
+          details: "'it-tools' is no longer a standalone deploy. Deploy 'self-hosted-it-tools' from the catalog. A container left by the old route (homelabarr-it-tools-*) can be removed from the dashboard."
         });
       }
 
@@ -80,84 +87,6 @@ export default function deployRoutes({
           error: 'Invalid domain',
           details: 'Domain: use a name like example.com, without https:// or a path.'
         });
-      }
-
-      // Check for special Docker CLI deployments first
-      if (appId === 'it-tools') {
-        logger.info('🐳 Using direct Docker CLI deployment for it-tools MVP (bypassing streaming)');
-
-        try {
-          const containerName = `homelabarr-${appId}-${Date.now()}`;
-          const port = config.port || '8080';
-
-          const dockerArgs = [
-            'run',
-            '-d',
-            '--name', containerName,
-            '--restart', 'unless-stopped',
-            '-p', `${port}:80`,
-            'corentinth/it-tools:latest'
-          ];
-
-          logger.info(`🐳 Deploying ${appId} with: docker ${dockerArgs.join(' ')}`);
-
-          const dockerProcess = spawn('docker', dockerArgs, {
-            stdio: ['pipe', 'pipe', 'pipe']
-          });
-
-          let output = '';
-          let errorOutput = '';
-
-          dockerProcess.stdout.on('data', (data) => {
-            output += data.toString();
-          });
-
-          dockerProcess.stderr.on('data', (data) => {
-            errorOutput += data.toString();
-          });
-
-          dockerProcess.on('close', (code) => {
-            if (code === 0) {
-              logger.info(`✅ Container ${containerName} deployed successfully`);
-            } else {
-              logger.error(`❌ Docker deployment failed with code ${code}: ${errorOutput}`);
-            }
-          });
-
-          // Set timeout for the deployment
-          setTimeout(() => {
-            if (!res.headersSent) {
-              dockerProcess.kill();
-              return sendError(res, 500, 'Deployment timeout', new Error('Docker deployment took too long'));
-            }
-          }, 30000);
-
-          // Return success immediately for MVP testing
-          logActivity({
-            userId: req.user?.id || 'anonymous',
-            username: req.user?.username || 'Anonymous',
-            action: 'application_deployed',
-            targetType: 'application',
-            targetId: appId,
-            targetName: appId,
-            details: { mode: 'docker-cli' },
-            ...getRequestMeta(req)
-          });
-
-          return res.json({
-            success: true,
-            message: `${appId} deployed successfully using Docker CLI`,
-            containerName,
-            containerId: 'generated-by-docker',
-            url: `http://localhost:${port}`,
-            source: 'docker-cli',
-            appId,
-            port: parseInt(port)
-          });
-
-        } catch (cliError) {
-          return sendError(res, 500, 'Docker CLI deployment failed', cliError);
-        }
       }
 
       // Use Streaming CLI Bridge if available (preferred method)
@@ -228,27 +157,25 @@ export default function deployRoutes({
         }
       }
 
-      // No deployment path matched (not it-tools, no streaming/CLI bridge, or
-      // the CLI bridge failed and fell through): the app isn't deployable here.
+      // No deployment path matched (no streaming/CLI bridge, or the CLI bridge
+      // failed and fell through): the app isn't deployable here.
       logger.info('No CLI deployment path available for', appId);
       return res.status(501).json({
         success: false,
         error: 'App not supported in CLI mode',
-        details: `${appId} deployment not implemented yet. Try 'it-tools' for MVP testing.`,
-        supportedApps: ['it-tools']
+        details: `${appId} deployment is not available in CLI mode.`
       });
 
-      // NOTE: every reachable path above returns (it-tools spawn, streaming
-      // bridge, CLI bridge, or this 501). The former template-mode dockerode
-      // deploy tail and the two duplicate it-tools blocks here were unreachable
+      // NOTE: every reachable path above returns (streaming bridge, CLI
+      // bridge, or this 501). The former template-mode dockerode
+      // deploy tail and duplicate blocks here were unreachable
       // dead code and were removed (HLCE-229).
       /* v8 ignore start */
     } catch (error) {
       // Defensive last-resort handler, UNREACHABLE via HTTP. express.json's
       // strict mode rejects a non-object/array body with a 400 in body-parser
       // before this handler runs, so the destructure above can't throw, and
-      // every other throwing path (it-tools spawn, streaming bridge, CLI
-      // bridge) is wrapped in its own inner try/catch. The old per-cause status
+      // every other throwing path (streaming bridge, CLI bridge) is wrapped in its own inner try/catch. The old per-cause status
       // branches here (503/409/404/400) mapped error shapes no reachable throw
       // delivers — dead code that survived mutation (HLCE-277). Retained as a
       // plain 500 so a future refactor that introduces an un-try'd throw fails
