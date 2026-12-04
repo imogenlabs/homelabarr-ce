@@ -30,6 +30,7 @@ The demo signs in with `admin` / `admin` and resets every 30 minutes.
 ## How it fits together
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 flowchart LR
   U["Your browser"]
   subgraph host["Your server"]
@@ -100,6 +101,7 @@ What it adds around those files:
 ## How it works
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
   autonumber
   participant B as Browser
