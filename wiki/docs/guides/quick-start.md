@@ -110,7 +110,7 @@ You should see the HomelabARR dashboard with 100+ apps ready to deploy.
 
 ### Step 6: Log in and change your password
 
-Click **Sign In** in the top right corner.
+The sign-in page is the first thing you see when you open the dashboard.
 
 - **Username:** `admin`
 - **Password:** the one `scripts/init-secrets.sh` printed in Step 3 (also in `./secrets/default_admin_password`)

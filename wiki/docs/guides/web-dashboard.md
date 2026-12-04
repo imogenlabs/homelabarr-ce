@@ -9,7 +9,7 @@ This is your home base. Everything you need to deploy and manage apps lives here
 !!! danger "Change your password immediately"
     The default credentials are well-known. Before deploying any apps, sign in and update your password from the user menu in the top right.
 
-![Dashboard Overview — header bar shows Port Manager, Help, theme toggle, and Sign In on the right; category tabs run left to right below the header; search bar is below the tabs; app cards fill the rest of the page with app name, container image, deployment badges (Traefik/Auth), category label, and a Deploy button.](../img/screenshots/dark-dashboard.png)
+![Dashboard Overview — header bar shows the app count, then Port Manager, Help, theme toggle and your account on the right; category tabs run left to right below the header; search bar is below the tabs; app cards fill the rest of the page with app name, deployment badges (Traefik/Auth), category label, and a Deploy button.](../img/screenshots/dark-dashboard.png)
 
 ---
 
@@ -20,9 +20,9 @@ The dashboard header has four controls:
 - **Port Manager** — see which ports are taken on your server and find free ones
 - **Help** — quick links to docs and Discord
 - **Theme toggle** — switch between dark and light mode
-- **Sign In** — log in to unlock deploying and managing containers
+- **Your account** — your username, which opens the account menu where you change your password
 
-Below the header: a row of **category tabs** to filter the catalog, a **search bar** to find apps by name, and the **app cards** — one per app, showing the container image, deployment badges, and a Deploy button.
+Below the header: a row of **category tabs** to filter the catalog, a **search bar** to find apps by name, and the **app cards** — one per app, showing the app name, deployment badges, and a Deploy button.
 
 Below each app card: a **category tag** (e.g., `media-servers`, `ai`) and any capability badges — **Traefik** (supports reverse proxy + SSL) and **Auth** (supports Authelia authentication). Apps without these badges work in Standard mode only.
 
@@ -95,7 +95,7 @@ Click **Port Manager** in the header to see every port in use by Docker containe
 
 ## Signing In
 
-Click **Sign In** in the top right.
+The sign-in page is the first thing you see when you open the dashboard.
 
 ![Login Modal](../img/screenshots/dark-login-modal.png)
 
