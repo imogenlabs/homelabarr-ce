@@ -30,7 +30,7 @@ The demo signs in with `admin` / `admin` and resets every 30 minutes.
 ## How it fits together
 
 ```mermaid
-%%{init: {'theme': 'neutral'}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f4f4f5', 'primaryBorderColor': '#a1a1aa', 'primaryTextColor': '#18181b', 'lineColor': '#71717a', 'secondaryColor': '#fafafa', 'tertiaryColor': '#fafafa', 'clusterBkg': '#fafafa', 'clusterBorder': '#d4d4d8', 'actorBkg': '#f4f4f5', 'actorBorder': '#a1a1aa', 'actorTextColor': '#18181b', 'actorLineColor': '#a1a1aa', 'signalColor': '#52525b', 'signalTextColor': '#18181b'}}}%%
 flowchart LR
   U["Your browser"]
   subgraph host["Your server"]
@@ -101,7 +101,7 @@ What it adds around those files:
 ## How it works
 
 ```mermaid
-%%{init: {'theme': 'neutral'}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#f4f4f5', 'primaryBorderColor': '#a1a1aa', 'primaryTextColor': '#18181b', 'lineColor': '#71717a', 'secondaryColor': '#fafafa', 'tertiaryColor': '#fafafa', 'clusterBkg': '#fafafa', 'clusterBorder': '#d4d4d8', 'actorBkg': '#f4f4f5', 'actorBorder': '#a1a1aa', 'actorTextColor': '#18181b', 'actorLineColor': '#a1a1aa', 'signalColor': '#52525b', 'signalTextColor': '#18181b'}}}%%
 sequenceDiagram
   autonumber
   participant B as Browser
