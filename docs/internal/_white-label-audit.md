@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1678
+**Total brand references found:** 1679
 
 ---
 
@@ -819,7 +819,7 @@
 
 ## Other
 
-**916 references**
+**917 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -859,6 +859,7 @@
 | `.zap/scan-config.yml` | 1 x | `    - https://dev.homelabarr.com/sitemap\.xml` |
 | `.zap/scan-config.yml` | 1 x | `    loginUrl: https://dev.homelabarr.com/api/auth/login` |
 | `.zap/scan-config.yml` | 1 x | `  name: homelabarr-ce` |
+| `AGENTS.md` | 1 x | `- Say "100+ apps", never a specific count. Do not touch the mobile app ('homelabarr-mobile').` |
 | `Makefile` | 1 x | `encrypt-db:      ; docker compose exec backend bash scripts/encrypt-db.sh /app/data/homelabarr.db /run/secrets/sqlcipher` |
 | `PRIVACY.md` | 1 x | `**To turn it off**, set 'ANALYTICS=off' on the frontend container (in '.env' next to 'homelabarr.yml', or as a container` |
 | `PRIVACY.md` | 1 x | `The public demo at demo.homelabarr.com reports the same things, except that each visitor's browser keeps its own random ` |
