@@ -49,7 +49,8 @@ before saying anything is done and paste the real output.
   no-cache build and a new patch tag.
 - Check a release by reading what is inside the image, not only that the tag exists.
 - CI runs on GitHub-hosted runners only. Never set `runs-on: self-hosted` here.
-- No `Co-Authored-By` lines. Keep tracker keys out of public text except pull request titles.
+- No `Co-Authored-By` lines. Keep tracker keys out of public text except branch names and
+  pull request titles.
 
 ## Forbidden outright
 
