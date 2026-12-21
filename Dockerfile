@@ -1,7 +1,7 @@
 # HomelabARR CE Frontend
 # Multi-stage build: Node for building, nginx for serving
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package*.json ./
