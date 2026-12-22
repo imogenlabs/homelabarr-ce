@@ -46,7 +46,7 @@ type TabId = string; // catalogue group ids, 'deployed', 'starred', 'all-apps'
 const CARD_BATCH = 120;
 
 // Convert a CLIApplication to an AppTemplate for rendering in AppCard and DeployModal
-function cliAppToTemplate(app: CLIApplication): AppTemplate {
+function cliAppToTemplate(app: CLIApplication, group?: CatalogGroup): AppTemplate {
   const icon = getAppIcon(app.name, app.category);
   const displayCatId = getDisplayCategoryId(app.category);
 
@@ -59,6 +59,8 @@ function cliAppToTemplate(app: CLIApplication): AppTemplate {
     name: app.displayName,
     description: app.description,
     category: displayCatId as AppCategory,
+    categoryLabel: group?.label,
+    subcategoryLabel: group?.subcategories.find(sub => sub.id === app.subcategory)?.label,
     logo: icon,
     deploymentModes: modes,
     defaultPorts: app.ports,
@@ -180,8 +182,9 @@ export default function App() {
 
   // Convert all CLI apps to AppTemplates
   const allAppTemplates = React.useMemo(() => {
-    return cliApps.map(cliAppToTemplate);
-  }, [cliApps]);
+    const groups = new Map(catalogGroups.map(group => [group.id, group]));
+    return cliApps.map(app => cliAppToTemplate(app, groups.get(app.category)));
+  }, [cliApps, catalogGroups]);
 
   // Filter apps based on active category and search
   const filteredApps = React.useMemo(() => {
@@ -212,6 +215,8 @@ export default function App() {
           app.name.toLowerCase().includes(q) ||
           cliApp.id.toLowerCase().includes(q) ||
           app.description.toLowerCase().includes(q) ||
+          app.categoryLabel?.toLowerCase().includes(q) ||
+          app.subcategoryLabel?.toLowerCase().includes(q) ||
           cliApp.category.toLowerCase().includes(q) ||
           cliApp.image.toLowerCase().includes(q)
         );

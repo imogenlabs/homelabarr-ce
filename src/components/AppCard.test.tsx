@@ -42,3 +42,9 @@ describe('AppCard icon', () => {
     expect(screen.getByAltText('Sonarr icon').getAttribute('src')).not.toMatch(/\/applications\//);
   });
 });
+
+it('shows the catalog label instead of the folder ID on a card', () => {
+  render(<AppCard app={{ ...makeApp(), categoryLabel: 'Movies & TV' }} onDeploy={vi.fn()} />);
+  expect(screen.getByText('Movies & TV')).toBeInTheDocument();
+  expect(screen.queryByText('media-video')).not.toBeInTheDocument();
+});

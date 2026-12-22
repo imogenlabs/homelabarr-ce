@@ -127,8 +127,8 @@ export function AppCard({ app, onDeploy, starred = false, onToggleStar }: AppCar
               </Badge>
             );
           })}
-          <Badge variant="secondary" className="capitalize text-xs">
-            {cliApp?.category || app.category}
+          <Badge variant="secondary" className="text-xs">
+            {app.categoryLabel || cliApp?.category || app.category}
           </Badge>
         </div>
       </CardContent>

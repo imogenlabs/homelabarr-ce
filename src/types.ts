@@ -5,6 +5,8 @@ export interface AppTemplate {
   name: string;
   description: string;
   category: AppCategory;
+  categoryLabel?: string;
+  subcategoryLabel?: string;
   logo: LucideIcon;
   deploymentModes: DeploymentModeType[];
   configFields?: ConfigField[];

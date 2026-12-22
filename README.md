@@ -82,7 +82,7 @@ More options and building from source: [install guide](https://wiki.homelabarr.c
 
 ## What you get
 
-- **Thousands of apps, one click each:** pick a category tab, such as Media, Video, Downloaders, AI or Home Automation, and its apps show below by subcategory. Search finds any of them.
+- **Thousands of apps, one click each:** pick a category tab, such as Media, Movies & TV, Downloaders, AI or Home Automation, and its apps show below by subcategory. Search finds any of them.
 - **Your choice of exposure:** plain IP and port, Traefik with SSL, or Traefik with Authelia for two-factor login.
 - **Container management:** start, stop, restart, remove and read logs.
 - **Port Manager:** every port in use across your stack.

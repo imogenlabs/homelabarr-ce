@@ -131,7 +131,7 @@ describe('CLIBridge with the app catalogue', () => {
     const apps = await bridge.getAvailableApplications();
     expect(bridge.getCatalogGroups(apps)).toEqual([
       { id: 'home-automation', label: 'Home Automation', subcategories: [{ id: 'ha-mqtt', label: 'MQTT' }] },
-      { id: 'media-video', label: 'Video', subcategories: [{ id: 'mv-pvr', label: 'PVR' }] },
+      { id: 'media-video', label: 'Movies & TV', subcategories: [{ id: 'mv-pvr', label: 'DVR & Recording' }] },
       { id: 'myapps', label: 'My Apps', subcategories: [] },
     ]);
   });

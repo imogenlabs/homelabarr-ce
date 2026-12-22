@@ -49,11 +49,11 @@ describe('loadCatalog', () => {
     expect(sonarr.composePath).toBe(path.join(root, 'media-video/mv-pvr/sonarr/docker-compose.yml'));
     expect(sonarr.iconPath).toBe(path.join(root, 'media-video/mv-pvr/sonarr/icon.webp'));
     expect(groups).toEqual([
-      { id: 'media-video', label: 'Video', subcategories: [{ id: 'mv-pvr', label: 'PVR' }] },
+      { id: 'media-video', label: 'Movies & TV', subcategories: [{ id: 'mv-pvr', label: 'DVR & Recording' }] },
     ]);
   });
 
-  it('lists groups and subcategories in folder order, leaving out empty ones', () => {
+  it('lists groups and subcategories in label order, leaving out empty ones', () => {
     app('tools/dashboards/homepage');
     app('ai/ai-llm/ollama');
     app('ai/ai-image/fooocus');
@@ -64,14 +64,15 @@ describe('loadCatalog', () => {
     expect(groups[0].subcategories.map(s => s.id)).toEqual(['ai-image', 'ai-llm']);
   });
 
-  it('puts the catch-all Other last, among groups and among subcategories', () => {
+  it('sorts Other alphabetically and uses display names instead of folder IDs', () => {
     app('ai/ai-other/misc');
+    app('ai/ai-tools/assistant');
     app('ai/ai-llm/ollama');
     app('other/ot-maps/maps');
     app('tools/dashboards/homepage');
     const { groups } = loadCatalog({ catalogRoot: root });
-    expect(groups.map(g => g.id)).toEqual(['ai', 'tools', 'other']);
-    expect(groups[0].subcategories.map(s => s.label)).toEqual(['LLM', 'Other']);
+    expect(groups.map(g => g.id)).toEqual(['ai', 'other', 'tools']);
+    expect(groups[0].subcategories.map(s => s.label)).toEqual(['AI Tools', 'Language Models', 'Other']);
   });
 
   it('skips a folder without a compose file', () => {
@@ -172,21 +173,21 @@ describe('loadCatalog', () => {
 describe('labels', () => {
   it('names the known groups and titles unknown ones from the folder', () => {
     expect(groupLabel('ai')).toBe('AI');
-    expect(groupLabel('media-video')).toBe('Video');
+    expect(groupLabel('media-video')).toBe('Movies & TV');
     expect(groupLabel('home-automation')).toBe('Home Automation');
     expect(groupLabel('myapps')).toBe('My Apps');
     expect(groupLabel('brand-new')).toBe('Brand New');
   });
 
   it('drops the group prefix from subcategory headings', () => {
-    expect(subcategoryLabel('ai', 'ai-llm')).toBe('LLM');
+    expect(subcategoryLabel('ai', 'ai-llm')).toBe('Language Models');
     expect(subcategoryLabel('downloaders', 'dl-torrent')).toBe('Torrent');
     expect(subcategoryLabel('media', 'media-other')).toBe('Other');
     expect(subcategoryLabel('tools', 'tools-other')).toBe('Other');
-    expect(subcategoryLabel('security', 'sec-ad-block')).toBe('Ad Block');
-    expect(subcategoryLabel('media', 'arr-tools')).toBe('Arr Tools');
+    expect(subcategoryLabel('security', 'sec-ad-block')).toBe('Ad Blocking');
+    expect(subcategoryLabel('media', 'arr-tools')).toBe('*arr Tools');
     expect(subcategoryLabel('network', 'dns')).toBe('DNS');
-    expect(subcategoryLabel('productivity', 'crm-hr')).toBe('CRM HR');
+    expect(subcategoryLabel('productivity', 'crm-hr')).toBe('CRM & HR');
   });
 });
 
