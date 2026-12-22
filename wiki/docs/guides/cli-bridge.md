@@ -60,8 +60,8 @@ catalog/
 └── …
 ```
 
-- The **group** folders (AI, Backup, Cloud, Crypto, Downloaders, Game Servers, Home Automation, Media, Video, Network, Productivity, Security, Tools, Other) are the category tabs across the top of the dashboard.
-- The **subcategory** folders are the headings inside a tab (for example *PVR*, *Streaming*, *Transcoding* under Video).
+- The **group** folders (AI, Backup, Cloud, Crypto, Downloaders, Game Servers, Home Automation, Media, Movies & TV, Network, Other, Productivity, Security, Tools) are the category tabs across the top of the dashboard.
+- The **subcategory** folders are the headings inside a tab (for example *DVR & Recording*, *Media Servers*, and *Transcoding* under Movies & TV).
 - The **app** folder holds `docker-compose.yml`, `metadata.json` and an icon.
 
 Templates are used as they are. To change one, change it in the catalog (see [Contributing](contributing.md)).

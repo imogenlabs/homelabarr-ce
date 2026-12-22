@@ -6,6 +6,11 @@
 
 **Simplify self-hosting with an easy-to-use dashboard for thousands of apps.**
 
+Browse the App Store by category or search for an app like Jellyfin. Select **Deploy** to review its settings and choose how to connect.
+
+![HomelabARR App Store with category filters, search, and the full catalog](img/screenshots/light-dashboard.png#only-light)
+![HomelabARR App Store with category filters, search, and the full catalog](img/screenshots/dark-dashboard.png#only-dark)
+
 You shouldn't need to wrestle with Docker Compose files and YAML syntax just to run Plex, Nextcloud, or Pi-hole. HomelabARR CE is a free, open-source dashboard that deploys thousands of self-hosted apps with one click — media servers, download clients, AI tools, home automation, and more.
 
 Whether you just bought your first server or you've been running a homelab for years, HomelabARR meets you where you are. Start with the GUI, grow into the CLI and API when you're ready.
@@ -15,8 +20,6 @@ Whether you just bought your first server or you've been running a homelab for y
 
 !!! danger "Change the admin password"
     `scripts/init-secrets.sh` prints a random password for `admin` (also saved in `secrets/default_admin_password`). Change it right after your first login.
-
-![Dashboard](img/screenshots/dark-dashboard.png)
 
 ## Quick Start
 
@@ -59,20 +62,20 @@ The catalog's groups show up as category tabs across the top of the dashboard, w
 
 | Category | Examples |
 |----------|----------|
-| **AI** | Ollama, Open WebUI, ComfyUI, Stable Diffusion, LocalAI |
-| **Backup** | Duplicati, Rsnapshot, Restic |
-| **Cloud** | Nextcloud, OwnCloud, Syncthing, Immich |
-| **Crypto** | Nodes, wallets, and self-hosted tools |
-| **Downloaders** | qBittorrent, SABnzbd, NZBGet, Deluge, Prowlarr |
-| **Game Servers** | Minecraft, Valheim, Palworld, Pterodactyl |
-| **Home Automation** | Home Assistant, Frigate, Mosquitto, Zigbee2MQTT |
-| **Media** | Prowlarr, Tautulli, Komga, Calibre-Web, Navidrome |
-| **Video** | Plex, Jellyfin, Emby, Sonarr, Radarr, Bazarr |
-| **Network** | Traefik, Caddy, WireGuard, Nginx Proxy Manager |
-| **Productivity** | BookStack, Paperless-ngx, n8n, Vikunja |
-| **Security** | Authelia, Vaultwarden, Pi-hole, AdGuard Home |
-| **Tools** | Portainer, Dozzle, Uptime Kuma, Homepage, Kasm |
-| **Other** | Recipes, health, maps, printing, and more |
+| **AI** | Ollama, Open WebUI, ComfyUI |
+| **Backup** | Duplicati, Restic |
+| **Cloud** | Nextcloud, Syncthing |
+| **Crypto** | Bitcoin Knots, Monero GUI |
+| **Downloaders** | qBittorrent, SABnzbd, Deluge |
+| **Game Servers** | Minecraft, Valheim |
+| **Home Automation** | Frigate, Mosquitto |
+| **Media** | Immich, Prowlarr, Tautulli, Calibre-Web, Navidrome |
+| **Movies & TV** | Plex, Jellyfin, Emby, Sonarr, Radarr, Bazarr |
+| **Network** | Traefik, Caddy, AdGuard Home |
+| **Other** | LubeLogger, Baby Buddy |
+| **Productivity** | BookStack, Paperless-ngx, n8n |
+| **Security** | Authelia, Vaultwarden, Pi-hole, WireGuard |
+| **Tools** | Portainer, Dozzle, Uptime Kuma |
 | **My Apps** | Your own custom Docker Compose templates in `apps/myapps/` |
 
 ## Requirements
