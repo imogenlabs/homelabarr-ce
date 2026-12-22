@@ -58,11 +58,12 @@ test.describe('App Catalog', () => {
     await expect(page.getByRole('region', { name: 'PVR' }).locator('img[src$="/applications/sonarr/icon"]')).toBeAttached();
   });
 
-  test('a catalog app links to Eight.ly OS and to its template', async ({ page }) => {
+  test('a catalog app offers template feedback without an OS promotion', async ({ page }) => {
     await page.getByPlaceholder(/search/i).fill('sonarr');
     const card = page.locator('[data-slot="card"], .group').filter({ has: page.getByAltText('Sonarr icon') }).first();
     await card.getByRole('button', { name: /^deploy$/i }).click();
-    await expect(page.getByRole('link', { name: /run this on eight\.ly os/i })).toHaveAttribute('href', 'https://eight.ly');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('link', { name: /run this on eight\.ly os/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /suggest a fix/i })).toHaveAttribute(
       'href',
       'https://github.com/imogenlabs/eightly-templates/tree/main/media-video/mv-pvr/sonarr',
