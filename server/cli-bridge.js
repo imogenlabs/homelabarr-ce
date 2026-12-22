@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import { randomBytes } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import yaml from 'yaml';
@@ -455,8 +456,9 @@ export class CLIBridge {
     // Parse compose so we can inject docker.sock GID for any service that needs it
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
-    const settable = CLIBridge.settableVariables(doc);
+    const { settable, env } = CLIBridge.deploySettings(doc, config, deployEnv);
     CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     this.injectDockerGid(doc);
 
@@ -467,7 +469,7 @@ export class CLIBridge {
       return await this.executeDockerCompose(tmpPath, 'up -d', {
         ...config,
         DOCKERNETWORK: 'proxy'
-      }, deployEnv, settable, { project: appProjectName(), onOutput });
+      }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
     }
@@ -649,12 +651,13 @@ export class CLIBridge {
 
   /**
    * The variables a user may set for this app from the deploy dialog, mapped to
-   * whether the app needs one (no fallback anywhere). Only names the template
-   * uses inside environment values qualify (HLCE-373). A name it also uses in
-   * image, volumes, ports, security options, labels or anywhere else, any
-   * default HomelabARR supplies, and names the host process depends on stay out
-   * of a user's reach, so a value typed in the dialog can only ever become an
-   * environment value of the app it was typed for.
+   * whether the user must fill it in (no fallback anywhere, and not a password
+   * HomelabARR generates). Names the template uses in environment values, the
+   * start command, the DNS list and inline config files qualify: all of them
+   * stay inside the app's own container (HLCE-373, HLCE-415). A name it also
+   * uses in image, volumes, ports, security options, labels or anywhere else,
+   * any default HomelabARR supplies, and names the host process depends on stay
+   * out of a user's reach.
    */
   static settableVariables(doc) {
     const reserved = new Set([
@@ -664,22 +667,101 @@ export class CLIBridge {
       'PATH', 'HOME', 'HOSTNAME', 'USER', 'SHELL', 'PWD',
     ]);
     const protectedPrefix = /^(DOCKER_|COMPOSE_|LD_|NODE_)/;
-    const { services, ...top } = doc || {};
-    const elsewhere = new Set(CLIBridge.variableRefs(top).map(r => r.name));
+    const { services, configs, ...top } = doc || {};
+    const open = [...CLIBridge.environmentRefs(doc)];
+    const elsewhere = new Set();
+    const close = value => CLIBridge.variableRefs(value).forEach(r => elsewhere.add(r.name));
+    for (const [key, value] of Object.entries(top)) {
+      // x- blocks only hold text for YAML anchors; each use is read where it lands.
+      if (!key.startsWith('x-')) close(value);
+    }
+    for (const { content, ...rest } of Object.values(configs || {}).filter(Boolean)) {
+      open.push(...CLIBridge.variableRefs(content));
+      close(rest);
+    }
     for (const svc of Object.values(services || {})) {
       if (!svc || typeof svc !== 'object') continue;
       for (const [key, value] of Object.entries(svc)) {
-        if (key !== 'environment') CLIBridge.variableRefs(value).forEach(r => elsewhere.add(r.name));
+        if (key === 'command' || key === 'dns') open.push(...CLIBridge.variableRefs(value));
+        else if (key !== 'environment') close(value);
       }
     }
-    const inEnvironment = CLIBridge.environmentRefs(doc);
+    const generated = new Set(CLIBridge.internalPasswords(doc));
     const settable = new Map();
-    for (const { name, fallback } of inEnvironment) {
+    for (const { name, fallback } of open) {
       if (elsewhere.has(name) || reserved.has(name) || protectedPrefix.test(name)) continue;
       if (!/^[A-Z_][A-Z0-9_]*$/.test(name)) continue;
-      settable.set(name, (settable.get(name) ?? true) && !fallback);
+      settable.set(name, (settable.get(name) ?? true) && !fallback && !generated.has(name));
     }
     return settable;
+  }
+
+  /** Every variable name the services' start commands refer to. */
+  static commandNames(doc) {
+    return new Set(Object.values(doc?.services || {}).flatMap(svc => CLIBridge.variableRefs(svc?.command).map(r => r.name)));
+  }
+
+  /**
+   * Passwords of a cache the template runs for itself (redis-server
+   * --requirepass ${X}). Nobody types them anywhere, and the cache takes a new
+   * one on every start, so HomelabARR makes one up when the user leaves it
+   * empty. Database passwords are never generated: the database keeps the first
+   * one, and a new one on the next deploy would lock the app out.
+   */
+  static internalPasswords(doc) {
+    const names = Object.values(doc?.services || {})
+      .filter(svc => JSON.stringify(svc?.command ?? '').includes('requirepass'))
+      .flatMap(svc => CLIBridge.variableRefs(svc.command).map(r => r.name));
+    return [...new Set(names)].filter(name => name.includes('PASS'));
+  }
+
+  /**
+   * Filled-in settings whose value would change more than itself: a space or
+   * quote in a start command adds or breaks arguments, and a quote in an inline
+   * config file ends the value early.
+   */
+  static unsafeSettings(doc, config = {}) {
+    const inCommand = CLIBridge.commandNames(doc);
+    const inConfig = new Set(Object.values(doc?.configs || {}).flatMap(c => CLIBridge.variableRefs(c?.content).map(r => r.name)));
+    return [...CLIBridge.settableVariables(doc).keys()].filter(name => {
+      const value = Object.hasOwn(config, name) ? String(config[name] ?? '') : '';
+      return (inCommand.has(name) && /[\s'"\\]/.test(value)) || (inConfig.has(name) && /['"\\]/.test(value));
+    });
+  }
+
+  /** The unsafeSettings of this deploy, for the route to refuse by name. */
+  findUnsafeSettings(appId, config = {}) {
+    try {
+      return CLIBridge.unsafeSettings(yaml.parse(fs.readFileSync(this.resolveAppPath(appId), 'utf8')), config);
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * What a deploy passes to compose for this app: the names the user may set,
+   * and the trusted environment with the app's internal passwords added.
+   */
+  static deploySettings(doc, config, deployEnv) {
+    const unsafe = CLIBridge.unsafeSettings(doc, config);
+    if (unsafe.length > 0) throw new Error(`No spaces, quotes or backslashes in ${unsafe.join(', ')}`);
+    const passwords = CLIBridge.internalPasswords(doc).map(name => [name, randomBytes(24).toString('hex')]);
+    return {
+      settable: CLIBridge.settableVariables(doc),
+      env: { ...Object.fromEntries(passwords), ...deployEnv },
+    };
+  }
+
+  /**
+   * Drop DNS entries that are only a trusted default HomelabARR leaves empty
+   * (${PORTBLOCK}), in place: Docker refuses an empty DNS server.
+   */
+  static dropEmptyDns(doc) {
+    const defaults = CLIBridge.trustedDefaults();
+    for (const service of Object.values(doc?.services || {})) {
+      if (!Array.isArray(service?.dns)) continue;
+      service.dns = service.dns.filter(entry => defaults[/^\$\{(\w+)\}$/.exec(entry)?.[1]] !== '');
+    }
   }
 
   /**
@@ -725,6 +807,8 @@ export class CLIBridge {
     const env = {
       ...process.env,
       ...baseEnv,
+      // Filled in at deploy time when the user leaves them empty.
+      ...Object.fromEntries(CLIBridge.internalPasswords(doc).map(name => [name, 'generated'])),
       ...userVars,
       DOCKERNETWORK: proxied ? 'proxy' : 'bridge',
     };
@@ -738,10 +822,11 @@ export class CLIBridge {
     // For local/standard mode, rewrite compose to remove Traefik + external networks
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
-    const settable = CLIBridge.settableVariables(doc);
+    const { settable, env } = CLIBridge.deploySettings(doc, config, deployEnv);
 
     CLIBridge.rewriteForStandard(doc, appFileStem(appPath));
     CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     this.injectDockerGid(doc);
 
@@ -759,7 +844,7 @@ export class CLIBridge {
       return await this.executeDockerCompose(tmpPath, 'up -d', {
         ...config,
         DOCKERNETWORK: 'bridge'
-      }, deployEnv, settable, { project: appProjectName(), onOutput });
+      }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
     }
@@ -776,8 +861,9 @@ export class CLIBridge {
     // Parse compose so we can inject docker.sock GID for any service that needs it
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
-    const settable = CLIBridge.settableVariables(doc);
+    const { settable, env } = CLIBridge.deploySettings(doc, config, deployEnv);
     CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     this.injectDockerGid(doc);
 
@@ -788,7 +874,7 @@ export class CLIBridge {
       return await this.executeDockerCompose(tmpPath, 'up -d', {
         ...config,
         DOCKERNETWORK: 'proxy'
-      }, deployEnv, settable, { project: appProjectName(), onOutput });
+      }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
     }
@@ -812,7 +898,10 @@ export class CLIBridge {
    */
   async executeDockerCompose(appPath, command, envVars = {}, baseEnv = {}, settable = new Set(), { project, onOutput } = {}) {
     return new Promise((resolve, reject) => {
-      const filtered = CLIBridge.pickUserValues(envVars, settable);
+      // An empty field means "use what HomelabARR supplies", not "blank it".
+      const filtered = Object.fromEntries(
+        Object.entries(CLIBridge.pickUserValues(envVars, settable)).filter(([k, v]) => v !== '' || !baseEnv[k]),
+      );
       for (const [k, v] of Object.entries(filtered)) {
         if (typeof v !== 'string' || v.length > 256 || /[\r\n\0`$]/.test(v)) {
           throw new Error(`Invalid template variable value for ${k}`);
@@ -992,6 +1081,7 @@ export class CLIBridge {
     const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
     CLIBridge.rewriteForStandard(doc, appFileStem(appPath));
     CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-manage.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));

@@ -91,7 +91,7 @@ describe('DeployModal', () => {
       ...makeApp({ configFields: [{ name: 'port_80', label: 'Port: 80', type: 'text', required: false, advanced: true, standardOnly: true }] }),
       _cliApp: { proxyPortOnly: true },
     } as unknown as AppTemplate;
-    const { onDeploy } = renderModal({ app, deploymentModes: [mode('standard', 'Standard'), mode('traefik', 'Traefik')] });
+    const { onDeploy } = renderModal({ app, deploymentModes: [mode('local', 'Standard'), mode('traefik', 'Traefik')] });
 
     await user.click(screen.getByRole('button', { name: /advanced/i }));
     expect(screen.getByLabelText('Port: 80')).toBeInTheDocument();

@@ -2,6 +2,13 @@ import type { AppTemplate, CLIApplication, ConfigField } from '../types';
 
 const SECRET_NAME = /PASSWORD|PASS$|_PW$|TOKEN|SECRET|KEY$/;
 
+// What to type for names that do not explain themselves.
+const HINTS: Record<string, string> = {
+  NS1: 'First DNS server the app asks, for example 1.1.1.1',
+  NS2: 'Second DNS server, for example 1.0.0.1',
+  PIHOLEDNSSEC: 'true or false',
+};
+
 // Build the deploy dialog's fields from CLI app data.
 export function buildConfigFields(app: AppTemplate): ConfigField[] {
   const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
@@ -43,6 +50,7 @@ export function buildConfigFields(app: AppTemplate): ConfigField[] {
       required,
       defaultValue: '',
       advanced: !required,
+      helpText: HINTS[name],
     });
   }
 

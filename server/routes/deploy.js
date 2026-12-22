@@ -57,6 +57,17 @@ export default function deployRoutes({
         }
       }
 
+      if (cliBridge?.findUnsafeSettings) {
+        const invalid = await cliBridge.findUnsafeSettings(appId, config);
+        if (invalid.length > 0) {
+          return res.status(400).json({
+            error: 'Invalid setting',
+            details: `${invalid.join(', ')}: use no spaces, quotes or backslashes.`,
+            invalid
+          });
+        }
+      }
+
       // Refuse a deploy that would leave one of the app's own settings empty.
       // Compose would start it with a blank value and it usually crash-loops
       // (#642). Checked here, before any deploy path answers "started".

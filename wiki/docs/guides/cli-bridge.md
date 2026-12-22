@@ -117,6 +117,8 @@ Catalog templates name their Traefik certificate resolver `cloudflare`. HomelabA
 | `${DOMAIN}` | `localhost` | Your domain for Traefik routing |
 | `${DOCKERNETWORK}` | set by mode | Docker network (injected automatically based on deploy mode) |
 
+Any other `${NAME}` a template uses in `environment`, `command`, `dns` or an inline `configs` file becomes a field in the Deploy dialog. Without a fallback (`${NAME:-value}`) it is required. A name also used in `image`, `volumes`, `ports`, `security_opt` or `labels` is never offered. The password of a Redis or Valkey cache the template runs for itself is optional: leave it empty and HomelabARR generates one for each deploy.
+
 ---
 
 ## What Happens During Deployment
