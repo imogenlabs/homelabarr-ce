@@ -68,7 +68,8 @@ clearing a Docker volume requires Docker — so the surface is constrained inste
 4. Hands the fresh volumes to the uid the container declares.
 5. `docker compose up -d --no-deps` the backend, then waits for it to report healthy.
 6. `docker compose up -d` to reconcile the rest of the stack.
-7. Waits for `https://demo.homelabarr.com/api/applications` to return `totalApps: 117`.
+7. Waits for `https://demo.homelabarr.com/api/applications` to serve the catalog:
+   at least 99% of the number in the image's own `catalog-stats.json`.
 8. Asserts the backend logged `creating default admin user`.
 9. Re-runs the census.
 
