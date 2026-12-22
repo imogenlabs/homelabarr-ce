@@ -14,6 +14,7 @@ flowchart LR
   GHCR[GHCR<br/>A-04 A-05 signed]:::ext
   BACKUP[(Backup<br/>A-07 GPG)]:::ext
   CI[CI Runner<br/>A-10]:::ext
+  CATALOG[Public app catalog<br/>A-15 pinned + sha256]:::ext
 
   USER -- HTTPS --> CF
   CF -- HTTPS/HTTP --> NGINX
@@ -26,6 +27,7 @@ flowchart LR
   GHCR -- pull+verify --> NGINX
   BE -- nightly --> BACKUP
   CI -- push+sign --> GHCR
+  CATALOG -- build-time download --> CI
 
   classDef ext fill:#f6f8fa,stroke:#888
   classDef ours fill:#dafbe1,stroke:#1f883d

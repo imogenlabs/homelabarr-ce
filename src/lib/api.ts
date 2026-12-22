@@ -5,6 +5,11 @@ import { track, type Instance } from './analytics';
 // In development (npm run dev), Vite proxy handles the forwarding
 const API_BASE_URL = import.meta.env.DEV ? 'http://localhost:8092' : '/api';
 
+/** A backend path (such as a catalogue icon) as a URL the browser can load. */
+export function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`;
+}
+
 function getCsrfToken(): string {
   return document.cookie.match(/(?:^|; )hl_csrf=([^;]+)/)?.[1] || '';
 }

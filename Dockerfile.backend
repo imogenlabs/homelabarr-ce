@@ -1,6 +1,14 @@
 # HomelabARR Backend Docker Image
 # Optimized Node.js backend with CLI Bridge integration
 
+# The app catalog, at the release pinned in catalog.lock. The archive is checked against the
+# lock's sha256 and the app count against the catalog's own stats file; either mismatch fails
+# the build (scripts/fetch-catalog.mjs). Nothing is downloaded on a user's machine.
+FROM node:24-alpine3.23@sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35 AS catalog
+WORKDIR /build
+COPY catalog.lock scripts/fetch-catalog.mjs ./
+RUN node fetch-catalog.mjs /catalog catalog.lock && test -s /catalog/.catalog-lock.json
+
 FROM node:24-alpine3.23@sha256:5628fc5dfc8988bba1d56977ef27a39c4d42e3f33f6cf59c207e19e1379c8b35
 
 # Update Alpine packages to pick up latest security patches
@@ -74,7 +82,7 @@ RUN apk add --no-cache --virtual .build python3 make g++ && \
 # Copy server files and configurations
 COPY server/ ./server/
 
-# Copy app templates (CLI Bridge scans these for the application catalog)
+# Copy app templates (CLI Bridge reads the user's own templates in apps/myapps)
 COPY apps/ ./apps/
 
 # Copy scripts and traefik templates (used by CLI Bridge for deployment)
@@ -101,6 +109,10 @@ RUN mkdir -p \
     /app \
     /homelabarr \
     /var/log/homelabarr
+
+# The app catalog from the build stage above (CLI Bridge reads it at /app/catalog).
+# Copied after chown -R so its files land in one layer instead of being copied twice.
+COPY --from=catalog --chown=homelabarr:homelabarr /catalog ./catalog/
 
 # Set environment variables for CLI Bridge integration
 # CLI_BRIDGE_HOST_PATH tells the backend where to find app templates

@@ -12,3 +12,4 @@
 | DR drill not yet exercised | R8 specced; no recorded execution | DEFERRED (14-day SLA) | R8 backup.sh + restore-drill.sh exist |
 | Cross-tenant isolation N/A | Single-tenant by design | N/A | — |
 | No public crawl surface / sitemap | Demo uses `noindex, nofollow`; no public pages to index | ACCEPTED | R17 robots.txt disallows /api/ and /admin/; meta robots blocks indexing |
+| Catalog apps run as their templates say | Templates are third-party; some ask for privileged mode, the Docker socket or host networking | ACCEPTED (catalog is the source; fixes go upstream) | Pinned, checksummed release; reviewed bump pull requests; the user chooses each deploy |

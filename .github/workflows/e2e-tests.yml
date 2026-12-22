@@ -8,6 +8,8 @@ on:
   # at all and every PR was red for the same reason, so nobody could tell.
   push:
     branches: [dev, main]
+  # Started by catalog-bump.yml on its branch: pull requests opened with GITHUB_TOKEN start no workflows.
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -34,7 +34,7 @@ They're two ways to do the same thing — use whichever you prefer, or both:
 | **Manage containers** | `docker ps`, `docker stop` | Start/stop/restart/logs buttons |
 | **Best for** | SSH-only servers, scripting, automation | Visual management, new users |
 
-Both use the same app templates from the `apps/` folder. An app deployed via CLI shows up in the web dashboard, and vice versa — they share the same backend.
+An app deployed via CLI shows up in the web dashboard, and vice versa — they share the same Docker host and data paths.
 
 ---
 

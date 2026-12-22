@@ -6,7 +6,7 @@
 
 ### What is HomelabARR CE?
 
-HomelabARR CE (Community Edition) is a free, open-source dashboard for deploying and managing Docker containers on your own server. It comes with 100+ pre-configured apps — media servers, download clients, AI tools, and more. Just click Deploy.
+HomelabARR CE (Community Edition) is a free, open-source dashboard for deploying and managing Docker containers on your own server. It comes with thousands of pre-configured apps from the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates) — media servers, download clients, AI tools, and more. Just click Deploy.
 
 ### What do I need to run it?
 
@@ -26,7 +26,7 @@ Yes — that's the point. HomelabARR was built so you don't have to write Docker
 
 ### How is this different from Portainer?
 
-Portainer is a general Docker management tool — powerful, but you need to know what you want to run. HomelabARR gives you a curated catalog of 100+ homelab apps with one-click deployment. Think of it as an app store for your server. They work great together — Portainer is even in the catalog.
+Portainer is a general Docker management tool — powerful, but you need to know what you want to run. HomelabARR gives you a curated catalog of thousands of homelab apps with one-click deployment. Think of it as an app store for your server. They work great together — Portainer is even in the catalog.
 
 ### Can I use it without Docker?
 
@@ -42,13 +42,7 @@ CE (Community Edition) is 100% free and open source under the MIT license. There
 
 ### The dashboard loads but no apps show up ("Failed to load applications")
 
-The app templates are missing. Make sure you ran the `git clone` step:
-
-```bash
-git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
-```
-
-The 100+ app templates live in the `apps/` folder inside the repo. Without it, the catalog is empty. This is the most common setup mistake.
+Check the backend container logs (`docker logs homelabarr-backend`). The app catalog is built into the backend image at `/app/catalog`; if you overrode `CATALOG_PATH` or mounted over `/app/catalog`, make sure the catalog folder is present there. If you are running from source, run `node scripts/fetch-catalog.mjs` once to install the pinned catalog into `catalog/`.
 
 ### I get a CORS error or API calls fail after login
 
@@ -152,10 +146,10 @@ Maybe not. Before v2.6.5, leaving the password empty gave n8n and Flowise the pa
 
 ### Can I deploy without the web UI?
 
-Yes. The templates in `apps/` are standard Docker Compose files:
+Yes. Every app in the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates) is a standard Docker Compose file (`<group>/<subcategory>/<app>/docker-compose.yml`). After fetching the catalog (`node scripts/fetch-catalog.mjs`), you can run any template directly:
 
 ```bash
-docker compose -f apps/media-servers/plex.yml --env-file .env up -d
+docker compose -f catalog/media-video/mv-streaming/plex/docker-compose.yml --env-file .env up -d
 ```
 
 ---

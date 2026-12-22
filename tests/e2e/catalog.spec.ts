@@ -18,22 +18,28 @@ test.describe('App Catalog', () => {
   });
 
   test('all category tabs are present', async ({ page }) => {
+    // One tab per group of the pinned app catalog, between Deployed Apps and All Apps.
     const expectedTabs = [
       'Deployed Apps',
-      'Media & Entertainment',
-      'Downloads & Automation',
-      'Monitoring & Analytics',
-      'Virtual Desktops',
-      'Backup & Storage',
-      'System & Utilities',
-      'Self-hosted',
-      'AI & Machine Learning',
-      'My Apps',
+      'AI',
+      'Backup',
+      'Cloud',
+      'Crypto',
+      'Downloaders',
+      'Game Servers',
+      'Home Automation',
+      'Media',
+      'Video',
+      'Network',
+      'Productivity',
+      'Security',
+      'Tools',
+      'Other',
       'All Apps',
     ];
 
     for (const tab of expectedTabs) {
-      await expect(page.getByRole('tab', { name: tab })).toBeVisible();
+      await expect(page.getByRole('tab', { name: tab, exact: true })).toBeVisible();
     }
   });
 
@@ -43,11 +49,24 @@ test.describe('App Catalog', () => {
   });
 
   test('category tabs filter apps correctly', async ({ page }) => {
-    // Click Media & Entertainment
-    await page.getByRole('tab', { name: 'Media & Entertainment' }).click();
+    // Tapping a tab drops its apps in below, under their subcategory headings.
+    await page.getByRole('tab', { name: 'Video', exact: true }).click();
     // Web-first: cards render asynchronously — assert directly, no fixed wait.
     const deployButtons = page.getByRole('button', { name: /deploy/i });
     await expect(deployButtons.first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'PVR', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'PVR' }).locator('img[src$="/applications/sonarr/icon"]')).toBeAttached();
+  });
+
+  test('a catalog app links to Eight.ly OS and to its template', async ({ page }) => {
+    await page.getByPlaceholder(/search/i).fill('sonarr');
+    const card = page.locator('[data-slot="card"], .group').filter({ has: page.getByAltText('Sonarr icon') }).first();
+    await card.getByRole('button', { name: /^deploy$/i }).click();
+    await expect(page.getByRole('link', { name: /run this on eight\.ly os/i })).toHaveAttribute('href', 'https://eight.ly');
+    await expect(page.getByRole('link', { name: /suggest a fix/i })).toHaveAttribute(
+      'href',
+      'https://github.com/imogenlabs/eightly-templates/tree/main/media-video/mv-pvr/sonarr',
+    );
   });
 
   test('no raw template variables visible', async ({ page }) => {

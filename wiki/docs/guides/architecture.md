@@ -18,11 +18,11 @@ HomelabARR ships with authentication, rate limiting, CSRF protection, audit logg
 
 HomelabARR is two containers working together:
 
-![System Architecture — shows the Browser, Frontend (nginx + React on port 8084), Backend (Node.js + Express on port 8092), CLI Bridge (reads app YAML templates), Docker SDK (talks to the host Docker socket), and the Deployed Apps. Data flows from Browser → Frontend → Backend → Docker → running containers.](../img/diagrams/system-architecture.png)
+![System Architecture — shows the Browser, Frontend (nginx + React on port 8084), Backend (Node.js + Express on port 8092), CLI Bridge (reads the app catalog), Socket Proxy (talks to the host Docker socket), and the Deployed Apps. Data flows from Browser → Frontend → Backend → Socket Proxy → Docker → running containers.](../img/diagrams/system-architecture.png)
 
 - **Frontend** (port 8084) — a React app served by nginx. This is what you see in your browser. It proxies all API calls to the backend via nginx.
-- **Backend** (port 8092) — a Node.js/Express server. It reads app templates, talks to Docker, handles authentication (JWT + API keys), and streams deployment output to your browser in real time via SSE.
-- **App templates** — standard Docker Compose YAML files in the `apps/` folder. The backend reads them; you deploy them with one click. See [CLI Bridge](cli-bridge.md) for how they work.
+- **Backend** (port 8092) — a Node.js/Express server. It reads the app catalog, talks to Docker through the socket proxy, handles authentication (JWT + API keys), and streams deployment output to your browser in real time via SSE.
+- **App catalog** — standard Docker Compose templates from the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates), pinned in `catalog.lock` and built into the backend image at `/app/catalog`, plus your own templates in `apps/myapps/`. See [CLI Bridge](cli-bridge.md) for how they work.
 
 ---
 
@@ -36,14 +36,14 @@ sequenceDiagram
     participant B as 🌐 Browser
     participant F as 🎨 Frontend<br/>(nginx · :8084)
     participant A as ⚙️ Backend<br/>(Node.js · :8092)
-    participant C as 📄 CLI Bridge<br/>(apps/ templates)
-    participant D as 🐳 Docker<br/>(socket)
+    participant C as 📄 CLI Bridge<br/>(app catalog)
+    participant D as 🐳 Docker<br/>(socket proxy)
     participant R as 📦 Running<br/>Container
 
     B->>F: Click Deploy<br/>(app: plex, mode: traefik)
     F->>A: POST /api/deploy<br/>{ app, mode, env }
 
-    A->>C: Load YAML template<br/>apps/media-servers/plex.yml
+    A->>C: Load Compose template<br/>catalog/media-video/mv-streaming/plex/docker-compose.yml
     C-->>A: Raw template
 
     Note over A: Transform for mode:<br/>• Standard → strip Traefik labels<br/>• Traefik → add proxy network + labels<br/>• Authelia → add chain-authelia middleware
@@ -71,7 +71,7 @@ When you click Deploy:
 
 1. You pick an app and a mode (Standard, Traefik, or Traefik + Authelia)
 2. Frontend sends a request to the backend: "deploy Plex in standard mode"
-3. Backend loads the Plex YAML template from `apps/media-servers/plex.yml`
+3. Backend loads the Plex Compose template from `catalog/media-video/mv-streaming/plex/docker-compose.yml`
 4. Backend transforms the template for the chosen mode (see [CLI Bridge](cli-bridge.md) for details)
 5. Fills in your settings (timezone, data path, user ID, etc.)
 6. Runs `docker compose up -d`

@@ -1,0 +1,108 @@
+name: Catalog bump
+
+# Keeps the app catalog current. Once a week this looks for a newer release of the public
+# catalog (imogenlabs/eightly-templates) and, when there is one, opens a pull request that moves
+# catalog.lock to it: the release tag, its commit and the sha256 of its archive. The backend image
+# is built with whatever catalog.lock names, so merging the pull request is what ships the newer
+# apps. Nothing here edits a template; fixes to templates go to the catalog itself.
+#
+# Pull requests opened with GITHUB_TOKEN do not start other workflows, so this one starts the unit
+# and end-to-end tests on the new branch itself; their results show on the pull request.
+
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump the pinned catalog release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Find the newest catalog release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=$(jq -r .repository catalog.lock)
+          tag=$(gh api "repos/${repo}/releases/latest" --jq .tag_name)
+          commit=$(gh api "repos/${repo}/commits/${tag}" --jq .sha)
+          current=$(jq -r .commit catalog.lock)
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          if [ "$commit" = "$current" ]; then
+            echo "catalog.lock already pins ${tag} (${commit}); nothing to do."
+            echo "newer=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pinned $(jq -r .release catalog.lock), newest is ${tag}."
+            echo "newer=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pin it and check that it installs
+        if: steps.release.outputs.newer == 'true'
+        env:
+          REPO: ${{ steps.release.outputs.repo }}
+          TAG: ${{ steps.release.outputs.tag }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/catalog.tgz" "https://codeload.github.com/${REPO}/tar.gz/${COMMIT}"
+          sha=$(sha256sum "$RUNNER_TEMP/catalog.tgz" | cut -d' ' -f1)
+          jq -n --arg repository "$REPO" --arg release "$TAG" --arg commit "$COMMIT" --arg sha256 "$sha" \
+            '{repository: $repository, release: $release, commit: $commit, sha256: $sha256}' > catalog.lock
+          # The same install the image build runs: checksum, unpack, app count against catalog-stats.json.
+          node scripts/fetch-catalog.mjs "$RUNNER_TEMP/catalog" catalog.lock
+
+      - name: Open the pull request
+        if: steps.release.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          REPO: ${{ steps.release.outputs.repo }}
+        run: |
+          set -euo pipefail
+          old_commit=$(git show HEAD:catalog.lock | jq -r .commit)
+          new_commit=$(jq -r .commit catalog.lock)
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          BRANCH="chore/catalog-${TAG}"
+          git checkout -b "$BRANCH"
+          git add catalog.lock
+          git commit -m "chore: bump the app catalog to ${TAG}"
+          git push -f origin "$BRANCH"
+
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore: bump the app catalog to ${TAG}" \
+              --body "Moves catalog.lock to the catalog release ${TAG}. What changed in the catalog: https://github.com/${REPO}/compare/${old_commit}...${new_commit}
+
+          Opened by \`.github/workflows/catalog-bump.yml\`. The archive's sha256 is pinned and the app count was checked against the catalog's own stats file. Merging ships the newer apps with the next image."
+          else
+            echo "A pull request for $BRANCH is already open; pushed the update to it."
+          fi
+
+          # Pull requests opened with GITHUB_TOKEN start no workflows, so start the tests here.
+          gh workflow run unit-tests.yml --ref "$BRANCH"
+          gh workflow run e2e-tests.yml --ref "$BRANCH"
