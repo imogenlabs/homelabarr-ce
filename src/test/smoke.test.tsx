@@ -14,8 +14,11 @@ describe("frontend test harness", () => {
     expect(screen.getByText("harness ok")).toBeVisible();
   });
 
-  it("has a matchMedia polyfill available", () => {
+  it("has window.matchMedia available", () => {
     expect(typeof window.matchMedia).toBe("function");
-    expect(window.matchMedia("(min-width: 1px)").matches).toBe(false);
+    const mql = window.matchMedia("(min-width: 99999px)");
+    expect(typeof mql.matches).toBe("boolean");
+    expect(mql.matches).toBe(false);
+    expect(typeof mql.addEventListener).toBe("function");
   });
 });

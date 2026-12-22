@@ -5,6 +5,8 @@ export interface AppTemplate {
   name: string;
   description: string;
   category: AppCategory;
+  categoryLabel?: string;
+  subcategoryLabel?: string;
   logo: LucideIcon;
   deploymentModes: DeploymentModeType[];
   configFields?: ConfigField[];
@@ -112,6 +114,21 @@ export interface CLIApplication {
   restart: string;
   requiresTraefik: boolean;
   requiresAuthelia: boolean;
+  /** Catalogue apps: the subcategory folder the app sits in, shown as a heading in its tab. */
+  subcategory?: string | null;
+  /** Catalogue apps: where the backend serves the app's icon, relative to the API. */
+  iconUrl?: string | null;
+  /** Catalogue apps: the app's own project page. */
+  projectUrl?: string | null;
+  /** Catalogue apps: the app's folder in the public catalogue, for "Suggest a fix". */
+  sourceUrl?: string | null;
+}
+
+/** One category tab: a catalogue group and its subcategories. */
+export interface CatalogGroup {
+  id: string;
+  label: string;
+  subcategories: { id: string; label: string }[];
 }
 
 export interface ApplicationCatalog {
@@ -120,6 +137,7 @@ export interface ApplicationCatalog {
   applications?: Record<string, CLIApplication[]>;
   totalApps?: number;
   categories?: string[];
+  groups?: CatalogGroup[];
   availableTemplates?: string[];
   count?: number;
   message?: string;

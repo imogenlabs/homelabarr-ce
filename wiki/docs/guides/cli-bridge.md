@@ -1,13 +1,27 @@
 # CLI Bridge
 
-The CLI Bridge is how the dashboard knows about all 100+ apps. It reads Docker Compose files from the `apps/` folder and turns them into the browsable, deployable catalog you see in the UI.
+The CLI Bridge is how the dashboard knows about its apps. It reads the app catalog that is built into the backend image, plus any of your own Compose files in `apps/myapps/`, and turns them into the browsable, deployable list you see in the UI.
 
 !!! info "Who this page is for"
-    Developers who want to understand how app templates work, or anyone adding custom apps beyond simple ones in `apps/myapps/`. You don't need to read this to use HomelabARR.
+    Developers who want to understand where apps come from and how templates work, or anyone adding their own apps in `apps/myapps/`. You don't need to read this to use HomelabARR.
 
-    For day-to-day usage: the [Web Dashboard](web-dashboard.md) guide covers adding custom apps in one paragraph.
+    For day-to-day usage: the [Web Dashboard](web-dashboard.md) guide covers adding your own apps in one paragraph.
     For the broader system: see [Architecture](architecture.md).
-    To contribute a new app template: see [Contributing](contributing.md).
+    To add or fix an app in the catalog: see [Contributing](contributing.md).
+
+---
+
+## Where the Apps Come From
+
+HomelabARR's apps come from the public Eight.ly app catalog, [imogenlabs/eightly-templates](https://github.com/imogenlabs/eightly-templates). It holds thousands of apps, and the same templates power the App Store in Eight.ly OS. A fix made there reaches both products.
+
+The catalog is pinned, not live:
+
+- `catalog.lock` at the root of the repo names the catalog release the backend is built with: the repository, the release tag, its commit and the sha256 of its archive.
+- When the backend image is built, `scripts/fetch-catalog.mjs` downloads that release, checks the archive against the sha256, checks that the number of apps matches the catalog's own `catalog-stats.json`, and installs it into `catalog/` (inside the image: `/app/catalog`). Either mismatch fails the build.
+- Nothing is downloaded on your machine when HomelabARR runs. The apps you see are the ones in the image you pulled.
+
+Once a week a GitHub workflow (`.github/workflows/catalog-bump.yml`) checks for a newer catalog release. When there is one, it opens a pull request that moves `catalog.lock` to it. Merging that pull request ships the newer apps with the next image.
 
 ---
 
@@ -15,31 +29,53 @@ The CLI Bridge is how the dashboard knows about all 100+ apps. It reads Docker C
 
 When the backend starts, it:
 
-1. Scans every subfolder in `apps/` for `.yml` files
-2. Reads each file to discover the app's name, image, ports, and labels
-3. Makes them available in the dashboard catalog via the API
-4. When you click Deploy, takes the YAML, transforms it for your chosen mode, fills in variables, and runs `docker compose up -d`
+1. Reads every app folder in the catalog (`/app/catalog`, or wherever `CATALOG_PATH` points)
+2. Reads your own Compose files in `apps/myapps/`
+3. Makes them available to the dashboard through the API, with the catalog's groups as the category tabs
+4. When you click Deploy, takes the app's Compose file, transforms it for your chosen mode, fills in variables, and runs `docker compose up -d`
 
 ---
 
-## App Folder Structure
+## Catalog Folder Layout
+
+The catalog keeps one folder per app: `<group>/<subcategory>/<app>/`.
 
 ```
-apps/
-├── ai/                  # Ollama, ComfyUI, Stable Diffusion, LocalAI…
-├── backup/              # Duplicati, Rsnapshot
-├── downloads/           # qBittorrent, SABnzbd, NZBGet, Prowlarr, Jackett…
-├── media-management/    # Radarr, Sonarr, Lidarr, Bazarr, Tautulli…
-├── media-servers/       # Plex, Jellyfin, Emby
-├── monitoring/          # Netdata, Grafana, Speedtest, Notifiarr…
-├── myapps/              # ← Your custom templates go here
-├── self-hosted/         # Nextcloud, Bitwarden, Pi-hole, Home Assistant, n8n…
-├── system/              # Portainer, Dozzle, Uptime Kuma, Watchtower…
-├── transcoding/         # Tdarr, Handbrake, MakeMKV, Unmanic
-└── virtual-desktops/    # Chrome, Firefox, Steam (Kasm-powered)
+catalog/
+├── ai/
+├── backup/
+├── downloaders/
+│   └── dl-torrent/
+│       └── qbittorrent/
+├── media-video/
+│   ├── mv-pvr/
+│   │   └── sonarr/
+│   └── mv-streaming/
+│       └── plex/
+│           ├── docker-compose.yml   # the template
+│           ├── metadata.json        # name, description, links
+│           └── icon.png             # the card icon
+├── network/
+├── tools/
+└── …
 ```
 
-The folder name maps to the category displayed in the dashboard. Add a file to any folder and it appears automatically after a backend restart.
+- The **group** folders (AI, Backup, Cloud, Crypto, Downloaders, Game Servers, Home Automation, Media, Movies & TV, Network, Other, Productivity, Security, Tools) are the category tabs across the top of the dashboard.
+- The **subcategory** folders are the headings inside a tab (for example *DVR & Recording*, *Media Servers*, and *Transcoding* under Movies & TV).
+- The **app** folder holds `docker-compose.yml`, `metadata.json` and an icon.
+
+Templates are used as they are. To change one, change it in the catalog (see [Contributing](contributing.md)).
+
+---
+
+## App IDs
+
+Every app has an id the API and the CLI use:
+
+| Where the app lives | Its id | Example |
+|---------------------|--------|---------|
+| The catalog | The app's folder name | `sonarr`, `plex` |
+| `apps/myapps/` | `myapps-` plus the file name without `.yml` | `apps/myapps/my-app.yml` → `myapps-my-app` |
 
 ---
 
@@ -48,7 +84,6 @@ The folder name maps to the category displayed in the dashboard. Add a file to a
 Each app is a standard Docker Compose file with `${VARIABLE}` placeholders. Here's a typical example:
 
 ```yaml
-version: "3"
 services:
   radarr:
     image: lscr.io/linuxserver/radarr:latest
@@ -57,24 +92,28 @@ services:
     ports:
       - 7878:7878
     environment:
-      - PUID=${ID}
-      - PGID=${ID}
-      - TZ=${TZ}
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
     volumes:
-      - ${APPFOLDER}/radarr:/config
+      - ${APPFOLDER}/radarr/config:/config
     labels:
       - traefik.enable=true
-      - traefik.http.routers.radarr.rule=Host(`radarr.${DOMAIN}`)
-      - traefik.http.services.radarr.loadbalancer.server.port=7878
+      - traefik.http.routers.radarr-rtr.rule=Host(`radarr.${DOMAIN}`)
+      - traefik.http.routers.radarr-rtr.tls.certresolver=cloudflare
+      - traefik.http.services.radarr-svc.loadbalancer.server.port=7878
 ```
+
+Catalog templates name their Traefik certificate resolver `cloudflare`. HomelabARR's Traefik defines `cloudflare` alongside its own `dns-cloudflare`: same Cloudflare account, same `acme.json`. See [Traefik Setup](traefik-setup.md).
 
 ### Available Variables
 
 | Variable | Default | What it does |
 |----------|---------|-------------|
 | `${TZ}` | `UTC` | Timezone (e.g., `America/New_York`) |
-| `${ID}` | `1000` | User/group ID for file permissions |
+| `${PUID}` / `${PGID}` | `1000` | User and group ID for file permissions |
 | `${APPFOLDER}` | `/opt/appdata` | Where app data gets stored |
+| `${POOL_ROOT}` | `/mnt` | Shared storage root for media and downloads |
 | `${DOMAIN}` | `localhost` | Your domain for Traefik routing |
 | `${DOCKERNETWORK}` | set by mode | Docker network (injected automatically based on deploy mode) |
 
@@ -108,10 +147,12 @@ The bridge transforms the template differently depending on which mode you pick:
 
 1. Create `apps/myapps/my-app.yml`
 2. Use the template format above — standard Docker Compose with `${VARIABLE}` placeholders
-3. Refresh the dashboard — your app shows up in **My Apps**
+3. Restart the backend and refresh the dashboard — your app shows up in the **My Apps** tab, with the id `myapps-my-app`
+
+Only `apps/myapps/` is read. HomelabARR's older bundled categories under `apps/<category>/` are no longer used; every one of those apps is in the catalog.
 
 !!! tip "Test in Standard mode first"
     Get your custom app working in Standard mode before adding Traefik labels. Easier to debug one thing at a time.
 
-!!! tip "Contributing an app to the catalog"
-    If your template works well and others would benefit, open a PR. See [Contributing](contributing.md) for the submission process.
+!!! tip "Sharing an app with everyone"
+    If your template works well and others would benefit, add it to the catalog with a pull request to [eightly-templates](https://github.com/imogenlabs/eightly-templates). It then reaches HomelabARR and Eight.ly OS alike. See [Contributing](contributing.md).

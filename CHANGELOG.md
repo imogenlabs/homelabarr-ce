@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [v2.7.0] - December 22, 2026
+
+### ✨ Features
+- **Thousands of self-hosted apps from the Eight.ly catalog**: HomelabARR CE now ships the full Eight.ly app catalog, pinned at build time so nothing is downloaded from the internet on your machine when browsing or deploying apps. Categories appear as tabs across the top of the dashboard, search works across every category, and each app card links to its template repository so you can propose fixes that benefit both HomelabARR CE and Eight.ly OS. Your own custom templates in `apps/myapps/` continue to work alongside the catalog.
+
+### 🔒 Security
+- **Slimmer backend image**: removed `curl`, `jq`, `git`, and the standalone `docker` CLI binary from the backend image, keeping only what HomelabARR CE actually runs.
+- **Patched `docker-compose` plugin binary**: the backend image now builds `docker-compose` v5.8.1 from verified source with Go 1.27.5 and updated Go modules, clearing all reported Go CVEs in the container scan.
+- **Updated runtime and dependencies**: refreshed base images, `helmet`, `cross-spawn`, and frontend/backend dependencies to their latest patched releases.
+
 ## [v2.6.8] - November 20, 2026
 
 ### 🔒 Privacy

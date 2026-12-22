@@ -297,3 +297,26 @@ describe('DeployModal', () => {
     expect(screen.getByRole('button', { name: /^deploy$/i })).toBeInTheDocument();
   });
 });
+
+describe('DeployModal catalog links', () => {
+  const sourceUrl = 'https://github.com/imogenlabs/eightly-templates/tree/main/media-video/mv-pvr/sonarr';
+
+  it('offers only template feedback without promoting a different OS', () => {
+    const app = { ...makeApp(), _cliApp: { sourceUrl } } as AppTemplate;
+    renderModal({ app });
+    const links = screen.getByTestId('catalog-links');
+    expect(screen.queryByText(/eight\.ly os/i)).not.toBeInTheDocument();
+    expect(within(links).getAllByRole('link')).toHaveLength(1);
+    const fix = within(links).getByRole('link', { name: /suggest a fix/i });
+    expect(fix).toHaveAttribute('href', sourceUrl);
+    expect(fix).toHaveAttribute('target', '_blank');
+    expect(fix).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(fix).toHaveAttribute('rel', expect.stringContaining('noreferrer'));
+  });
+
+  it('shows no feedback link for an app outside the catalog', () => {
+    renderModal();
+    expect(screen.queryByTestId('catalog-links')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /suggest a fix/i })).not.toBeInTheDocument();
+  });
+});

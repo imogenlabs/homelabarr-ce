@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1680
+**Total brand references found:** 1693
 
 ---
 
@@ -39,7 +39,7 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**33 references**
+**30 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -72,13 +72,10 @@
 | `server/retired-defaults.test.js` | 1 x | `      { name: 'aria', env: ['RPC_SECRET=homelabarr2'] },` |
 | `server/retired-defaults.test.js` | 1 x | `    expect(JSON.stringify(found)).not.toMatch(/changeme\|homelabarr/);` |
 | `server/routes/auth-admin.js` | 1 x | `        from: process.env.SMTP_FROM \|\| 'homelabarr@localhost',` |
-| `server/routes/dangerous-ops.routes.test.js` | 1 x | `    expect(nameArg).toMatch(/^homelabarr-it-tools-\d+$/);` |
-| `server/routes/dangerous-ops.routes.test.js` | 1 x | `    expect(res.body.containerName).toMatch(/^homelabarr-it-tools-\d+$/);` |
-| `server/routes/deploy.js` | 1 x | `          const containerName = 'homelabarr-${appId}-${Date.now()}';` |
 
 ## Docker (`Dockerfile*`, `homelabarr.yml`)
 
-**60 references**
+**61 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -89,6 +86,7 @@
 | `Dockerfile.backend` | 1 x | `    chown -R homelabarr:homelabarr \` |
 | `Dockerfile.backend` | 1 x | `# Create homelabarr user` |
 | `Dockerfile.backend` | 1 x | `# Switch to homelabarr user` |
+| `Dockerfile.backend` | 1 x | `COPY --from=catalog --chown=homelabarr:homelabarr /catalog ./catalog/` |
 | `Dockerfile.backend` | 1 x | `LABEL io.homelabarr.security.contact="https://github.com/imogenlabs/homelabarr-ce/security/policy"` |
 | `Dockerfile.backend` | 1 x | `LABEL org.opencontainers.image.documentation="https://github.com/imogenlabs/homelabarr-ce/blob/main/README.md"` |
 | `Dockerfile.backend` | 1 x | `LABEL org.opencontainers.image.source="https://github.com/imogenlabs/homelabarr-ce"` |
@@ -403,7 +401,7 @@
 
 ## Wiki content
 
-**418 references**
+**432 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -423,7 +421,7 @@
 | `wiki/docs/guides/configuration.md` | 1 x | `docker compose -f homelabarr.yml --env-file .env up -d` |
 | `wiki/docs/guides/configuration.md` | 1 x | `\| './secrets/' files \| The JWT signing keys, the initial admin password, and the database key are read from files, not` |
 | `wiki/docs/guides/configuration.md` | 1 x | `\| 'ANALYTICS' \| 'on' \| Frontend only. Anonymous usage data (install count, version, page views, masked clicks, deploy` |
-| `wiki/docs/guides/configuration.md` | 1 x | `\| 'CLI_BRIDGE_HOST_PATH' \| '/opt/homelabarr' \| Path to the repo with app templates (must contain 'apps/') \|` |
+| `wiki/docs/guides/configuration.md` | 1 x | `\| 'CLI_BRIDGE_HOST_PATH' \| '/opt/homelabarr' \| Path to the repo (must contain 'apps/' for 'apps/myapps/' and 'traefik` |
 | `wiki/docs/guides/configuration.md` | 1 x | `\| 'CORS_ORIGIN' \| The exact address you open the dashboard at, e.g. 'http://192.0.2.100:8084' or 'https://homelabarr.e` |
 | `wiki/docs/guides/contributing.md` | 1 x | `**☕ [Support on Ko-fi](https://ko-fi.com/homelabarr)** - Help fund development time, infrastructure costs, and project` |
 | `wiki/docs/guides/contributing.md` | 1 x | `- **Discord**: [HomelabARR Community](https://discord.gg/Pc7mXX786x)` |
@@ -438,6 +436,7 @@
 | `wiki/docs/guides/faq.md` | 1 x | `- **[GitHub Issues](https://github.com/imogenlabs/homelabarr-ce/issues)** — bug reports` |
 | `wiki/docs/guides/faq.md` | 1 x | `- **[homelabarr.com](https://homelabarr.com)** — product page` |
 | `wiki/docs/guides/faq.md` | 1 x | `CE (Community Edition) is 100% free and open source under the MIT license. There's also a paid [HomelabARR Mobile](https` |
+| `wiki/docs/guides/faq.md` | 1 x | `Check the backend container logs ('docker logs homelabarr-backend'). The app catalog is built into the backend image at ` |
 | `wiki/docs/guides/faq.md` | 1 x | `Maybe not. Before v2.6.5, leaving the password empty gave n8n and Flowise the password 'changeme' and aria2 the secret '` |
 | `wiki/docs/guides/faq.md` | 1 x | `Run 'bash scripts/init-secrets.sh' in '/opt/homelabarr' first. It creates the secret files the stack mounts, and prints ` |
 | `wiki/docs/guides/faq.md` | 1 x | `The shipped 'homelabarr.yml' already sets it. This affects you only if you wrote your own compose file or run your own p` |
@@ -445,7 +444,6 @@
 | `wiki/docs/guides/faq.md` | 1 x | `docker compose -f homelabarr.yml pull` |
 | `wiki/docs/guides/faq.md` | 3 x | `docker compose -f homelabarr.yml up -d` |
 | `wiki/docs/guides/faq.md` | 1 x | `docker compose -f homelabarr.yml up -d --force-recreate socket-proxy` |
-| `wiki/docs/guides/faq.md` | 1 x | `git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr` |
 | `wiki/docs/guides/faq.md` | 1 x | `sudo tar -czf homelabarr-backup-$(date +%Y%m%d).tar.gz /opt/appdata/` |
 | `wiki/docs/guides/migration.md` | 1 x | `    ls -lh /opt/homelabarr-backup-*.tar.gz` |
 | `wiki/docs/guides/migration.md` | 1 x | `    sudo tar czf /opt/homelabarr-backup-$(date +%Y%m%d).tar.gz /opt/appdata/` |
@@ -463,9 +461,10 @@
 | `wiki/docs/guides/quick-start.md` | 1 x | `    These 'export' commands only last until you close your terminal. To make them permanent, put them in a '.env' file n` |
 | `wiki/docs/guides/quick-start.md` | 1 x | `    You can [review the script](https://github.com/imogenlabs/homelabarr-ce/blob/main/install-remote.sh) before running ` |
 | `wiki/docs/guides/quick-start.md` | 1 x | `2. Clone the repo to '/opt/homelabarr'` |
+| `wiki/docs/guides/quick-start.md` | 1 x | `Check the backend container logs ('docker logs homelabarr-backend'). The app catalog is built into the backend image at ` |
 | `wiki/docs/guides/quick-start.md` | 1 x | `The backend log says so too: look for 'Login from a plain-HTTP page' in 'docker logs homelabarr-backend'.` |
 | `wiki/docs/guides/quick-start.md` | 1 x | `The secret files haven't been created yet. Run 'bash scripts/init-secrets.sh' from '/opt/homelabarr', then start again.` |
-| `wiki/docs/guides/quick-start.md` | 1 x | `This downloads the entire repo — including all 100+ app templates — to '/opt/homelabarr'. The 'apps/' folder inside ` |
+| `wiki/docs/guides/quick-start.md` | 1 x | `This downloads the compose stack, setup scripts, and 'apps/myapps/' folder to '/opt/homelabarr'. The app catalog itself ` |
 | `wiki/docs/guides/quick-start.md` | 1 x | `cd /opt/homelabarr` |
 | `wiki/docs/guides/quick-start.md` | 1 x | `curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh \| sudo bash` |
 | `wiki/docs/guides/quick-start.md` | 3 x | `docker compose -f homelabarr.yml up -d` |
@@ -539,6 +538,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- build-push workflow manual-dispatch only (minutes out is permanent) by @smashingtags in #287` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bump Playwright workers from 1 to 4 by @smashingtags in #157` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bump backend base + weekly no-cache rebuild (fix stale docker-cli CVE) by @smashingtags in #370` |
+| `wiki/docs/install/changelog.md` | 1 x | `- bump cross-spawn to 7.1.2 by @smashingtags in #732` |
 | `wiki/docs/install/changelog.md` | 1 x | `- check the webhook up front so a missing one is not silent by @smashingtags in #467` |
 | `wiki/docs/install/changelog.md` | 1 x | `- clear the dev-dependency audit findings by @smashingtags in #630` |
 | `wiki/docs/install/changelog.md` | 1 x | `- cli-bridge — stop process.env pollution + deployStandard hardening by @smashingtags in #340` |
@@ -557,6 +557,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- document AUDIT_ANCHOR_KEY + out-of-band audit anchor by @smashingtags in #349` |
 | `wiki/docs/install/changelog.md` | 1 x | `- documentation sweep for React 19 upgrade by @smashingtags in #280` |
 | `wiki/docs/install/changelog.md` | 1 x | `- download with curl; not every runner has wget by @smashingtags in #566` |
+| `wiki/docs/install/changelog.md` | 1 x | `- drop a compiled Python file that was committed by mistake by @smashingtags in #708` |
 | `wiki/docs/install/changelog.md` | 1 x | `- drop the stale admin/admin warning from the wiki home page by @smashingtags in #629` |
 | `wiki/docs/install/changelog.md` | 1 x | `- drop the unused better-sqlite3 dependency by @smashingtags in #454` |
 | `wiki/docs/install/changelog.md` | 1 x | `- enforce react-hooks v7 rules as errors by @smashingtags in #315` |
@@ -626,9 +627,13 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- out-of-band HMAC-signed audit chain-tip anchor by @smashingtags in #346` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pages.yml on ubuntu-latest (public repo cannot use self-hosted runners) by @smashingtags in #293` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pages.yml → ubuntu-latest (unblock wiki publish) by @smashingtags in #289` |
+| `wiki/docs/install/changelog.md` | 1 x | `- patch docker-compose CVEs and jsdom matchMedia smoke test by @smashingtags in #772` |
 | `wiki/docs/install/changelog.md` | 1 x | `- patch npm-bundled undici (CVE-2026-12151) in backend image by @smashingtags in #365` |
 | `wiki/docs/install/changelog.md` | 1 x | `- persistence-integrity tests (db / stars / activity / loggers) by @smashingtags in #301` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pin keen 1.9.0 for release sync by @smashingtags in #628` |
+| `wiki/docs/install/changelog.md` | 1 x | `- pin keen 1.9.1 for release sync by @smashingtags in #758` |
+| `wiki/docs/install/changelog.md` | 1 x | `- pin keen 1.9.2 for release sync by @smashingtags in #759` |
+| `wiki/docs/install/changelog.md` | 1 x | `- pin keen to v1.9.3 by @smashingtags in #762` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pin the current keen release for release sync by @smashingtags in #625` |
 | `wiki/docs/install/changelog.md` | 1 x | `- point every catalog app at an image that exists by @smashingtags in #690` |
 | `wiki/docs/install/changelog.md` | 1 x | `- probe the Docker daemon instead of hardcoding healthy by @smashingtags in #314` |
@@ -636,6 +641,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- raise the qs override to 6.16.0 by @smashingtags in #545` |
 | `wiki/docs/install/changelog.md` | 1 x | `- ratchet coverage floor + consolidated remediation CHANGELOG by @smashingtags in #344` |
 | `wiki/docs/install/changelog.md` | 1 x | `- rate-limit each client, not the proxy in front of the backend by @smashingtags in #549` |
+| `wiki/docs/install/changelog.md` | 1 x | `- record Docker Hub pull counts every day by @smashingtags in #707` |
 | `wiki/docs/install/changelog.md` | 1 x | `- record each published release in Jira by @smashingtags in #577` |
 | `wiki/docs/install/changelog.md` | 1 x | `- record releases with keen v1.7.0 by @smashingtags in #609` |
 | `wiki/docs/install/changelog.md` | 1 x | `- refresh CE UI screenshots (dark + light) by @smashingtags in #161` |
@@ -649,6 +655,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.6 by @smashingtags in #684` |
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.7 by @smashingtags in #691` |
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.8 by @smashingtags in #705` |
+| `wiki/docs/install/changelog.md` | 1 x | `- release v2.7.0 by @smashingtags in #774` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove Pro Edition section + Author → Developer by @smashingtags in #155` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove npm from the backend image instead of patching its deps by @smashingtags in #438` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove stale octopus favicons by @smashingtags in #153` |
@@ -669,6 +676,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- rewrite the README and CONTRIBUTING for public readers by @smashingtags in #639` |
 | `wiki/docs/install/changelog.md` | 1 x | `- roll up Dependabot deps + fix lucide-react React 19 peer by @smashingtags in #276` |
 | `wiki/docs/install/changelog.md` | 1 x | `- roll up remaining Dependabot PRs (radix transitive, dev-tools, nodemailer) by @smashingtags in #277` |
+| `wiki/docs/install/changelog.md` | 1 x | `- run deploy.js's own route tests in the mutation run by @smashingtags in #733` |
 | `wiki/docs/install/changelog.md` | 1 x | `- run security/compliance CI suite on self-hosted runners by @smashingtags in #232` |
 | `wiki/docs/install/changelog.md` | 1 x | `- run stop, remove and logs the way a deploy runs compose by @smashingtags in #689` |
 | `wiki/docs/install/changelog.md` | 1 x | `- scan Python and the Actions workflows with CodeQL again by @smashingtags in #557` |
@@ -676,7 +684,11 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- send host alerts through the estate's Resend sender by @smashingtags in #575` |
 | `wiki/docs/install/changelog.md` | 1 x | `- set the version to 2.5.0 by @smashingtags in #512` |
 | `wiki/docs/install/changelog.md` | 1 x | `- set the version to 2.5.1 by @smashingtags in #515` |
+| `wiki/docs/install/changelog.md` | 1 x | `- ship the full Eight.ly app catalogue by @smashingtags in #771` |
+| `wiki/docs/install/changelog.md` | 1 x | `- short AGENTS.md and one-line CLAUDE.md by @smashingtags in #749` |
+| `wiki/docs/install/changelog.md` | 1 x | `- show the current product in the README, with motion by @smashingtags in #734` |
 | `wiki/docs/install/changelog.md` | 1 x | `- show why a deploy failed by @smashingtags in #665` |
+| `wiki/docs/install/changelog.md` | 1 x | `- slim the backend image to the programs it uses by @smashingtags in #735` |
 | `wiki/docs/install/changelog.md` | 1 x | `- smoke E2E reuses one session (fix 15-min rate-limit cascade) by @smashingtags in #369` |
 | `wiki/docs/install/changelog.md` | 1 x | `- space smoke page loads under the server request limit by @smashingtags in #676` |
 | `wiki/docs/install/changelog.md` | 1 x | `- stabilize E2E on CI (cold-hydration timeouts + docker-free harness) by @smashingtags in #244` |
@@ -821,7 +833,7 @@
 
 ## Other
 
-**916 references**
+**917 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -861,6 +873,7 @@
 | `.zap/scan-config.yml` | 1 x | `    - https://dev.homelabarr.com/sitemap\.xml` |
 | `.zap/scan-config.yml` | 1 x | `    loginUrl: https://dev.homelabarr.com/api/auth/login` |
 | `.zap/scan-config.yml` | 1 x | `  name: homelabarr-ce` |
+| `AGENTS.md` | 1 x | `  Do not touch the mobile app ('homelabarr-mobile').` |
 | `Makefile` | 1 x | `encrypt-db:      ; docker compose exec backend bash scripts/encrypt-db.sh /app/data/homelabarr.db /run/secrets/sqlcipher` |
 | `PRIVACY.md` | 1 x | `**To turn it off**, set 'ANALYTICS=off' on the frontend container (in '.env' next to 'homelabarr.yml', or as a container` |
 | `PRIVACY.md` | 1 x | `The public demo at demo.homelabarr.com reports the same things, except that each visitor's browser keeps its own random ` |

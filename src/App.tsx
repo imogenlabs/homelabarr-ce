@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AppTemplate, AppCategory, CLIApplication, ContainerStats, DeployedApp, DeploymentMode } from './types';
-import { DISPLAY_CATEGORIES, getDisplayCategoryId, getAppIcon, getDisplayCategory } from './data/app-metadata';
+import { AppTemplate, AppCategory, CatalogGroup, CLIApplication, ContainerStats, DeployedApp, DeploymentMode } from './types';
+import { getDisplayCategoryId, getAppIcon, getGroupIcon } from './data/app-metadata';
 import { AppCard } from './components/AppCard';
 import { Search, ArrowUpDown } from 'lucide-react';
 import { DeployedAppCard } from './components/DeployedAppCard';
@@ -39,22 +39,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
-// Tab type encompasses display categories + special views
-type TabId = string; // display category ids, 'deployed', 'all-apps'
+// Tab type encompasses catalogue groups + special views
+type TabId = string; // catalogue group ids, 'deployed', 'starred', 'all-apps'
 
-// Build category tabs from DISPLAY_CATEGORIES + special views
-const baseCategoryTabs = [
-  { id: 'deployed', name: 'Deployed Apps', icon: Box },
-  ...DISPLAY_CATEGORIES.map(dc => ({
-    id: dc.id,
-    name: dc.name,
-    icon: dc.icon,
-  })),
-  { id: 'all-apps', name: 'All Apps', icon: SearchIcon },
-];
+// How many app cards render at first; more follow as the list scrolls.
+const CARD_BATCH = 120;
 
 // Convert a CLIApplication to an AppTemplate for rendering in AppCard and DeployModal
-function cliAppToTemplate(app: CLIApplication): AppTemplate {
+function cliAppToTemplate(app: CLIApplication, group?: CatalogGroup): AppTemplate {
   const icon = getAppIcon(app.name, app.category);
   const displayCatId = getDisplayCategoryId(app.category);
 
@@ -67,6 +59,8 @@ function cliAppToTemplate(app: CLIApplication): AppTemplate {
     name: app.displayName,
     description: app.description,
     category: displayCatId as AppCategory,
+    categoryLabel: group?.label,
+    subcategoryLabel: group?.subcategories.find(sub => sub.id === app.subcategory)?.label,
     logo: icon,
     deploymentModes: modes,
     defaultPorts: app.ports,
@@ -91,6 +85,8 @@ export default function App() {
   const [cliApps, setCliApps] = useState<CLIApplication[]>([]);
   const [cliDeploymentModes, setCliDeploymentModes] = useState<DeploymentMode[]>([]);
   const [catalogSource, setCatalogSource] = useState<'cli' | 'templates'>('templates');
+  const [catalogGroups, setCatalogGroups] = useState<CatalogGroup[]>([]);
+  const [visibleCards, setVisibleCards] = useState(CARD_BATCH);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
@@ -139,6 +135,7 @@ export default function App() {
         });
       }
       setCliApps(allApps);
+      setCatalogGroups(catalogData.groups || []);
       setCliDeploymentModes(modesData.modes || []);
       setCatalogSource(catalogData.source || 'templates');
     } catch (err) {
@@ -185,37 +182,41 @@ export default function App() {
 
   // Convert all CLI apps to AppTemplates
   const allAppTemplates = React.useMemo(() => {
-    return cliApps.map(cliAppToTemplate);
-  }, [cliApps]);
+    const groups = new Map(catalogGroups.map(group => [group.id, group]));
+    return cliApps.map(app => cliAppToTemplate(app, groups.get(app.category)));
+  }, [cliApps, catalogGroups]);
 
   // Filter apps based on active category and search
   const filteredApps = React.useMemo(() => {
     let apps = allAppTemplates;
+    const query = searchQuery.trim();
 
-    // Category filter
-    if (activeCategory === 'starred') {
-      apps = apps.filter(app => {
-        const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
-        return starredApps.has(cliApp?.id || app.name);
-      });
-    } else if (activeCategory !== 'all-apps' && activeCategory !== 'deployed') {
-      const displayCat = getDisplayCategory(activeCategory);
-      if (displayCat) {
+    // Category filter — skipped while searching so search covers every tab.
+    if (!query) {
+      if (activeCategory === 'starred') {
+        apps = apps.filter(app => {
+          const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
+          return starredApps.has(cliApp?.id || app.name);
+        });
+      } else if (activeCategory !== 'all-apps' && activeCategory !== 'deployed') {
         apps = apps.filter(app => {
           const cliApp = (app as AppTemplate & { _cliApp: CLIApplication })._cliApp;
-          return displayCat.cliCategories.includes(cliApp.category);
+          return cliApp.category === activeCategory;
         });
       }
     }
 
     // Search filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+    if (query) {
+      const q = query.toLowerCase();
       apps = apps.filter(app => {
         const cliApp = (app as AppTemplate & { _cliApp: CLIApplication })._cliApp;
         return (
           app.name.toLowerCase().includes(q) ||
+          cliApp.id.toLowerCase().includes(q) ||
           app.description.toLowerCase().includes(q) ||
+          app.categoryLabel?.toLowerCase().includes(q) ||
+          app.subcategoryLabel?.toLowerCase().includes(q) ||
           cliApp.category.toLowerCase().includes(q) ||
           cliApp.image.toLowerCase().includes(q)
         );
@@ -225,15 +226,19 @@ export default function App() {
     return apps;
   }, [allAppTemplates, activeCategory, searchQuery, starredApps]);
 
-  // Build tabs dynamically — include Starred only when user has stars
-  const categoryTabs = React.useMemo(() => {
-    if (starredApps.size === 0) return baseCategoryTabs;
-    return [
-      baseCategoryTabs[0], // Deployed
-      { id: 'starred', name: 'Starred', icon: Star },
-      ...baseCategoryTabs.slice(1),
-    ];
-  }, [starredApps.size]);
+  // The tabs: Deployed, Starred (when the user has stars), one per catalogue group, All Apps.
+  const categoryTabs = React.useMemo(() => [
+    { id: 'deployed', name: 'Deployed Apps', icon: Box },
+    ...(starredApps.size > 0 ? [{ id: 'starred', name: 'Starred', icon: Star }] : []),
+    ...catalogGroups.map(g => ({ id: g.id, name: g.label, icon: getGroupIcon(g.id) })),
+    { id: 'all-apps', name: 'All Apps', icon: SearchIcon },
+  ], [starredApps.size, catalogGroups]);
+
+  // A new tab or search starts again from the first batch of cards.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the rendered-card window when the list it windows changes.
+    setVisibleCards(CARD_BATCH);
+  }, [activeCategory, searchQuery, catalogSort]);
 
   const fetchContainers = useCallback(async (includeStats = false) => {
     try {
@@ -545,12 +550,43 @@ export default function App() {
     }
 
     // Category header
-    const displayCat = getDisplayCategory(activeCategory);
+    const activeGroup = catalogGroups.find(g => g.id === activeCategory);
     const currentCategoryInfo = activeCategory === 'all-apps'
-      ? { name: 'All Apps', description: 'Complete list of all available applications', icon: SearchIcon }
-      : displayCat
-        ? { name: displayCat.name, description: displayCat.description, icon: displayCat.icon }
+      ? { name: 'All Apps', description: 'Every app in the catalogue', icon: SearchIcon }
+      : activeGroup
+        ? { name: activeGroup.label, description: activeGroup.subcategories.map(sc => sc.label).join(' · '), icon: getGroupIcon(activeGroup.id) }
         : null;
+
+    // Cards in display order. Inside a group tab (and not searching) they fall under
+    // their subcategory headings, in the order the catalogue lists them.
+    const byName = (a: AppTemplate, b: AppTemplate) => {
+      const cmp = a.name.localeCompare(b.name);
+      return catalogSort === 'asc' ? cmp : -cmp;
+    };
+    const subOf = (app: AppTemplate) => (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp?.subcategory || '';
+    const grouped = !!activeGroup && activeGroup.subcategories.length > 0 && !searchQuery;
+    // A search puts the exact id or name first, then names that start with it, then
+    // other name matches, then apps that only mention it.
+    const q = searchQuery.trim().toLowerCase();
+    const rank = (app: AppTemplate) => {
+      const id = app.id.toLowerCase();
+      const name = app.name.toLowerCase();
+      return id === q ? 0 : name === q ? 1 : name.startsWith(q) || id.startsWith(q) ? 2 : name.includes(q) || id.includes(q) ? 3 : 4;
+    };
+    const ordered = grouped
+      ? activeGroup.subcategories.flatMap(sc => filteredApps.filter(app => subOf(app) === sc.id).sort(byName))
+      : [...filteredApps].sort((a, b) => (q ? rank(a) - rank(b) : 0) || byName(a, b));
+    const shown = ordered.slice(0, visibleCards);
+    const sections: { id: string; label: string | null; apps: AppTemplate[] }[] = [];
+    for (const app of shown) {
+      const id = grouped ? subOf(app) : '';
+      let section = sections[sections.length - 1];
+      if (!section || section.id !== id) {
+        section = { id, label: grouped ? activeGroup.subcategories.find(sc => sc.id === id)?.label ?? null : null, apps: [] };
+        sections.push(section);
+      }
+      section.apps.push(app);
+    }
 
     return (
       <div>
@@ -617,19 +653,28 @@ export default function App() {
 
         {/* Apps Grid */}
         {filteredApps.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {[...filteredApps].sort((a, b) => {
-              const cmp = a.name.localeCompare(b.name);
-              return catalogSort === 'asc' ? cmp : -cmp;
-            }).map(app => (
-              <AppCard
-                key={app.id}
-                app={app}
-                onDeploy={() => handleAppCardDeploy(app)}
-                starred={starredApps.has((app as AppTemplate & { _cliApp?: CLIApplication })._cliApp?.id || app.name)}
-                onToggleStar={handleToggleStar}
-              />
+          <div className="space-y-8">
+            {sections.map(section => (
+              <section key={section.id || 'all'} aria-label={section.label || undefined}>
+                {section.label && (
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">{section.label}</h3>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {section.apps.map(app => (
+                    <AppCard
+                      key={app.id}
+                      app={app}
+                      onDeploy={() => handleAppCardDeploy(app)}
+                      starred={starredApps.has((app as AppTemplate & { _cliApp?: CLIApplication })._cliApp?.id || app.name)}
+                      onToggleStar={handleToggleStar}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
+            {ordered.length > shown.length && (
+              <ShowMore onShow={() => setVisibleCards(n => n + CARD_BATCH)} />
+            )}
           </div>
         ) : (
           <div className="text-center py-12">
@@ -718,7 +763,11 @@ export default function App() {
             type="text"
             placeholder="Search apps..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setSearchQuery(next);
+              if (next.trim() && activeCategory === 'deployed') setActiveCategory('all-apps');
+            }}
             className="h-auto w-full pl-12 pr-24 py-4 bg-card rounded-lg border-border transition-all duration-200 text-base"
           />
           {searchQuery && (
@@ -732,7 +781,10 @@ export default function App() {
 
         {/* Category Navigation */}
         <div className="mb-10">
-          <Tabs value={activeCategory} onValueChange={(val) => setActiveCategory(val as TabId)}>
+          <Tabs value={activeCategory} onValueChange={(val) => {
+            setActiveCategory(val as TabId);
+            setSearchQuery('');
+          }}>
             <TabsList className="flex flex-nowrap gap-2 h-auto bg-transparent px-4 py-2 w-full overflow-x-auto md:flex-wrap md:overflow-x-visible scrollbar-hide snap-x snap-mandatory md:snap-none justify-start">
               {categoryTabs.map(tab => {
                 const Icon = tab.icon;
@@ -852,6 +904,26 @@ export default function App() {
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+// Renders the next batch of cards when it scrolls into view, and stays a plain button
+// for keyboards and browsers without IntersectionObserver.
+function ShowMore({ onShow }: { onShow: () => void }) {
+  const ref = React.useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) onShow();
+    }, { rootMargin: '600px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onShow]);
+  return (
+    <div className="flex justify-center">
+      <Button ref={ref} variant="outline" onClick={onShow}>Show more apps</Button>
     </div>
   );
 }

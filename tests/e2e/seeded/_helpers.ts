@@ -89,7 +89,7 @@ export async function logout(page: Page): Promise<void> {
   await expect(page.locator('#login-username')).toBeVisible({ timeout: 15_000 });
 }
 
-export const IT_TOOLS_APP_ID = 'self-hosted-it-tools';
+export const IT_TOOLS_APP_ID = 'it-tools';
 
 // Open the "Deployed Apps" tab.
 export async function openDeployedTab(page: Page): Promise<void> {

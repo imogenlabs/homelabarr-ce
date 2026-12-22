@@ -46,7 +46,7 @@ This is the fastest way to get up and running. Copy and paste these commands one
 git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
 ```
 
-This downloads the entire repo — including all 100+ app templates — to `/opt/homelabarr`. The `apps/` folder inside is what makes the catalog work. **Don't skip this step.**
+This downloads the compose stack, setup scripts, and `apps/myapps/` folder to `/opt/homelabarr`. The app catalog itself is built into the backend image. **Don't skip this step.**
 
 ### Step 2: Go into the folder
 
@@ -106,7 +106,7 @@ Open your web browser and go to:
 http://YOUR-SERVER-IP:8084
 ```
 
-You should see the HomelabARR sign-in page. After you sign in in the next step, the dashboard shows 100+ apps ready to deploy.
+You should see the HomelabARR sign-in page. After you sign in in the next step, the dashboard shows thousands of apps ready to deploy.
 
 ### Step 6: Log in and change your password
 
@@ -163,9 +163,9 @@ The script will:
 
 You've got HomelabARR running. Here's what to explore next:
 
-- **Browse the dashboard** — check out all 10 categories of apps
+- **Browse the dashboard** — tap any category tab to see its apps grouped by subcategory
 - **[Web Dashboard Guide](web-dashboard.md)** — learn what every button does
-- **[Configuration](configuration.md)** — customise ports, paths, and settings
+- **[Configuration](configuration.md)** — customize ports, paths, and settings
 - **Want apps on a custom domain with SSL?** → [Traefik & Domain Setup](traefik-setup.md)
 
 ---
@@ -174,7 +174,7 @@ You've got HomelabARR running. Here's what to explore next:
 
 ### I see the dashboard but no apps load
 
-Make sure you cloned the repo in Step 1. The app templates live in the `apps/` folder — without them, the dashboard has nothing to show.
+Check the backend container logs (`docker logs homelabarr-backend`). The app catalog is built into the backend image at `/app/catalog`; if you overrode `CATALOG_PATH` or mounted over `/app/catalog`, make sure the catalog folder is present there. If you are running from source, run `node scripts/fetch-catalog.mjs` once to install the pinned catalog into `catalog/`.
 
 ### I get a CORS error or the API won't connect
 

@@ -87,8 +87,7 @@ compliance/evidence/
 # Secrets & backups
 /secrets/
 /backups/
-# internal agent docs — never commit
-CLAUDE.md
+# internal agent notes — never commit
 HANDOFF.md
 
 # E2E harness artifacts
@@ -107,3 +106,6 @@ tests/e2e/.smoke-auth.json
 # Python bytecode
 __pycache__/
 *.pyc
+
+# The app catalogue, fetched at the release pinned in catalog.lock (scripts/fetch-catalog.mjs)
+catalog/

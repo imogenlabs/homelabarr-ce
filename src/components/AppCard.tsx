@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getAppIconPath, getCdnFallbackUrl } from '../utils/iconMap';
+import { apiUrl } from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface AppCardProps {
@@ -49,13 +50,18 @@ export function AppCard({ app, onDeploy, starred = false, onToggleStar }: AppCar
       <CardHeader className="flex flex-row items-center gap-4 pt-5 pb-3">
         <div className="p-2.5 bg-secondary rounded-lg border border-border">
           <img
-            src={getAppIconPath(app.name, theme)}
+            // A catalogue app brings its own icon; the bundled set and the CDN are the fallbacks.
+            src={cliApp?.iconUrl ? apiUrl(cliApp.iconUrl) : getAppIconPath(app.name, theme)}
             alt={`${app.name} icon`}
+            loading="lazy"
             className="w-7 h-7 object-contain"
             onError={(e) => {
               const target = e.currentTarget;
               const cdnUrl = getCdnFallbackUrl(app.name);
-              if (!target.dataset.triedCdn && target.src !== cdnUrl) {
+              if (cliApp?.iconUrl && !target.dataset.triedLocal) {
+                target.dataset.triedLocal = "1";
+                target.src = getAppIconPath(app.name, theme);
+              } else if (!target.dataset.triedCdn && target.src !== cdnUrl) {
                 target.dataset.triedCdn = "1";
                 target.src = cdnUrl;
               } else {
@@ -121,8 +127,8 @@ export function AppCard({ app, onDeploy, starred = false, onToggleStar }: AppCar
               </Badge>
             );
           })}
-          <Badge variant="secondary" className="capitalize text-xs">
-            {cliApp?.category || app.category}
+          <Badge variant="secondary" className="text-xs">
+            {app.categoryLabel || cliApp?.category || app.category}
           </Badge>
         </div>
       </CardContent>

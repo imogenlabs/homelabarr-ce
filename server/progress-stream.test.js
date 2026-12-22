@@ -10,6 +10,7 @@ process.env.JWT_SECRET = 'x'.repeat(40);
 
 const { ProgressStreamManager, StreamingCLIBridge, resolveAllowedOrigin } = await import('./progress-stream.js');
 const { EnvironmentManager } = await import('./environment-manager.js');
+const { CLIBridge } = await import('./cli-bridge.js');
 
 // HLCE-220: SSE progress stream + StreamingCLIBridge. ProgressStreamManager
 // writes SSE frames to a response object — we drive it with a fake `res`
@@ -217,6 +218,8 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
   function fakeCli() {
     return {
       appsPath: '/apps',
+      // The real lookup, with no catalogue loaded: ids resolve under appsPath via safeJoin.
+      resolveAppPath(appId) { return CLIBridge.prototype.resolveAppPath.call(this, appId); },
       prepareEnvironmentConfig: vi.fn().mockResolvedValue(undefined),
       deployStandard: vi.fn().mockResolvedValue({ ok: true }),
       streamProgress: vi.fn(),

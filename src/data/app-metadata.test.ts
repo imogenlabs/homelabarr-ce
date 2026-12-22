@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Video, Film } from 'lucide-react';
+import { Video, Film, Brain, Package, FolderOpen } from 'lucide-react';
 import {
+  getGroupIcon,
   getDisplayCategoryId,
   getAppIcon,
   getDisplayCategory,
@@ -54,5 +55,18 @@ describe('getDisplayCategory', () => {
 
   it('returns undefined for an unknown id', () => {
     expect(getDisplayCategory('not-a-real-id')).toBeUndefined();
+  });
+});
+
+// HLCE-335: the catalog's groups are the category tabs.
+describe('getGroupIcon', () => {
+  it('gives each known catalog group its icon', () => {
+    expect(getGroupIcon('ai')).toBe(Brain);
+    expect(getGroupIcon('media-video')).toBe(Film);
+    expect(getGroupIcon('myapps')).toBe(FolderOpen);
+  });
+
+  it('falls back to the package icon for a group it does not know', () => {
+    expect(getGroupIcon('brand-new-group')).toBe(Package);
   });
 });

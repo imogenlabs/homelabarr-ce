@@ -77,7 +77,7 @@ describe('publishedPorts', () => {
         expect(Number.isInteger(host) && host >= 1 && host <= 65535, `${app.id}: ${host}`).toBe(true);
       }
     }
-  });
+  }, 30_000);
 });
 
 describe('applyPortChoices', () => {

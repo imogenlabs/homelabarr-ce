@@ -11,6 +11,8 @@ on:
     branches: [dev, staging, main]
   push:
     branches: [main, dev]
+  # Started by catalog-bump.yml on its branch: pull requests opened with GITHUB_TOKEN start no workflows.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,7 +33,7 @@ jobs:
       # secret here breaks Dependabot PRs (they run with no access to secrets).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -44,6 +46,9 @@ jobs:
 
       - name: Type-check
         run: npx tsc --project tsconfig.app.json --noEmit
+
+      - name: Fetch pinned app catalog
+        run: node scripts/fetch-catalog.mjs
 
       # vitest reads the ratcheting coverage thresholds from vite.config.ts and
       # fails if coverage drops below the floor.

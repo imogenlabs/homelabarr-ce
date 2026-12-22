@@ -340,6 +340,24 @@ describe('AC2 — POST /deploy input validation and CLI bridge delegation', () =
     expect(res.body.error).toBe('App ID is required');
   });
 
+  it('dispatches catalog app id it-tools through the streaming CLI bridge (HLCE-335)', async () => {
+    const cliBridge = { deployApplication: vi.fn() };
+    const streamingCLIBridge = { deployApplicationWithProgress: vi.fn().mockResolvedValue({ ok: true }) };
+    const { app } = buildApp({ cliBridge, streamingCLIBridge });
+
+    const res = await request(app)
+      .post('/deploy')
+      .set('Cookie', adminCookie())
+      .set('x-requested-with', 'XMLHttpRequest')
+      .send({ appId: 'it-tools', config: {} });
+
+    expect(res.status).toBe(200);
+    expect(res.body.appId).toBe('it-tools');
+    expect(res.body.source).toBe('cli-streaming');
+    expect(streamingCLIBridge.deployApplicationWithProgress).toHaveBeenCalledTimes(1);
+    expect(cliBridge.deployApplication).not.toHaveBeenCalled();
+  });
+
   it('rejects a missing config with 400 (with the Configuration error body)', async () => {
     const { app } = buildApp({ cliBridge: null });
 
