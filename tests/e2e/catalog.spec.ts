@@ -38,7 +38,13 @@ test.describe('App Catalog', () => {
       'All Apps',
     ];
 
-    await expect(page.getByRole('tab')).toHaveText(expectedTabs);
+    // A saved favorite adds Starred immediately after Deployed Apps.
+    // Ignore only that slot so duplicate or misplaced tabs still fail.
+    await expect.poll(async () => {
+      const tabs = await page.getByRole('tab').allInnerTexts();
+      if (tabs[1] === 'Starred') tabs.splice(1, 1);
+      return tabs;
+    }).toEqual(expectedTabs);
     for (const tab of expectedTabs) {
       await expect(page.getByRole('tab', { name: tab, exact: true })).toBeVisible();
     }
