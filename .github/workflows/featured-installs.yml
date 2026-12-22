@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # port: where the app listens inside its container. config: its required settings,
+        # port: where the app listens inside its container. page: its web page, if not /. config: its required settings,
         # throwaway values. folder: create the media folder first, as the README does; the
         # others prove an install also works without it.
         include:
@@ -44,9 +44,9 @@ jobs:
           - { app: nextcloud, port: 80 }
           - { app: immich, port: 2283, config: '{"IMMICH_DB_PASSWORD":"throwawayci123"}' }
           - { app: homeassistant, port: 8123 }
-          - { app: pihole, port: 80, config: '{"PIHOLEWEBPASSWORD":"throwawayci123","PIHOLEDNSSEC":"true","NS1":"1.1.1.1","NS2":"1.0.0.1","dnsAddress":"HOST_IP"}' }
+          - { app: pihole, port: 80, page: /admin/, config: '{"PIHOLEWEBPASSWORD":"throwawayci123","PIHOLEDNSSEC":"true","NS1":"1.1.1.1","NS2":"1.0.0.1","dnsAddress":"HOST_IP"}' }
           - { app: ollama, port: 11434 }
-          - { app: plex, port: 32400 }
+          - { app: plex, port: 32400, page: /web/index.html }
           - { app: vaultwarden, port: 80 }
           - { app: syncthing, port: 8384 }
           - { app: sonarr, port: 8989 }
@@ -81,6 +81,7 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           PORT: ${{ matrix.port }}
+          PAGE: ${{ matrix.page }}
           CONFIG: ${{ matrix.config || '{}' }}
           FOLDER: ${{ matrix.folder }}
         run: bash tests/featured/install.sh "$APP" "$PORT" "$CONFIG"

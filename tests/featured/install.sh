@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs one catalog app the way the Deploy dialog does (Standard mode, required
 # fields only) on a machine set up from the README, then reports what a person would get.
-# Usage: install.sh APP_ID CONTAINER_PORT [config-json]; HOST_IP in the config becomes this machine's address
+# Usage: install.sh APP_ID CONTAINER_PORT [config-json]; HOST_IP in the config becomes this machine's address.
+# PAGE is the path of the app's web page when that is not /
 set -uo pipefail
 app=$1; inner=$2; config=${3:-'{}'}
 base=http://localhost:8084/api; jar=$(mktemp)
@@ -20,9 +21,9 @@ answer() {
     port=$(docker inspect -f "{{range (index .NetworkSettings.Ports \"$inner/tcp\")}}{{.HostPort}} {{end}}" "$app" 2>/dev/null | awk '{print $1}')
   fi
   [[ -z $port ]] && { echo "no port open"; return 1; }
-  code=$(curl -sS -o /dev/null -m 5 -w '%{http_code}' "http://$ip:$port/" 2>/dev/null)
-  echo "port $port answers $code"
-  [[ $code =~ ^[1-4][0-9][0-9]$ ]]
+  code=$(curl -sS -o /dev/null -m 5 -w '%{http_code}' "http://$ip:$port${PAGE:-/}" 2>/dev/null)
+  echo "port $port${PAGE:-/} answers $code"
+  [[ $code =~ ^[23][0-9][0-9]$ ]]
 }
 
 attempt() {
