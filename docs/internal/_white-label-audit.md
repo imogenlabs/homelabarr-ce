@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1680
+**Total brand references found:** 1693
 
 ---
 
@@ -401,7 +401,7 @@
 
 ## Wiki content
 
-**419 references**
+**432 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -538,6 +538,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- build-push workflow manual-dispatch only (minutes out is permanent) by @smashingtags in #287` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bump Playwright workers from 1 to 4 by @smashingtags in #157` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bump backend base + weekly no-cache rebuild (fix stale docker-cli CVE) by @smashingtags in #370` |
+| `wiki/docs/install/changelog.md` | 1 x | `- bump cross-spawn to 7.1.2 by @smashingtags in #732` |
 | `wiki/docs/install/changelog.md` | 1 x | `- check the webhook up front so a missing one is not silent by @smashingtags in #467` |
 | `wiki/docs/install/changelog.md` | 1 x | `- clear the dev-dependency audit findings by @smashingtags in #630` |
 | `wiki/docs/install/changelog.md` | 1 x | `- cli-bridge — stop process.env pollution + deployStandard hardening by @smashingtags in #340` |
@@ -556,6 +557,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- document AUDIT_ANCHOR_KEY + out-of-band audit anchor by @smashingtags in #349` |
 | `wiki/docs/install/changelog.md` | 1 x | `- documentation sweep for React 19 upgrade by @smashingtags in #280` |
 | `wiki/docs/install/changelog.md` | 1 x | `- download with curl; not every runner has wget by @smashingtags in #566` |
+| `wiki/docs/install/changelog.md` | 1 x | `- drop a compiled Python file that was committed by mistake by @smashingtags in #708` |
 | `wiki/docs/install/changelog.md` | 1 x | `- drop the stale admin/admin warning from the wiki home page by @smashingtags in #629` |
 | `wiki/docs/install/changelog.md` | 1 x | `- drop the unused better-sqlite3 dependency by @smashingtags in #454` |
 | `wiki/docs/install/changelog.md` | 1 x | `- enforce react-hooks v7 rules as errors by @smashingtags in #315` |
@@ -625,9 +627,13 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- out-of-band HMAC-signed audit chain-tip anchor by @smashingtags in #346` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pages.yml on ubuntu-latest (public repo cannot use self-hosted runners) by @smashingtags in #293` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pages.yml → ubuntu-latest (unblock wiki publish) by @smashingtags in #289` |
+| `wiki/docs/install/changelog.md` | 1 x | `- patch docker-compose CVEs and jsdom matchMedia smoke test by @smashingtags in #772` |
 | `wiki/docs/install/changelog.md` | 1 x | `- patch npm-bundled undici (CVE-2026-12151) in backend image by @smashingtags in #365` |
 | `wiki/docs/install/changelog.md` | 1 x | `- persistence-integrity tests (db / stars / activity / loggers) by @smashingtags in #301` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pin keen 1.9.0 for release sync by @smashingtags in #628` |
+| `wiki/docs/install/changelog.md` | 1 x | `- pin keen 1.9.1 for release sync by @smashingtags in #758` |
+| `wiki/docs/install/changelog.md` | 1 x | `- pin keen 1.9.2 for release sync by @smashingtags in #759` |
+| `wiki/docs/install/changelog.md` | 1 x | `- pin keen to v1.9.3 by @smashingtags in #762` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pin the current keen release for release sync by @smashingtags in #625` |
 | `wiki/docs/install/changelog.md` | 1 x | `- point every catalog app at an image that exists by @smashingtags in #690` |
 | `wiki/docs/install/changelog.md` | 1 x | `- probe the Docker daemon instead of hardcoding healthy by @smashingtags in #314` |
@@ -635,6 +641,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- raise the qs override to 6.16.0 by @smashingtags in #545` |
 | `wiki/docs/install/changelog.md` | 1 x | `- ratchet coverage floor + consolidated remediation CHANGELOG by @smashingtags in #344` |
 | `wiki/docs/install/changelog.md` | 1 x | `- rate-limit each client, not the proxy in front of the backend by @smashingtags in #549` |
+| `wiki/docs/install/changelog.md` | 1 x | `- record Docker Hub pull counts every day by @smashingtags in #707` |
 | `wiki/docs/install/changelog.md` | 1 x | `- record each published release in Jira by @smashingtags in #577` |
 | `wiki/docs/install/changelog.md` | 1 x | `- record releases with keen v1.7.0 by @smashingtags in #609` |
 | `wiki/docs/install/changelog.md` | 1 x | `- refresh CE UI screenshots (dark + light) by @smashingtags in #161` |
@@ -648,6 +655,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.6 by @smashingtags in #684` |
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.7 by @smashingtags in #691` |
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.8 by @smashingtags in #705` |
+| `wiki/docs/install/changelog.md` | 1 x | `- release v2.7.0 by @smashingtags in #774` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove Pro Edition section + Author → Developer by @smashingtags in #155` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove npm from the backend image instead of patching its deps by @smashingtags in #438` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove stale octopus favicons by @smashingtags in #153` |
@@ -668,6 +676,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- rewrite the README and CONTRIBUTING for public readers by @smashingtags in #639` |
 | `wiki/docs/install/changelog.md` | 1 x | `- roll up Dependabot deps + fix lucide-react React 19 peer by @smashingtags in #276` |
 | `wiki/docs/install/changelog.md` | 1 x | `- roll up remaining Dependabot PRs (radix transitive, dev-tools, nodemailer) by @smashingtags in #277` |
+| `wiki/docs/install/changelog.md` | 1 x | `- run deploy.js's own route tests in the mutation run by @smashingtags in #733` |
 | `wiki/docs/install/changelog.md` | 1 x | `- run security/compliance CI suite on self-hosted runners by @smashingtags in #232` |
 | `wiki/docs/install/changelog.md` | 1 x | `- run stop, remove and logs the way a deploy runs compose by @smashingtags in #689` |
 | `wiki/docs/install/changelog.md` | 1 x | `- scan Python and the Actions workflows with CodeQL again by @smashingtags in #557` |
@@ -675,7 +684,11 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- send host alerts through the estate's Resend sender by @smashingtags in #575` |
 | `wiki/docs/install/changelog.md` | 1 x | `- set the version to 2.5.0 by @smashingtags in #512` |
 | `wiki/docs/install/changelog.md` | 1 x | `- set the version to 2.5.1 by @smashingtags in #515` |
+| `wiki/docs/install/changelog.md` | 1 x | `- ship the full Eight.ly app catalogue by @smashingtags in #771` |
+| `wiki/docs/install/changelog.md` | 1 x | `- short AGENTS.md and one-line CLAUDE.md by @smashingtags in #749` |
+| `wiki/docs/install/changelog.md` | 1 x | `- show the current product in the README, with motion by @smashingtags in #734` |
 | `wiki/docs/install/changelog.md` | 1 x | `- show why a deploy failed by @smashingtags in #665` |
+| `wiki/docs/install/changelog.md` | 1 x | `- slim the backend image to the programs it uses by @smashingtags in #735` |
 | `wiki/docs/install/changelog.md` | 1 x | `- smoke E2E reuses one session (fix 15-min rate-limit cascade) by @smashingtags in #369` |
 | `wiki/docs/install/changelog.md` | 1 x | `- space smoke page loads under the server request limit by @smashingtags in #676` |
 | `wiki/docs/install/changelog.md` | 1 x | `- stabilize E2E on CI (cold-hydration timeouts + docker-free harness) by @smashingtags in #244` |
