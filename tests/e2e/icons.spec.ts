@@ -60,14 +60,15 @@ test.describe('App Icons', () => {
   });
 
   test('known apps have real icons not letter fallbacks', async ({ page }) => {
-    await page.getByRole('tab', { name: 'Media & Entertainment' }).click();
-    // Web-first: wait for cards to render before checking their icons.
-    await expect(page.getByRole('button', { name: /deploy/i }).first()).toBeVisible({ timeout: 10_000 });
-
-    // These apps MUST have real icons — they're core to the product
+    // These apps MUST have real icons — they're core to the product. The catalog is
+    // large, so each one is found by search rather than by scrolling its tab.
     const coreApps = ['Plex', 'Sonarr', 'Radarr', 'Jellyfin', 'Bazarr'];
+    const search = page.getByPlaceholder(/search/i);
 
     for (const app of coreApps) {
+      await search.fill(app.toLowerCase());
+      // Web-first: wait for cards to render before checking their icons.
+      await expect(page.getByRole('button', { name: /deploy/i }).first()).toBeVisible({ timeout: 10_000 });
       // Match the card's own icon by its exact alt text. A page-wide `text=Plex`
       // matches any element that merely mentions Plex, and the old guards skipped
       // the check entirely when nothing matched.

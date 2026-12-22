@@ -44,11 +44,15 @@ E2E_BASE_URL=http://localhost:8099 npx playwright test --project=seeded --worker
 docker compose -p hlce-e2e -f docker-compose.e2e.yml down -v
 ```
 
-## Adding an app
+## Adding or fixing an app
 
-1. Add a Compose YAML file to the right `apps/<category>/` folder: `ai`, `backup`, `downloads`, `media-management`, `media-servers`, `monitoring`, `self-hosted`, `system`, `transcoding` or `virtual-desktops`.
-2. Follow the format of the existing templates: pinned image tags, Traefik labels and sensible environment defaults.
-3. Open a pull request against `main`.
+The apps come from the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates), so a new app or a fix to one is a pull request there, not here. Its [CONTRIBUTING.md](https://github.com/imogenlabs/eightly-templates/blob/main/CONTRIBUTING.md) has the folder layout and the rules every template follows. Each deploy dialog in HomelabARR links to its app's folder (**Suggest a fix**). A merged fix reaches HomelabARR and Eight.ly OS alike.
+
+HomelabARR builds its image with the catalog release pinned in `catalog.lock`. A weekly workflow (`.github/workflows/catalog-bump.yml`) opens a pull request that moves the pin to the newest release. For local development, install the pinned catalog once into `catalog/` (it is not committed):
+
+```bash
+node scripts/fetch-catalog.mjs
+```
 
 `apps/myapps/` is for users' own templates; leave it alone.
 

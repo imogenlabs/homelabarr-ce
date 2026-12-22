@@ -146,11 +146,16 @@ export default defineConfig({
       // Overall coverage lines 82.57 / statements 81.92 / functions 81.44 / branches 74.26
       // (898 tests). Floor raised with conservative headroom (statements/functions ~1 under
       // for CI under-instrumentation safety).
+      // 2026-12-22 HLCE-335 (app catalog importer, icon route, fetch script,
+      // AppCard/DeployModal catalog UI): catalog.js 100%, applications.js 100%,
+      // cli-bridge.js 87.87%. Baseline lines 85.34 / statements 84.60 /
+      // functions 84.27 / branches 77.94 (1144 tests). Floor raised with CI-safe
+      // headroom (functions kept at 83, ~1.2 under local baseline).
       thresholds: {
-        lines: 83,
-        statements: 82,
+        lines: 84,
+        statements: 83,
         functions: 83,
-        branches: 75,
+        branches: 76,
       },
     },
     // Two projects: backend (server/**) in node, frontend (src/**) in jsdom.

@@ -68,3 +68,5 @@ logs
 # OS files
 Thumbs.db
 Desktop.ini
+# The local app catalogue; the image fetches its own at the pinned release
+catalog/

@@ -32,9 +32,11 @@ before saying anything is done and paste the real output.
   checks at build time that the native SQLite module loads. Keep that check.
 - Never mount a Docker socket into the public demo. The socket proxy allows logs and keeps
   exec, archive, change and export denied.
-- In an app template (`apps/<category>/`): pinned image tags, Traefik labels, sensible
-  environment defaults. `apps/myapps/` belongs to users; leave it alone.
-- Say "100+ apps", never a specific count. Do not touch the mobile app (`homelabarr-mobile`).
+- The apps come from the public catalog (`imogenlabs/eightly-templates`), pinned in
+  `catalog.lock`. Never edit a catalog template here; fixes go to that repository.
+  `apps/myapps/` belongs to users; leave it alone.
+- Never write an app count, exact or rounded: the catalog changes daily. Say "thousands of apps".
+  Do not touch the mobile app (`homelabarr-mobile`).
 - Before adding an endpoint, an asset or a trust boundary, update the matching file in
   `docs/threat-model/`.
 

@@ -30,6 +30,8 @@
 | **I**nfo Disclosure | /api/health leaks internals | Resolved | Medium | R9.6 route gating (401) | Low |
 | **D**enial of Service | Brute force login | Medium | Medium | R1 rate limit, R6 persistent store, R6 account lockout | Low |
 | **E**levation | Container escape to host | Low | Critical | R4 cap-drop ALL, AppArmor, read-only rootfs, no docker.sock | Low |
+| **T**ampering | A changed catalog release ships a hostile template | Low | High | Release pinned by commit SHA and archive sha256 in `catalog.lock`; app count checked at build; bumps arrive by reviewed pull request | Low |
+| **I**nfo Disclosure / **T**ampering | `GET /applications/:appId/icon` (public, like the app list) used to read other files or run script | Low | Medium | The id is looked up in the loaded catalog, never joined into a path; unknown ids get 404; icons are sent with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and `nosniff`, so an SVG stays inert when opened directly | Low |
 
 ## Socket Proxy
 

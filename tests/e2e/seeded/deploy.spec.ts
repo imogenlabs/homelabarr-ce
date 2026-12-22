@@ -19,7 +19,7 @@ test('deploys it-tools and it shows up under Deployed Apps', async ({ page }) =>
   await modal.getByRole('button', { name: /^deploy/i }).last().click();
 
   // Deployment kicked off through the streaming CLI path.
-  await expect(page.getByText(/Deploying self-hosted-it-tools via HomelabARR CLI/i))
+  await expect(page.getByText(/Deploying it-tools via HomelabARR CLI/i))
     .toBeVisible({ timeout: 15_000 });
 
   // …and it lands in Deployed Apps (the container is polled in).

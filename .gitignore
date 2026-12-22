@@ -106,3 +106,6 @@ tests/e2e/.smoke-auth.json
 # Python bytecode
 __pycache__/
 *.pyc
+
+# The app catalogue, fetched at the release pinned in catalog.lock (scripts/fetch-catalog.mjs)
+catalog/

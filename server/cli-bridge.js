@@ -4,6 +4,7 @@ import path from 'path';
 import yaml from 'yaml';
 import { DeploymentLogger } from './deployment-logger.js';
 import { APPARMOR_UPDATE_MESSAGE } from './deploy-readiness.js';
+import { loadCatalog, sourceUrl, groupLabel } from './catalog.js';
 
 export function safeJoin(base, ...parts) {
   for (const p of parts) {
@@ -34,6 +35,9 @@ export const APP_CATEGORIES = [
   'transcoding',
   'virtual-desktops'
 ];
+
+// The folders under apps/ that hold the user's own templates, listed beside the catalogue.
+export const USER_TEMPLATE_CATEGORIES = ['myapps'];
 
 /**
  * Split an app id (`${category}-${appName}`) back into its parts.
@@ -81,13 +85,22 @@ export function composeWorkDir() {
  * landed in this one; stop, remove and logs run from the app's template folder
  * and must name it explicitly (HLCE-376). Normalised the way compose does it.
  */
+/**
+ * The short name a deploy uses for an app's working files. Catalogue apps are all called
+ * docker-compose.yml, so their folder name is used; a flat template uses its file name.
+ */
+export function appFileStem(appPath) {
+  const base = path.basename(appPath);
+  return base === 'docker-compose.yml' ? path.basename(path.dirname(appPath)) : path.basename(appPath, '.yml');
+}
+
 export function appProjectName() {
   return path.basename(composeWorkDir()).toLowerCase().replace(/[^a-z0-9_-]/g, '');
 }
 
 /**
  * CLI Bridge - Connects React frontend to HomelabARR CLI system
- * Provides seamless integration with 100+ proven Docker applications
+ * Reads the app catalogue and deploys its apps with Docker Compose
  */
 export class CLIBridge {
   // Default Docker image map for template variable resolution
@@ -153,11 +166,23 @@ export class CLIBridge {
     // where the CLI repo is mounted at a different path than the app working directory
     this.cliPath = process.env.CLI_BRIDGE_HOST_PATH || process.cwd();
     this.appsPath = path.join(this.cliPath, 'apps');
+    // The public app catalogue, built into the image at the release pinned in catalog.lock
+    // (scripts/fetch-catalog.mjs). CATALOG_PATH points somewhere else for development.
+    this.catalogPath = process.env.CATALOG_PATH || path.join(this.cliPath, 'catalog');
     this.scriptsPath = path.join(this.cliPath, 'scripts');
     this.traefik = path.join(this.cliPath, 'traefik');
 
     // Verify CLI installation
     this.verifyCLIInstallation();
+
+    this.catalog = loadCatalog({
+      catalogRoot: this.catalogPath,
+      warn: (message, extra) => DeploymentLogger.logNetworkActivity(message, { level: 'warn', component: 'CLIBridge', ...extra }),
+    });
+    this.catalogConfigs = null;
+    if (this.catalog.apps.size === 0) {
+      console.warn(`App catalogue not found or empty at ${this.catalogPath}. Run: node scripts/fetch-catalog.mjs`);
+    }
 
     DeploymentLogger.logNetworkActivity('CLI Bridge initialized', {
       level: 'info',
@@ -190,16 +215,78 @@ export class CLIBridge {
   }
 
   /**
-   * Get all available applications from the CLI
-   * Scans the apps/ directory for .yml files and categorizes them
+   * The compose file behind an app id: a catalogue app by its folder name, otherwise a
+   * template under apps/<category>/ (the user's own apps/myapps). Throws on an id that
+   * could leave those folders.
+   */
+  resolveAppPath(appId) {
+    const entry = typeof appId === 'string' ? this.catalog?.apps.get(appId) : undefined;
+    if (entry) return entry.composePath;
+    const { category, appName } = parseAppId(appId);
+    return safeJoin(this.appsPath, category, appName + '.yml');
+  }
+
+  /** A catalogue app's icon file, or null. */
+  getAppIcon(appId) {
+    const entry = typeof appId === 'string' ? this.catalog?.apps.get(appId) : undefined;
+    return entry?.iconPath || null;
+  }
+
+  /**
+   * The category tabs: one per catalogue group, with its subcategories, then any
+   * category of the user's own templates.
+   */
+  getCatalogGroups(applications) {
+    const groups = this.catalog.groups.map(g => ({ ...g }));
+    const known = new Set(groups.map(g => g.id));
+    for (const category of Object.keys(applications)) {
+      if (!known.has(category) && applications[category].length) {
+        groups.push({ id: category, label: groupLabel(category), subcategories: [] });
+      }
+    }
+    return groups;
+  }
+
+  /** The catalogue's apps, parsed once and kept. */
+  async getCatalogApplications() {
+    if (this.catalogConfigs) return this.catalogConfigs;
+    const byGroup = {};
+    for (const entry of this.catalog.apps.values()) {
+      const config = await this.parseApplicationConfig(entry.composePath, entry.group);
+      if (!config) continue;
+      (byGroup[entry.group] ||= []).push({
+        ...config,
+        id: entry.id,
+        name: entry.name,
+        displayName: entry.displayName || this.formatDisplayName(entry.name),
+        description: entry.description || config.description,
+        subcategory: entry.subcategory,
+        iconUrl: entry.iconPath ? `/applications/${encodeURIComponent(entry.id)}/icon` : null,
+        projectUrl: entry.projectUrl,
+        sourceUrl: sourceUrl(entry.sourcePath),
+        filePath: entry.sourcePath,
+      });
+    }
+    this.catalogConfigs = byGroup;
+    return byGroup;
+  }
+
+  /**
+   * Get all available applications: the catalogue's apps by group, then the
+   * templates under apps/<category>/ (the user's own apps/myapps).
    */
   async getAvailableApplications() {
     const applications = {};
     
     try {
-      // Only scan specific HomelabARR application directories
-      // This prevents duplicates from local-mode-apps and other test directories
-      for (const category of APP_CATEGORIES) {
+      const catalogApps = await this.getCatalogApplications();
+      for (const [group, apps] of Object.entries(catalogApps)) {
+        applications[group] = [...apps];
+      }
+
+      // The user's own templates. CE's older bundled categories under apps/ are no
+      // longer listed: the catalogue carries every one of those apps.
+      for (const category of USER_TEMPLATE_CATEGORIES) {
         const categoryPath = path.join(this.appsPath, category);
         
         // Skip if category doesn't exist
@@ -207,7 +294,7 @@ export class CLIBridge {
           continue;
         }
         
-        applications[category] = [];
+        applications[category] ||= [];
 
         const files = fs.readdirSync(categoryPath)
           .filter(file => file.endsWith('.yml') && file !== 'install.sh');
@@ -303,8 +390,7 @@ export class CLIBridge {
    * Deploy application using CLI infrastructure
    */
   async deployApplication(appId, config, deploymentMode) {
-    const { category, appName } = parseAppId(appId);
-    const appPath = safeJoin(this.appsPath, category, appName + '.yml');
+    const appPath = this.resolveAppPath(appId);
 
     if (!fs.existsSync(appPath)) {
       throw new Error(`Application ${appId} not found at ${appPath}`);
@@ -313,8 +399,6 @@ export class CLIBridge {
     DeploymentLogger.logNetworkActivity('Starting application deployment', {
       level: 'info',
       appId,
-      category,
-      appName,
       deploymentMode,
       component: 'CLIBridge'
     });
@@ -375,7 +459,7 @@ export class CLIBridge {
     CLIBridge.applyPortChoices(doc, config);
     this.injectDockerGid(doc);
 
-    const tmpPath = path.join(composeWorkDir(), `${path.basename(appPath, '.yml')}-traefik.yml`);
+    const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-traefik.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
 
     try {
@@ -535,9 +619,7 @@ export class CLIBridge {
   findUnresolvedVariables(appId, config = {}, deploymentMode = {}) {
     let doc;
     try {
-      const { category, appName } = parseAppId(appId);
-      const appPath = safeJoin(this.appsPath, category, appName + '.yml');
-      doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
+      doc = yaml.parse(fs.readFileSync(this.resolveAppPath(appId), 'utf8'));
     } catch {
       return [];
     }
@@ -577,7 +659,7 @@ export class CLIBridge {
     CLIBridge.applyPortChoices(doc, config);
     this.injectDockerGid(doc);
 
-    const tmpPath = path.join(composeWorkDir(), `${path.basename(appPath, '.yml')}-local.yml`);
+    const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-local.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
 
     DeploymentLogger.logNetworkActivity('Local mode: rewrote compose file', {
@@ -612,7 +694,7 @@ export class CLIBridge {
     CLIBridge.applyPortChoices(doc, config);
     this.injectDockerGid(doc);
 
-    const tmpPath = path.join(composeWorkDir(), `${path.basename(appPath, '.yml')}-authelia.yml`);
+    const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-authelia.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
 
     try {
@@ -819,12 +901,11 @@ export class CLIBridge {
    * logs failed for apps like n8n (HLCE-391).
    */
   async runAppCompose(appId, command) {
-    const { category, appName } = parseAppId(appId);
-    const appPath = safeJoin(this.appsPath, category, appName + '.yml');
+    const appPath = this.resolveAppPath(appId);
     const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
     CLIBridge.rewriteForStandard(doc);
 
-    const tmpPath = path.join(composeWorkDir(), `${appName}-manage.yml`);
+    const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-manage.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
     try {
       const defaults = CLIBridge.trustedDefaults({}, { type: 'standard' });
@@ -972,8 +1053,7 @@ export class CLIBridge {
    */
   findInvalidPorts(appId, config = {}) {
     try {
-      const { category, appName } = parseAppId(appId);
-      const appPath = safeJoin(this.appsPath, category, appName + '.yml');
+      const appPath = this.resolveAppPath(appId);
       return CLIBridge.portChoices(yaml.parse(fs.readFileSync(appPath, 'utf8')), config).invalid;
     } catch {
       return [];
@@ -982,8 +1062,17 @@ export class CLIBridge {
 
   extractEnvironmentVars(service) {
     if (!service.environment) return {};
-    
+
     const env = {};
+    // Compose allows a map (KEY: value) as well as a list of KEY=value lines.
+    if (!Array.isArray(service.environment)) {
+      if (typeof service.environment === 'object') {
+        for (const [key, value] of Object.entries(service.environment)) {
+          env[key] = value == null ? '' : String(value);
+        }
+      }
+      return env;
+    }
     service.environment.forEach(envVar => {
       if (typeof envVar === 'string' && envVar.includes('=')) {
         const [key, value] = envVar.split('=');
@@ -1048,6 +1137,7 @@ export class CLIBridge {
       DOCKERNETWORK: deploymentMode.type === 'traefik' ? 'proxy' : 'bridge',
       DOMAIN: config.domain || 'localhost',
       APPFOLDER: '/opt/appdata',
+      POOL_ROOT: process.env.POOL_ROOT || '/mnt',
       SECURITYOPS: 'no-new-privileges',
       SECURITYOPSSET: 'true',
       PORTBLOCK: '',
@@ -1159,4 +1249,5 @@ CLIBridge.ENV_DEFAULTS = {
   RESTARTAPP: 'unless-stopped',
   DOCKERNETWORK: 'bridge',
   APPFOLDER: '/opt/appdata',
+  POOL_ROOT: '/mnt',
 };

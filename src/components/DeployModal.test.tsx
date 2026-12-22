@@ -297,3 +297,27 @@ describe('DeployModal', () => {
     expect(screen.getByRole('button', { name: /^deploy$/i })).toBeInTheDocument();
   });
 });
+
+// HLCE-335: catalog apps carry a line to Eight.ly OS and a link to fix their template.
+describe('DeployModal catalog links', () => {
+  const sourceUrl = 'https://github.com/imogenlabs/eightly-templates/tree/main/media-video/mv-pvr/sonarr';
+
+  it('shows the Eight.ly OS line and the Suggest a fix link for a catalog app', () => {
+    const app = { ...makeApp(), _cliApp: { sourceUrl } } as AppTemplate;
+    renderModal({ app });
+    const links = screen.getByTestId('catalog-links');
+    const eightly = within(links).getByRole('link', { name: /run this on eight\.ly os/i });
+    expect(eightly).toHaveAttribute('href', 'https://eight.ly');
+    expect(eightly).toHaveAttribute('target', '_blank');
+    expect(eightly).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    const fix = within(links).getByRole('link', { name: /suggest a fix/i });
+    expect(fix).toHaveAttribute('href', sourceUrl);
+    expect(fix).toHaveAttribute('rel', expect.stringContaining('noreferrer'));
+  });
+
+  it('shows neither for an app outside the catalog', () => {
+    renderModal();
+    expect(screen.queryByTestId('catalog-links')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /suggest a fix/i })).not.toBeInTheDocument();
+  });
+});

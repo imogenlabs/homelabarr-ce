@@ -2,7 +2,6 @@ import { EventEmitter } from 'events';
 import fs from 'fs';
 import { EnvironmentManager } from './environment-manager.js';
 import { DeploymentLogger } from './deployment-logger.js';
-import { parseAppId, safeJoin } from './cli-bridge.js';
 
 /**
  * The configured CORS allowlist as an array (empty when unset/unreadable).
@@ -380,10 +379,9 @@ export class StreamingCLIBridge {
         'Validating application configuration...'
       );
 
-      const { category, appName } = parseAppId(appId);
-      // Strict join: safeJoin REJECTS a bad/traversal component instead of
-      // silently stripping it like the old sanitizePathComponent (HLCE-284).
-      const appPath = safeJoin(this.cliBridge.appsPath, category, `${appName}.yml`);
+      // A catalogue app by name, or a template under apps/ through the strict join,
+      // which REJECTS a bad/traversal component instead of stripping it (HLCE-284).
+      const appPath = this.cliBridge.resolveAppPath(appId);
 
       if (!fs.existsSync(appPath)) {
         throw new Error(`Application ${appId} not found at ${appPath}`);

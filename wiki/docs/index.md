@@ -4,9 +4,9 @@
 
 # HomelabARR CE
 
-**Simplify self-hosting with an easy-to-use dashboard for 100+ apps.**
+**Simplify self-hosting with an easy-to-use dashboard for thousands of apps.**
 
-You shouldn't need to wrestle with Docker Compose files and YAML syntax just to run Plex, Nextcloud, or Pi-hole. HomelabARR CE is a free, open-source dashboard that deploys 100+ self-hosted apps with one click — media servers, download clients, AI tools, home automation, and more.
+You shouldn't need to wrestle with Docker Compose files and YAML syntax just to run Plex, Nextcloud, or Pi-hole. HomelabARR CE is a free, open-source dashboard that deploys thousands of self-hosted apps with one click — media servers, download clients, AI tools, home automation, and more.
 
 Whether you just bought your first server or you've been running a homelab for years, HomelabARR meets you where you are. Start with the GUI, grow into the CLI and API when you're ready.
 
@@ -21,7 +21,7 @@ Whether you just bought your first server or you've been running a homelab for y
 ## Quick Start
 
 ```bash
-# 1. Clone the repo (includes all app templates)
+# 1. Clone the repo
 git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
 cd /opt/homelabarr
 
@@ -43,7 +43,7 @@ Open **http://YOUR-SERVER-IP:8084** and log in as `admin` with the password `scr
 
 ## What You Get
 
-- **100+ app templates** across 10 categories — ready to deploy in one click
+- **Thousands of apps** from the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates) — ready to deploy in one click
 - **Three deployment modes** — Local (direct ports), Traefik (reverse proxy + SSL), Traefik + Authelia (SSO/MFA)
 - **Real-time deployment** — watch container pulls and startup via Server-Sent Events
 - **Container management** — start, stop, restart, remove, and view logs from the dashboard
@@ -55,18 +55,25 @@ Open **http://YOUR-SERVER-IP:8084** and log in as `admin` with the password `scr
 
 ## App Categories
 
+The catalog's groups show up as category tabs across the top of the dashboard, with subcategories inside each tab:
+
 | Category | Examples |
 |----------|----------|
-| **Media & Entertainment** | Plex, Jellyfin, Emby, Mstream |
-| **Downloads & Automation** | qBittorrent, SABnzbd, NZBGet, Prowlarr, Jackett |
-| **Media Management** | Radarr, Sonarr, Lidarr, Bazarr, Readarr, Tautulli |
-| **Monitoring & Analytics** | Netdata, Grafana/Prometheus, Speedtest, Notifiarr |
-| **Virtual Desktops** | Chrome, Firefox, Discord, Steam, Signal (via Kasm) |
-| **Backup & Storage** | Duplicati, Rsnapshot |
-| **System & Utilities** | Portainer, Dozzle, Uptime Kuma, Watchtower, Gluetun |
-| **Self-hosted** | Nextcloud, Bitwarden, Pi-hole, Home Assistant, n8n |
-| **AI & Machine Learning** | Ollama, Open WebUI, ComfyUI, Stable Diffusion, LocalAI |
-| **My Apps** | Your own custom Docker Compose templates |
+| **AI** | Ollama, Open WebUI, ComfyUI, Stable Diffusion, LocalAI |
+| **Backup** | Duplicati, Rsnapshot, Restic |
+| **Cloud** | Nextcloud, OwnCloud, Syncthing, Immich |
+| **Crypto** | Nodes, wallets, and self-hosted tools |
+| **Downloaders** | qBittorrent, SABnzbd, NZBGet, Deluge, Prowlarr |
+| **Game Servers** | Minecraft, Valheim, Palworld, Pterodactyl |
+| **Home Automation** | Home Assistant, Frigate, Mosquitto, Zigbee2MQTT |
+| **Media** | Prowlarr, Tautulli, Komga, Calibre-Web, Navidrome |
+| **Video** | Plex, Jellyfin, Emby, Sonarr, Radarr, Bazarr |
+| **Network** | Traefik, Caddy, WireGuard, Nginx Proxy Manager |
+| **Productivity** | BookStack, Paperless-ngx, n8n, Vikunja |
+| **Security** | Authelia, Vaultwarden, Pi-hole, AdGuard Home |
+| **Tools** | Portainer, Dozzle, Uptime Kuma, Homepage, Kasm |
+| **Other** | Recipes, health, maps, printing, and more |
+| **My Apps** | Your own custom Docker Compose templates in `apps/myapps/` |
 
 ## Requirements
 

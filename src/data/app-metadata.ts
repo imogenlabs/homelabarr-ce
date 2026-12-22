@@ -1,4 +1,4 @@
-import { Brain, LucideIcon } from 'lucide-react';
+import { Brain, Coins, Wrench, LucideIcon } from 'lucide-react';
 import {
   Video,
   Network,
@@ -316,4 +316,29 @@ export function getAppIcon(appName: string, cliCategory: string): LucideIcon {
 // Get a display category by its ID
 export function getDisplayCategory(id: string): DisplayCategory | undefined {
   return DISPLAY_CATEGORIES.find(dc => dc.id === id);
+}
+
+
+// Icons for the catalogue's groups, which are the category tabs. A group missing here
+// gets the package icon.
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  ai: Brain,
+  backup: Archive,
+  cloud: Cloud,
+  crypto: Coins,
+  downloaders: DownloadIcon,
+  'game-servers': Gamepad2,
+  'home-automation': Home,
+  media: Library,
+  'media-video': Film,
+  network: Network,
+  other: Package,
+  productivity: NotebookPen,
+  security: Shield,
+  tools: Wrench,
+  myapps: FolderOpen,
+};
+
+export function getGroupIcon(groupId: string): LucideIcon {
+  return GROUP_ICONS[groupId] || Package;
 }

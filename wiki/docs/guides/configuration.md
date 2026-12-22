@@ -44,11 +44,12 @@ These get injected into app templates when you deploy:
 | Variable | Default | What it does |
 |----------|---------|-------------|
 | `APPFOLDER` | `/opt/appdata` | Where deployed apps store their data |
+| `POOL_ROOT` | `/mnt` | Shared storage root for media and downloads |
 | `ID` | `1000` | The user/group ID containers run as |
 | `DOMAIN` | `localhost` | Your domain name (only used in Traefik mode) |
 | `DOCKERNETWORK` | `bridge` or `proxy` | Set automatically based on deploy mode |
 
-You don't usually need to change these manually — the deploy modal lets you customise them per app.
+You don't usually need to change these manually — the deploy modal lets you customize them per app.
 
 ---
 
@@ -58,7 +59,8 @@ Rarely needed, but here if you need them:
 
 | Variable | Default | What it does |
 |----------|---------|-------------|
-| `CLI_BRIDGE_HOST_PATH` | `/opt/homelabarr` | Path to the repo with app templates (must contain `apps/`) |
+| `CLI_BRIDGE_HOST_PATH` | `/opt/homelabarr` | Path to the repo (must contain `apps/` for `apps/myapps/` and `traefik/`) |
+| `CATALOG_PATH` | `<CLI_BRIDGE_HOST_PATH>/catalog` (`/app/catalog` in the image) | Path to the downloaded app catalog (installed by `node scripts/fetch-catalog.mjs`) |
 
 ---
 

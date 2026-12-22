@@ -11,6 +11,8 @@ on:
     branches: [dev, staging, main]
   push:
     branches: [main, dev]
+  # Started by catalog-bump.yml on its branch: pull requests opened with GITHUB_TOKEN start no workflows.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,6 +46,9 @@ jobs:
 
       - name: Type-check
         run: npx tsc --project tsconfig.app.json --noEmit
+
+      - name: Fetch pinned app catalog
+        run: node scripts/fetch-catalog.mjs
 
       # vitest reads the ratcheting coverage thresholds from vite.config.ts and
       # fails if coverage drops below the floor.
