@@ -56,7 +56,10 @@ VOLUMES=(
 )
 
 HEALTH_URL=${HEALTH_URL:-https://demo.homelabarr.com/api/applications}
-EXPECT_APPS=${EXPECT_APPS:-117}
+# Fewest apps that count as the whole catalogue. Empty means: 99% of the number the
+# running image says it contains, so a new catalogue needs no change here. Not 100%,
+# because the backend leaves out a template it cannot read.
+MIN_APPS=${MIN_APPS:-}
 HEALTH_TRIES=${HEALTH_TRIES:-30}
 
 ENV_FILE=${HOMELABARR_DEMO_RESET_ENV:-/etc/homelabarr/demo-reset.env}
@@ -207,18 +210,25 @@ echo "== reconciling the rest of the stack =="
 compose up -d || die "compose up"
 
 echo "== waiting for the demo to serve the catalogue =="
+if [ -z "$MIN_APPS" ]; then
+  stats=$(docker exec "$BACKEND" cat /app/catalog/catalog-stats.json) || die "could not read the image's catalogue count"
+  shipped=$(sed -n 's/.*"apps"[[:space:]]*:[[:space:]]*\([0-9]\{1,\}\).*/\1/p' <<< "$stats")
+  [ "${shipped:-0}" -gt 0 ] || die "the image's catalogue count is missing"
+  MIN_APPS=$((shipped * 99 / 100))
+fi
 ok=false
+total=0
 for _ in $(seq 1 "$HEALTH_TRIES"); do
   body=$(curl -fsS --max-time 10 "$HEALTH_URL" 2>/dev/null)
   if [ -n "$body" ]; then
     # One sed rather than a grep|head|grep chain: `head` closing the pipe early
     # is the same pipefail trap as above.
     total=$(sed -n 's/.*"totalApps"[[:space:]]*:[[:space:]]*\([0-9]\{1,\}\).*/\1/p' <<< "$body")
-    [ "${total:-0}" = "$EXPECT_APPS" ] && { ok=true; break; }
+    [ "${total:-0}" -ge "$MIN_APPS" ] && { ok=true; break; }
   fi
   sleep 5
 done
-[ "$ok" = true ] || die "the demo did not serve ${EXPECT_APPS} apps within $((HEALTH_TRIES * 5))s"
+[ "$ok" = true ] || die "the demo served ${total:-0} apps after $((HEALTH_TRIES * 5))s, expected at least ${MIN_APPS}"
 
 # Proves the default credentials are back WITHOUT logging in. This line is only
 # reachable when the user store is empty (server/auth.js initializeAuth), so it
@@ -240,4 +250,4 @@ after=$(census) || die "could not list running containers after the reset"
 lost=$(comm -23 <(printf '%s\n' "$before") <(printf '%s\n' "$after"))
 [ -z "$lost" ] || die "collateral damage — these non-demo containers stopped: ${lost//$'\n'/, }"
 
-echo "demo reset OK — ${EXPECT_APPS} apps served, default credentials reseeded, $(printf '%s\n' "$after" | wc -l | tr -d ' ') non-demo containers untouched"
+echo "demo reset OK — ${total} apps served, default credentials reseeded, $(printf '%s\n' "$after" | wc -l | tr -d ' ') non-demo containers untouched"
