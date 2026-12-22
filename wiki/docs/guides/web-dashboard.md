@@ -24,7 +24,7 @@ The dashboard header has four controls:
 
 Below the header: a row of **category tabs** to filter the catalog, a **search bar** to find apps by name, and the **app cards** — one per app, showing the app name, deployment badges, and a Deploy button.
 
-Below each app card: a **category tag** (e.g., `media-video`, `ai`) and any capability badges — **Traefik** (supports reverse proxy + SSL) and **Auth** (supports Authelia authentication). Apps without these badges work in Standard mode only.
+Below each app card: a **category tag** such as **Movies & TV** or **AI** and any capability badges — **Traefik** (supports reverse proxy + SSL) and **Auth** (supports Authelia authentication). Apps without these badges work in Standard mode only.
 
 ---
 
@@ -34,20 +34,20 @@ The catalog's groups show up as tabs across the top. Tap any tab to see its apps
 
 | Tab | What's in it |
 |-----|-------------|
-| **AI** | Ollama, Open WebUI, ComfyUI, Stable Diffusion, LocalAI |
-| **Backup** | Duplicati, Rsnapshot, Restic |
-| **Cloud** | Nextcloud, Syncthing, Immich, file transfer |
-| **Crypto** | Nodes, wallets, and self-hosted tools |
-| **Downloaders** | qBittorrent, SABnzbd, NZBGet, Deluge, indexers |
-| **Game Servers** | Minecraft, Valheim, Palworld, management panels |
-| **Home Automation** | Home Assistant, Frigate, Mosquitto, sensors |
-| **Media** | Prowlarr, Tautulli, Komga, Calibre-Web, music and photos |
-| **Video** | Plex, Jellyfin, Emby, Sonarr, Radarr, Bazarr |
-| **Network** | Traefik, Caddy, WireGuard, DNS, messaging |
-| **Productivity** | BookStack, Paperless-ngx, n8n, calendars, finance |
-| **Security** | Authelia, Vaultwarden, Pi-hole, AdGuard Home |
-| **Tools** | Portainer, Dozzle, Uptime Kuma, Homepage, virtual desktops |
-| **Other** | Analytics, recipes, health, maps, printing, and more |
+| **AI** | Ollama, Open WebUI, ComfyUI |
+| **Backup** | Duplicati, Restic |
+| **Cloud** | Nextcloud, Syncthing |
+| **Crypto** | Bitcoin Knots, Monero GUI |
+| **Downloaders** | qBittorrent, SABnzbd, Deluge |
+| **Game Servers** | Minecraft, Valheim |
+| **Home Automation** | Frigate, Mosquitto |
+| **Media** | Immich, Prowlarr, Tautulli, Calibre-Web, Navidrome |
+| **Movies & TV** | Plex, Jellyfin, Emby, Sonarr, Radarr, Bazarr |
+| **Network** | Traefik, Caddy, AdGuard Home |
+| **Other** | LubeLogger, Baby Buddy |
+| **Productivity** | BookStack, Paperless-ngx, n8n |
+| **Security** | Authelia, Vaultwarden, Pi-hole, WireGuard |
+| **Tools** | Portainer, Dozzle, Uptime Kuma |
 | **My Apps** | Your own custom templates in `apps/myapps/` (shown when you add one) |
 
 Special views:
@@ -56,7 +56,7 @@ Special views:
 - **Starred** — appears when you star apps to keep favorites handy
 - **All Apps** — every app in the catalog
 
-Use the **search bar** at the top to find apps by name, description, category, or image across the whole catalog.
+Use the **search bar** at the top to find apps by name, description, category, subcategory, or image across the whole catalog.
 
 ---
 
@@ -71,7 +71,7 @@ Use the **search bar** at the top to find apps by name, description, category, o
 4. Adjust any settings — timezone, data paths, etc. The defaults usually work fine. If the app's usual port is already taken on your server, open **Advanced Configuration** and change its **Port** field: the app is then reachable on the port you typed. Deploying an app that is already running updates it in place, so its own port does not count as taken.
 5. Click **Deploy** — watch it install in real time
 
-Each catalog app's deploy dialog also includes a **Run this on Eight.ly OS** link and a **Suggest a fix** link that opens that app's folder in [eightly-templates](https://github.com/imogenlabs/eightly-templates), so any template fix you propose reaches HomelabARR and Eight.ly OS alike.
+Select **Suggest a fix** in the deploy dialog to open the app’s [template folder on GitHub](https://github.com/imogenlabs/eightly-templates) and propose a correction.
 
 ![Deploy Modal](../img/screenshots/dark-deploy-modal-auth.png)
 

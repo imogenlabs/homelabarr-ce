@@ -116,8 +116,8 @@ Sample response:
   "groups": [
     {
       "id": "media-video",
-      "label": "Video",
-      "subcategories": [{ "id": "mv-streaming", "label": "Streaming" }]
+      "label": "Movies & TV",
+      "subcategories": [{ "id": "mv-streaming", "label": "Media Servers" }]
     }
   ],
   "catalog": {
