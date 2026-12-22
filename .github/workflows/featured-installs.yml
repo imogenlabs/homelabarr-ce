@@ -44,7 +44,7 @@ jobs:
           - { app: nextcloud, port: 80 }
           - { app: immich, port: 2283, config: '{"IMMICH_DB_PASSWORD":"throwawayci123"}' }
           - { app: homeassistant, port: 8123 }
-          - { app: pihole, port: 80, config: '{"PIHOLEWEBPASSWORD":"throwawayci123","PIHOLEDNSSEC":"true","NS1":"1.1.1.1","NS2":"1.0.0.1"}' }
+          - { app: pihole, port: 80, config: '{"PIHOLEWEBPASSWORD":"throwawayci123","PIHOLEDNSSEC":"true","NS1":"1.1.1.1","NS2":"1.0.0.1","dnsAddress":"HOST_IP"}' }
           - { app: ollama, port: 11434 }
           - { app: plex, port: 32400 }
           - { app: vaultwarden, port: 80 }
@@ -52,9 +52,8 @@ jobs:
           - { app: sonarr, port: 8989 }
           - { app: radarr, port: 7878, folder: true }
           - { app: prowlarr, port: 9696 }
-          # Not featured: a generated cache password, and a setting inside a config file.
+          # Not featured: an app with a generated cache password.
           - { app: outline, port: 3000, config: '{"OUTLINE_SECRET_KEY":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","OUTLINE_UTILS_SECRET":"throwawayci123","OUTLINE_DB_PASSWORD":"throwawayci123"}' }
-          - { app: podsync, port: 8080, config: '{"PODSYNC_YOUTUBE_API_KEY":"throwaway","PODSYNC_FEED_URL":"https://www.youtube.com/channel/UCxC5Ls6DwqV0e-CYcAKkExQ"}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2

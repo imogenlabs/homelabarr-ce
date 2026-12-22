@@ -119,6 +119,10 @@ Catalog templates name their Traefik certificate resolver `cloudflare`. HomelabA
 
 Any other `${NAME}` a template uses in `environment`, `command`, `dns` or an inline `configs` file becomes a field in the Deploy dialog. Without a fallback (`${NAME:-value}`) it is required. A name also used in `image`, `volumes`, `ports`, `security_opt` or `labels` is never offered. The password of a Redis or Valkey cache the template runs for itself is optional: leave it empty and HomelabARR generates one for each deploy.
 
+An app that publishes port 53 also asks for your server's IP address, because the server's own DNS service usually holds that port on `127.0.0.53`.
+
+Templates with inline `configs` content cannot be installed yet. Compose writes that file into the container, and the socket proxy does not allow it.
+
 ---
 
 ## What Happens During Deployment

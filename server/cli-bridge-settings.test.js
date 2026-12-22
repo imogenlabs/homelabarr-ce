@@ -123,6 +123,14 @@ describe('a cache password only the app itself uses', () => {
     expect(bridge.findUnresolvedVariables('app', {})).toEqual(['OUTLINE_DB_PASSWORD']);
   });
 
+  it('is asked for when the cache is the app, or other machines can reach it', () => {
+    const cache = { command: 'redis-server --requirepass ${REDIS_PASSWORD}' };
+    expect(CLIBridge.internalPasswords({ services: { redis: cache } })).toEqual([]);
+    expect(CLIBridge.internalPasswords({
+      services: { redis: { ...cache, ports: ['6379:6379'] }, app: { environment: ['P=${REDIS_PASSWORD}'] } },
+    })).toEqual([]);
+  });
+
   it('is never made up for a cache the user runs elsewhere', () => {
     const doc = { services: { a: { command: 'app --redis-password ${MY_REDIS_PASSWORD}' } } };
     expect(CLIBridge.internalPasswords(doc)).toEqual([]);
@@ -163,6 +171,26 @@ describe('values that would change more than themselves', () => {
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({ error: 'Invalid setting', invalid: ['APP_USER'] });
   });
+});
+
+it('refuses a server address that is not one, by name', async () => {
+  template(pihole());
+  const app = express().use(express.json()).use(deployRoutes({
+    cliBridge: bridge, logger: { info() {}, warn() {}, error() {} }, authEnabled: false,
+    optionalAuth: (_req, _res, next) => next(), getRequestMeta: () => ({}), logActivity() {},
+  }));
+  const res = await request(app).post('/deploy').send({ appId: 'app', config: { dnsAddress: 'my-server' } });
+  expect(res.status).toBe(400);
+  expect(res.body.error).toBe('Invalid server address');
+});
+
+it('says why an app with an inline config file cannot be installed', async () => {
+  vi.mocked(spawn).mockImplementation(() => ({
+    stdout: { on: vi.fn() },
+    stderr: { on: vi.fn((_event, cb) => cb('<h1>403 Forbidden</h1>\nRequest forbidden by administrative rules.')) },
+    on: vi.fn((event, cb) => { if (event === 'close') setTimeout(() => cb(1), 0); }),
+  }));
+  await expect(bridge.deployStandard(template(podsync()), { FEED_URL: 'x' })).rejects.toThrow(/needs a config file written/);
 });
 
 it('gives Docker no empty DNS server', async () => {

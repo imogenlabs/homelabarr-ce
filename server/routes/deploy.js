@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
+import { isIPv4 } from 'net';
 
 // A host name: dot-separated labels of letters, digits and inner hyphens.
 export function isValidDomain(value) {
@@ -46,7 +47,7 @@ export default function deployRoutes({
 
       // Refuse a port from the dialog that is not a port number, naming the field.
       if (cliBridge?.findInvalidPorts) {
-        const invalid = await cliBridge.findInvalidPorts(appId, config);
+        const invalid = await cliBridge.findInvalidPorts(appId, config, mode);
         if (invalid.length > 0) {
           const names = invalid.map(field => `Port ${field.slice('port_'.length)}`);
           return res.status(400).json({
@@ -55,6 +56,13 @@ export default function deployRoutes({
             invalid
           });
         }
+      }
+
+      if (config.dnsAddress && !isIPv4(config.dnsAddress)) {
+        return res.status(400).json({
+          error: 'Invalid server address',
+          details: "This server's IP address: use an address such as 192.168.1.10."
+        });
       }
 
       if (cliBridge?.findUnsafeSettings) {

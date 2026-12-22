@@ -87,7 +87,7 @@ describe('the port of an app written for Traefik', () => {
 
   it('is offered to the dialog without changing the template', () => {
     const doc = sonarr();
-    expect(CLIBridge.offeredPorts(doc, 'sonarr')).toEqual({ ports: { 8989: 8989 }, proxyPortOnly: true });
+    expect(CLIBridge.offeredPorts(doc, 'sonarr')).toEqual({ ports: { 8989: 8989 }, proxyPortOnly: true, usesDnsPort: false });
     expect(doc).toEqual(sonarr());
   });
 
@@ -95,6 +95,12 @@ describe('the port of an app written for Traefik', () => {
     const file = template('sonarr', sonarr());
     vi.spyOn(bridge, 'resolveAppPath').mockReturnValueOnce(file);
     expect(bridge.findInvalidPorts('sonarr', { port_8989: 'abc' })).toEqual(['port_8989']);
+  });
+
+  it('is not checked behind Traefik, which does not open it', () => {
+    const file = template('sonarr', sonarr());
+    vi.spyOn(bridge, 'resolveAppPath').mockReturnValueOnce(file);
+    expect(bridge.findInvalidPorts('sonarr', { port_8989: 'abc' }, { type: 'traefik' })).toEqual([]);
   });
 
   it('goes to the service named after the app, never to its database', () => {
@@ -155,5 +161,41 @@ describe('a volume that points at a host folder', () => {
       { type: 'bind', source: '/mnt/data/media', target: '/m', bind: { create_host_path: true } },
     ]);
     expect(Object.keys(doc.volumes)).toEqual(['db', 'nas']);
+  });
+});
+
+describe('an app that answers DNS on port 53', () => {
+  const dns = () => ({
+    services: {
+      pihole: {
+        ports: ['${PORTBLOCK}:8008:80', '${PORTBLOCK}:53:53', '${PORTBLOCK}:53:53/udp', { target: 53, published: 53, protocol: 'udp' }],
+      },
+    },
+  });
+
+  it('takes port 53 only on the address given, and its other ports everywhere', async () => {
+    await bridge.deployStandard(template('pihole', dns()), { dnsAddress: '192.168.1.10' });
+    expect(composeSeen.services.pihole.ports).toEqual([
+      '${PORTBLOCK}:8008:80',
+      '192.168.1.10:53:53',
+      '192.168.1.10:53:53/udp',
+      { target: 53, published: 53, protocol: 'udp', host_ip: '192.168.1.10' },
+    ]);
+  });
+
+  it('is left as written without an address, or when DNS was moved to another port', async () => {
+    await bridge.deployStandard(template('pihole', dns()), {});
+    expect(composeSeen.services.pihole.ports).toEqual(dns().services.pihole.ports);
+    await bridge.deployStandard(template('pihole', { services: { pihole: { ports: ['53:53'] } } }), { port_53: '5353', dnsAddress: '192.168.1.10' });
+    expect(composeSeen.services.pihole.ports).toEqual(['5353:53']);
+  });
+
+  it('is told apart in the catalog', () => {
+    expect(CLIBridge.offeredPorts(dns(), 'pihole').usesDnsPort).toBe(true);
+  });
+
+  it.each(['server', '1.2.3.4:80', '${HOME}'])('refuses %j as an address', async (dnsAddress) => {
+    await expect(bridge.deployStandard(template('pihole', dns()), { dnsAddress })).rejects.toThrow(/IP address/);
+    expect(spawn).not.toHaveBeenCalled();
   });
 });

@@ -99,10 +99,14 @@ describe('DeployModal', () => {
     expect(await screen.findByText(/already in use/i)).toBeInTheDocument();
     expect(onDeploy).not.toHaveBeenCalled();
 
+    await user.type(screen.getByLabelText('Port: 80'), 'abc');
     await user.click(screen.getByRole('radio', { name: /^traefik/i }));
     expect(screen.queryByLabelText('Port: 80')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^deploy$/i }));
     await vi.waitFor(() => expect(onDeploy).toHaveBeenCalled());
+    // What was typed in the hidden field is neither checked nor sent.
+    expect(mockValidateConfig.mock.lastCall?.[1]).toEqual({});
+    expect(onDeploy.mock.lastCall?.[1]).toEqual({});
   });
 
   it('does not render dialog content when isOpen is false', () => {

@@ -26,6 +26,12 @@ describe('buildConfigFields', () => {
     expect(byName.target_domain).toBeUndefined();
   });
 
+  it('asks a DNS app for the server address', () => {
+    const field = (usesDnsPort: boolean) => buildConfigFields(appWith({ usesDnsPort })).find(f => f.name === 'dnsAddress');
+    expect(field(true)).toMatchObject({ required: true, type: 'text' });
+    expect(field(false)).toBeUndefined();
+  });
+
   it('explains a setting whose name does not', () => {
     const fields = buildConfigFields(appWith({ variables: [{ name: 'NS1', required: true }, { name: 'CF_TOKEN', required: true }] }));
     expect(fields.find(f => f.name === 'NS1')?.helpText).toContain('1.1.1.1');

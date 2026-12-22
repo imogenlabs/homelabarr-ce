@@ -37,6 +37,18 @@ export function buildConfigFields(app: AppTemplate): ConfigField[] {
     },
   ];
 
+  if (cliApp?.usesDnsPort) {
+    fields.push({
+      name: 'dnsAddress',
+      label: "This server's IP address",
+      type: 'text',
+      required: true,
+      placeholder: '192.168.1.10',
+      defaultValue: '',
+      helpText: 'The app answers DNS on this address. Use 0.0.0.0 for every address, if nothing else on this server uses port 53.',
+    });
+  }
+
   // The app's own settings, named exactly as its template uses them, because
   // those are the only names the backend passes to the app (HLCE-373). The
   // dialog used to list the container's environment lines instead, sent them

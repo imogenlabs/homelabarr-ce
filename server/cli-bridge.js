@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import { randomBytes } from 'crypto';
+import { isIPv4 } from 'net';
 import fs from 'fs';
 import path from 'path';
 import yaml from 'yaml';
@@ -460,6 +461,7 @@ export class CLIBridge {
     CLIBridge.bindHostFolders(doc);
     CLIBridge.dropEmptyDns(doc);
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
+    CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-traefik.yml`);
@@ -520,7 +522,27 @@ export class CLIBridge {
     return {
       ports: Object.fromEntries(CLIBridge.publishedPorts(service).map(p => [p.key, p.host])),
       proxyPortOnly,
+      usesDnsPort: Object.values(copy?.services || {}).some(svc =>
+        CLIBridge.publishedPorts(svc).some(p => p.host === 53)),
     };
+  }
+
+  /**
+   * Publish DNS (host port 53) on one address of the server, in place. Ubuntu
+   * and others run their own DNS on 127.0.0.53, so Docker cannot take port 53
+   * on every address at once, but it can on the server's own.
+   */
+  static bindDnsPort(doc, address) {
+    if (!address) return;
+    if (!isIPv4(address)) throw new Error('The server address must be an IP address such as 192.168.1.10');
+    for (const service of Object.values(doc?.services || {})) {
+      for (const { index, host } of CLIBridge.publishedPorts(service)) {
+        if (host !== 53) continue;
+        const entry = service.ports[index];
+        if (typeof entry === 'string') service.ports[index] = `${address}:53:${entry.split(':').pop()}`;
+        else entry.host_ip = address;
+      }
+    }
   }
 
   /**
@@ -703,16 +725,20 @@ export class CLIBridge {
 
   /**
    * Passwords of a cache the template runs for itself (redis-server
-   * --requirepass ${X}). Nobody types them anywhere, and the cache takes a new
-   * one on every start, so HomelabARR makes one up when the user leaves it
+   * --requirepass ${X}): another service of the template uses the same name and
+   * the cache publishes no port. Nobody types them anywhere, and the cache takes
+   * a new one on every start, so HomelabARR makes one up when the user leaves it
    * empty. Database passwords are never generated: the database keeps the first
    * one, and a new one on the next deploy would lock the app out.
    */
   static internalPasswords(doc) {
-    const names = Object.values(doc?.services || {})
-      .filter(svc => JSON.stringify(svc?.command ?? '').includes('requirepass'))
-      .flatMap(svc => CLIBridge.variableRefs(svc.command).map(r => r.name));
-    return [...new Set(names)].filter(name => name.includes('PASS'));
+    const services = Object.values(doc?.services || {});
+    const names = services
+      .filter(svc => JSON.stringify(svc?.command ?? '').includes('requirepass') && !svc.ports?.length && !svc.network_mode)
+      .flatMap(svc => CLIBridge.variableRefs(svc.command).map(r => r.name))
+      .filter(name => name.includes('PASS')
+        && services.filter(svc => CLIBridge.variableRefs(svc).some(r => r.name === name)).length > 1);
+    return [...new Set(names)];
   }
 
   /**
@@ -828,6 +854,7 @@ export class CLIBridge {
     CLIBridge.bindHostFolders(doc);
     CLIBridge.dropEmptyDns(doc);
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
+    CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-local.yml`);
@@ -865,6 +892,7 @@ export class CLIBridge {
     CLIBridge.bindHostFolders(doc);
     CLIBridge.dropEmptyDns(doc);
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
+    CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-authelia.yml`);
@@ -946,7 +974,12 @@ export class CLIBridge {
         if (code === 0) {
           resolve({ stdout, stderr, exitCode: code });
         } else {
-          reject(new Error(`Docker Compose failed with exit code ${code}: ${stderr}`));
+          // The socket proxy refuses writing files into a container, which is how
+          // compose delivers a template's inline config file.
+          const why = stderr.includes('Request forbidden by administrative rules')
+            ? 'This app needs a config file written into its container, and HomelabARR\'s restricted Docker access does not allow that. '
+            : '';
+          reject(new Error(`${why}Docker Compose failed with exit code ${code}: ${stderr}`));
         }
       });
 
@@ -1225,11 +1258,12 @@ export class CLIBridge {
    * The dialog port fields of this deploy that are not a port number.
    * Returns [] when the app cannot be read; the deploy itself reports that.
    */
-  findInvalidPorts(appId, config = {}) {
+  findInvalidPorts(appId, config = {}, mode = {}) {
     try {
       const appPath = this.resolveAppPath(appId);
       const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
-      CLIBridge.publishProxyPort(doc, appFileStem(appPath));
+      // Behind Traefik that port is not opened, so what was typed for it does not matter.
+      if (mode?.type !== 'traefik' && mode?.type !== 'authelia') CLIBridge.publishProxyPort(doc, appFileStem(appPath));
       return CLIBridge.portChoices(doc, config, appFileStem(appPath)).invalid;
     } catch {
       return [];

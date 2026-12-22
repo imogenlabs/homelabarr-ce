@@ -46,16 +46,19 @@ export function DeployModal({
     e.preventDefault();
     setValidating(true);
     try {
-      const validationErrors = validateConfig(app, config, showAdvanced);
+      // A field hidden in this mode must not block it, or be sent.
+      const hidden = new Set((isTraefikMode ? app.configFields ?? [] : []).filter(field => field.standardOnly).map(field => field.name));
+      const active = Object.fromEntries(Object.entries(config).filter(([name]) => !hidden.has(name)));
+      const validationErrors = validateConfig(app, active, showAdvanced);
       // Behind Traefik such an app opens no port, so none of its ports can be busy.
-      const portErrors = isTraefikMode && cliApp?.proxyPortOnly ? [] : await validatePortConflicts(app, config);
+      const portErrors = isTraefikMode && cliApp?.proxyPortOnly ? [] : await validatePortConflicts(app, active);
       const allErrors = [...validationErrors, ...portErrors];
       if (allErrors.length > 0) {
         setErrors(allErrors);
         return;
       }
       setErrors([]);
-      onDeploy(app.id, config, deploymentMode);
+      onDeploy(app.id, active, deploymentMode);
     } finally {
       setValidating(false);
     }

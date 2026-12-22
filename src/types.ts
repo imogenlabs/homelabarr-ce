@@ -98,6 +98,8 @@ export interface CLIApplication {
   ports: Record<string, number>;
   /** The port is opened only without Traefik, which otherwise serves the app itself. */
   proxyPortOnly?: boolean;
+  /** The app answers DNS on port 53, which the server's own DNS service often holds. */
+  usesDnsPort?: boolean;
   environment: Record<string, string>;
   // The app's own settings a user may fill in at deploy time (HLCE-373).
   variables?: { name: string; required: boolean }[];
