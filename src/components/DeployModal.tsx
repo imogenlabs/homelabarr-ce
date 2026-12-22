@@ -63,7 +63,6 @@ export function DeployModal({
   };
 
   const isTraefikMode = deploymentMode.type === "traefik" || deploymentMode.type === "authelia";
-  // Catalog apps link to Eight.ly OS and to their own template, where fixes are welcome.
   const sourceUrl = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp?.sourceUrl;
   const basicFields = app.configFields?.filter(field => !field.advanced && (!field.trafikOnly || isTraefikMode)) || [];
   const advancedFields = app.configFields?.filter(field => field.advanced) || [];
@@ -77,21 +76,13 @@ export function DeployModal({
         </DialogHeader>
 
         {sourceUrl && (
-          <div className="space-y-1 text-sm text-muted-foreground" data-testid="catalog-links">
-            <p>
-              <a href="https://eight.ly" target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline">
-                Run this on Eight.ly OS
-              </a>
-              : one-click install from its App Store.
-            </p>
-            <p>
-              Something wrong with this app?{" "}
-              <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline">
-                Suggest a fix
-              </a>{" "}
-              to its template.
-            </p>
-          </div>
+          <p className="text-sm text-muted-foreground" data-testid="catalog-links">
+            Something wrong with this app?{" "}
+            <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline">
+              Suggest a fix
+            </a>{" "}
+            to its template.
+          </p>
         )}
 
         {errors.length > 0 && (
