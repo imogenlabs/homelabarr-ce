@@ -9,7 +9,7 @@ if (typeof window !== "undefined") {
   const { cleanup } = await import("@testing-library/react");
   afterEach(() => cleanup());
 
-  // jsdom does not implement matchMedia; ThemeContext / use-mobile / lib/theme need it.
+  // Older jsdom versions do not implement matchMedia; ThemeContext / use-mobile / lib/theme need it.
   if (!window.matchMedia) {
     window.matchMedia = (query: string) =>
       ({

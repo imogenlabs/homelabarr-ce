@@ -145,6 +145,8 @@ app.post('/csp-report', express.json({ type: ['application/csp-report', 'applica
   res.status(204).end();
 });
 
+const isCatalogIcon = (req) => req.method === 'GET' && /^\/applications\/[^/]+\/icon$/.test(req.path);
+
 const globalRateLimit = rateLimit({
   windowMs: 60 * 1000,
   max: 100,
@@ -153,10 +155,21 @@ const globalRateLimit = rateLimit({
   message: { error: 'Too many requests, please try again later.' },
   keyGenerator: ipSubnetKey,
   // Disabled only when explicitly opted in (E2E harness drives many requests from
-  // a single IP). Never set in production.
+  // a single IP). Never set in production. Static catalog icons have their own higher
+  // bucket below so scrolling through a tab does not trip the API rate limit.
+  skip: (req) => process.env.RATE_LIMIT_DISABLED === 'true' || isCatalogIcon(req),
+});
+const iconRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 1200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+  keyGenerator: ipSubnetKey,
   skip: () => process.env.RATE_LIMIT_DISABLED === 'true',
 });
 app.use(globalRateLimit);
+app.get('/applications/:appId/icon', iconRateLimit);
 
 app.use((req, res, next) => {
   const csrfExempt = ['/auth/login', '/auth/login/mfa', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/auth/cli-mint', '/csp-report', '/internal/audit'];

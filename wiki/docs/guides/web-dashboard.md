@@ -24,33 +24,39 @@ The dashboard header has four controls:
 
 Below the header: a row of **category tabs** to filter the catalog, a **search bar** to find apps by name, and the **app cards** — one per app, showing the app name, deployment badges, and a Deploy button.
 
-Below each app card: a **category tag** (e.g., `media-servers`, `ai`) and any capability badges — **Traefik** (supports reverse proxy + SSL) and **Auth** (supports Authelia authentication). Apps without these badges work in Standard mode only.
+Below each app card: a **category tag** (e.g., `media-video`, `ai`) and any capability badges — **Traefik** (supports reverse proxy + SSL) and **Auth** (supports Authelia authentication). Apps without these badges work in Standard mode only.
 
 ---
 
 ## Browsing Apps
 
-Apps are sorted into 10 categories. Click any tab to filter:
+The catalog's groups show up as tabs across the top. Tap any tab to see its apps below, grouped under their subcategory headings:
 
 | Tab | What's in it |
 |-----|-------------|
-| **Media & Entertainment** | Plex, Jellyfin, Emby — your streaming servers |
-| **Downloads & Automation** | qBittorrent, SABnzbd, NZBGet, Prowlarr, Jackett |
-| **Monitoring & Analytics** | Netdata, Grafana, Speedtest, Uptime Kuma |
-| **Virtual Desktops** | Chrome, Firefox, Discord, Steam — full desktops in your browser via Kasm |
-| **Backup & Storage** | Duplicati, Rsnapshot |
-| **System & Utilities** | Portainer, Dozzle, Watchtower, Gluetun (VPN) |
-| **Self-hosted** | Nextcloud, Bitwarden, Pi-hole, Home Assistant, n8n |
-| **AI & Machine Learning** | Ollama, Open WebUI, ComfyUI, Stable Diffusion, LocalAI |
-| **My Apps** | Your own custom templates (more on this below) |
-| **All Apps** | Everything in one alphabetical list |
+| **AI** | Ollama, Open WebUI, ComfyUI, Stable Diffusion, LocalAI |
+| **Backup** | Duplicati, Rsnapshot, Restic |
+| **Cloud** | Nextcloud, Syncthing, Immich, file transfer |
+| **Crypto** | Nodes, wallets, and self-hosted tools |
+| **Downloaders** | qBittorrent, SABnzbd, NZBGet, Deluge, indexers |
+| **Game Servers** | Minecraft, Valheim, Palworld, management panels |
+| **Home Automation** | Home Assistant, Frigate, Mosquitto, sensors |
+| **Media** | Prowlarr, Tautulli, Komga, Calibre-Web, music and photos |
+| **Video** | Plex, Jellyfin, Emby, Sonarr, Radarr, Bazarr |
+| **Network** | Traefik, Caddy, WireGuard, DNS, messaging |
+| **Productivity** | BookStack, Paperless-ngx, n8n, calendars, finance |
+| **Security** | Authelia, Vaultwarden, Pi-hole, AdGuard Home |
+| **Tools** | Portainer, Dozzle, Uptime Kuma, Homepage, virtual desktops |
+| **Other** | Analytics, recipes, health, maps, printing, and more |
+| **My Apps** | Your own custom templates in `apps/myapps/` (shown when you add one) |
 
-Two special views:
+Special views:
 
 - **Deployed Apps** — shows only the containers currently running on your server
-- **All Apps** — the full catalog, A to Z
+- **Starred** — appears when you star apps to keep favorites handy
+- **All Apps** — every app in the catalog
 
-Use the **search bar** at the top to find apps by name across all categories.
+Use the **search bar** at the top to find apps by name, description, category, or image across the whole catalog.
 
 ---
 
@@ -64,6 +70,8 @@ Use the **search bar** at the top to find apps by name across all categories.
     - **Traefik + Authelia** — same as Traefik but adds a login page in front of the app for extra protection. Good for anything you expose to the internet.
 4. Adjust any settings — timezone, data paths, etc. The defaults usually work fine. If the app's usual port is already taken on your server, open **Advanced Configuration** and change its **Port** field: the app is then reachable on the port you typed. Deploying an app that is already running updates it in place, so its own port does not count as taken.
 5. Click **Deploy** — watch it install in real time
+
+Each catalog app's deploy dialog also includes a **Run this on Eight.ly OS** link and a **Suggest a fix** link that opens that app's folder in [eightly-templates](https://github.com/imogenlabs/eightly-templates), so any template fix you propose reaches HomelabARR and Eight.ly OS alike.
 
 ![Deploy Modal](../img/screenshots/dark-deploy-modal-auth.png)
 

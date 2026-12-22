@@ -97,17 +97,42 @@ Sample response:
 ```json
 {
   "success": true,
-  "data": [
+  "source": "cli",
+  "applications": {
+    "media-video": [
+      {
+        "id": "plex",
+        "name": "plex",
+        "displayName": "Plex",
+        "category": "media-video",
+        "subcategory": "mv-streaming",
+        "image": "lscr.io/linuxserver/plex:latest",
+        "description": "Plex Media Server",
+        "iconUrl": "/applications/plex/icon",
+        "sourceUrl": "https://github.com/imogenlabs/eightly-templates/tree/main/media-video/mv-streaming/plex"
+      }
+    ]
+  },
+  "groups": [
     {
-      "id": "media-servers-plex",
-      "name": "Plex",
-      "category": "media-servers",
-      "image": "lscr.io/linuxserver/plex:latest",
-      "description": "Plex Media Server"
+      "id": "media-video",
+      "label": "Video",
+      "subcategories": [{ "id": "mv-streaming", "label": "Streaming" }]
     }
   ],
-  "total": 123
+  "catalog": {
+    "release": "catalog-2026.12.15.13",
+    "commit": "1a84c34f85416d54e67a2c335617fcc009efc4d4"
+  },
+  "categories": ["media-video"],
+  "totalApps": 1
 }
+```
+
+Fetch a catalog app's icon directly:
+
+```bash
+curl http://YOUR-SERVER-IP:8092/applications/plex/icon
 ```
 
 ---
@@ -119,7 +144,7 @@ curl -X POST http://YOUR-SERVER-IP:8092/deploy \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "appId": "media-servers-plex",
+    "appId": "plex",
     "config": {
       "TZ": "America/New_York",
       "ID": "1000",
@@ -228,14 +253,15 @@ Endpoints grouped by function:
 ### Applications
 | Method | Endpoint | Auth required | What it does |
 |--------|----------|:---:|-------------|
-| `GET` | `/applications` | No* | Full app catalog |
+| `GET` | `/applications` | No* | Full app catalog, category tabs (`groups`), and pinned `catalog` release |
+| `GET` | `/applications/:appId/icon` | No | A catalog app's icon file |
 | `POST` | `/deploy` | Yes* | Deploy an app |
 | `GET` | `/stream/progress` | No | Deployment events (SSE) |
 | `POST` | `/applications/:appId/stop` | Yes* | Stop a deployed app and remove its containers (its data stays) |
 | `DELETE` | `/applications/:appId` | Yes* | Remove a deployed app; add `?removeVolumes=true` to delete its volumes too |
 | `GET` | `/applications/:appId/logs` | Yes* | A deployed app's recent logs (`?lines=100`) |
 
-`:appId` is the catalog id, such as `transcoding-tdarr`.
+`:appId` is the app's folder name in the catalog (such as `sonarr` or `plex`), or `myapps-<name>` for a template in `apps/myapps/`.
 
 ### Containers
 | Method | Endpoint | Auth required | What it does |

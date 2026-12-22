@@ -14,7 +14,10 @@ export default function applicationRoutes({ sendError, cliBridge, authEnabled, r
           source: 'cli',
           applications,
           totalApps: Object.values(applications).flat().length,
-          categories: Object.keys(applications)
+          categories: Object.keys(applications),
+          // The category tabs, from the catalogue's groups and subcategories.
+          groups: cliBridge.getCatalogGroups ? cliBridge.getCatalogGroups(applications) : [],
+          catalog: { release: cliBridge.catalog?.release || null, commit: cliBridge.catalog?.commit || null }
         });
       } else {
         const templateDir = path.join(process.cwd(), 'server', 'templates');
@@ -47,6 +50,21 @@ export default function applicationRoutes({ sendError, cliBridge, authEnabled, r
     } catch (error) {
       sendError(res, 500, 'Failed to load applications', error);
     }
+  });
+
+  // A catalogue app's icon, read from the catalogue built into the image. Public like the
+  // list it belongs to; the id is looked up, never joined into a path.
+  router.get('/applications/:appId/icon', (req, res) => {
+    const file = cliBridge?.getAppIcon ? cliBridge.getAppIcon(req.params.appId) : null;
+    if (!file) return res.status(404).end();
+    res.set('Cache-Control', 'public, max-age=86400');
+    // Some icons are SVG. Shown in an <img> they cannot run script; opened on their own,
+    // this policy keeps them inert too.
+    res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.sendFile(file, (err) => {
+      if (err && !res.headersSent) res.status(404).end();
+    });
   });
 
   router.post('/applications/:appId/stop', authEnabled ? requireAuth : optionalAuth, async (req, res) => {

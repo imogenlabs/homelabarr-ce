@@ -99,7 +99,7 @@ def gen_system():
     ax.text(0.51, 0.725, ':8092 | Node.js + Express', fontsize=10,
             color=TEXT_DIM, ha='center', fontfamily='monospace')
     comps = [
-        ('CLI Bridge', 'Reads app templates'),
+        ('CLI Bridge', 'Reads the app catalog'),
         ('JWT + MFA + CSRF', 'bcrypt auth + audit log'),
         ('Honey endpoints', 'ATT&CK T1595 detection'),
         ('SSE Stream', 'Real-time deploy logs'),
@@ -117,12 +117,12 @@ def gen_system():
 
     # ── App Templates ── card: y=0.29 h=0.22
     box(ax, 0.04, 0.29, 0.26, 0.22, '', color=PURPLE)
-    ax.text(0.17, 0.49, 'APP TEMPLATES', fontsize=12, fontweight='bold',
+    ax.text(0.17, 0.49, 'APP CATALOG', fontsize=12, fontweight='bold',
             color=TEXT, ha='center', fontfamily='monospace')
-    ax.text(0.17, 0.46, '100+ YAML files', fontsize=10,
+    ax.text(0.17, 0.46, 'pinned in catalog.lock', fontsize=10,
             color=TEXT_DIM, ha='center', fontfamily='monospace')
-    cats = ['ai/', 'media-servers/', 'downloads/', 'self-hosted/',
-            'monitoring/', 'virtual-desktops/', 'backup/', 'system/']
+    cats = ['ai/', 'media/', 'media-video/', 'downloaders/',
+            'network/', 'productivity/', 'security/', 'tools/']
     for i, c in enumerate(cats):
         col = i % 2; row = i // 2
         ax.text(0.07 + col * 0.14, 0.42 - row * 0.028, c, fontsize=8,
@@ -135,7 +135,7 @@ def gen_system():
     ax.text(0.84, 0.725, 'Your running apps', fontsize=10,
             color=TEXT_DIM, ha='center', fontfamily='monospace')
     apps = ['Plex', 'Radarr', 'Sonarr', 'Ollama', 'Nextcloud',
-            'Grafana', 'qBittorrent', '...100+ more']
+            'Grafana', 'qBittorrent', '...and more']
     for i, a in enumerate(apps):
         ax.text(0.84, 0.685 - i * 0.035, '[*] ' + a, fontsize=9,
                 color=TEXT_DIM, ha='center', fontfamily='monospace')
@@ -442,7 +442,7 @@ def gen_request():
         ('nginx', 'CSP + HSTS + rate-limit -> proxy to :8092', PRIMARY, 0.64),
         ('Express', 'requireAuth -> CSRF check -> route', ACCENT, 0.51),
         ('CLI Bridge', 'Return cached catalog + audit log emit', PURPLE, 0.38),
-        ('Response', '200 OK + JSON (100+ apps)', GREEN, 0.25),
+        ('Response', '200 OK + JSON (app catalog)', GREEN, 0.25),
     ]
     for i, (l, d, c, y) in enumerate(rsteps):
         box(ax, 0.04, y, 0.42, 0.10, '', color=c, alpha=0.12, lw=2)

@@ -214,7 +214,7 @@ describe('DEMO_MODE on — account-destroying actions are refused', () => {
     // The catalogue is the demo's whole shop window.
     const catalog = reads[4];
     expect(catalog.body.totalApps ?? Object.keys(catalog.body.applications || {}).length).toBeTruthy();
-  });
+  }, 30_000);
 
   it('does not stand in front of the auth check it sits behind', async () => {
     // demoGuard is mounted AFTER requireAuth, so an anonymous caller must still

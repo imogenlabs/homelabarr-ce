@@ -147,7 +147,7 @@ export function LoginScreen() {
       <div id="features" className="border-t border-border bg-card/50">
         <div className="max-w-5xl mx-auto px-4 py-16">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Tile icon={Rocket} title="100+ apps, one click">
+            <Tile icon={Rocket} title="Thousands of apps, one click">
               Plex, Sonarr, Radarr, Jellyfin, Ollama, Home Assistant, qBittorrent. The whole catalog. Click Deploy, app is running.
             </Tile>
             <Tile icon={Layout} title="Three ways to deploy">

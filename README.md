@@ -15,7 +15,7 @@
   </picture>
 </p>
 
-HomelabARR is a dashboard for self-hosted apps. No hunting for Compose files, no editing YAML, no guessing at ports. Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Ollama, Home Assistant, Immich and 100+ more are ready to go.
+HomelabARR is a dashboard for self-hosted apps. No hunting for Compose files, no editing YAML, no guessing at ports. Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Ollama, Home Assistant, Immich and thousands more are ready to go.
 
 It is free and open source under the MIT license. There is no account to make. It sends anonymous usage data by default, and one setting turns that off ([Privacy](PRIVACY.md)).
 
@@ -36,12 +36,13 @@ flowchart LR
   subgraph host["Your server"]
     F["Frontend<br/>nginx, port 8084"]
     B["Backend<br/>sign-in and deploys"]
-    T[("apps/<br/>Compose files")]
+    T[("App catalog<br/>Compose files")]
     P["Socket proxy<br/>list, start, stop, logs"]
     D["Docker"]
     A["Your apps<br/>Plex, Sonarr, ..."]
   end
   U -- "HTTP or HTTPS" --> F
+  C["Public app catalog<br/>imogenlabs/eightly-templates"] -. "built into the image" .-> T
   F --> B
   B -- "reads" --> T
   B --> P
@@ -81,16 +82,18 @@ More options and building from source: [install guide](https://wiki.homelabarr.c
 
 ## What you get
 
-- **100+ apps, one click each:** media servers and managers, download clients, AI tools, monitoring, virtual desktops, backup and more.
+- **Thousands of apps, one click each:** pick a category tab, such as Media, Video, Downloaders, AI or Home Automation, and its apps show below by subcategory. Search finds any of them.
 - **Your choice of exposure:** plain IP and port, Traefik with SSL, or Traefik with Authelia for two-factor login.
 - **Container management:** start, stop, restart, remove and read logs.
 - **Port Manager:** every port in use across your stack.
-- **Your own apps:** drop a Compose YAML file in `apps/myapps/`.
+- **Your own apps:** drop a Compose YAML file in `apps/myapps/` and it shows up under My Apps.
 - **Mobile app:** manage your homelab from your phone.
 
 ## What this repo adds
 
-Every app is a plain Compose file in `apps/<category>/`. Read it, change it, or write your own. The apps are the work of their authors; most images come from [LinuxServer.io](https://www.linuxserver.io) and each project's own registry. HomelabARR does not rebuild them.
+The apps come from the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates): one folder per app, with a plain Compose file, a short listing and an icon. Read any of them, or use one on your own Docker host. The apps are the work of their authors; the images come from each project's own registry. HomelabARR does not rebuild them.
+
+Each image is built with the catalog release pinned in `catalog.lock`, and a weekly pull request moves that pin to the newest release. Something wrong with an app? Every deploy dialog has a **Suggest a fix** link to that app's folder. A fix merged there reaches HomelabARR and [Eight.ly OS](https://eight.ly) alike.
 
 What it adds around those files:
 

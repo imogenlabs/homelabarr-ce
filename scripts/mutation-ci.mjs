@@ -35,7 +35,7 @@ const MODULES = [
   // deploy.js also has its own route tests (settings-empty refusal, chosen port,
   // domain in standard mode); a comma separates several test files.
   { name: "deploy", src: "server/routes/deploy.js", test: "server/routes/dangerous-ops.routes.test.js,server/routes/deploy.routes.test.js", floor: 66 },
-  { name: "applications", src: "server/routes/applications.js", test: "server/routes/dangerous-ops.routes.test.js", floor: 92 },
+  { name: "applications", src: "server/routes/applications.js", test: "server/routes/dangerous-ops.routes.test.js,server/routes/applications-catalog.routes.test.js", floor: 92 },
 ];
 
 const REPORT_DIR = "reports/mutation";

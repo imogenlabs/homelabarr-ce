@@ -23,10 +23,9 @@ We welcome contributions from the community! This guide will help you get starte
 - Translate documentation (future)
 
 ### 4. 📦 Container Applications
-- Add new application containers
-- Update existing application configs
+- Add new application templates or fix existing ones in the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates)
 - Test and validate deployments
-- Maintain application documentation
+- Fixes merged there reach HomelabARR CE and Eight.ly OS alike
 
 ### 5. 🔧 Core Development
 - CLI improvements and modernization
@@ -62,128 +61,53 @@ Understand the organized repository structure:
 
 ```bash
 # User-facing components
-ls apps/                    # Docker applications by category
-ls wiki/docs/              # User documentation
-ls scripts/                # User utility scripts
-
-# Maintenance and development (organized August 2025)
-ls .claude/scripts/         # Active maintenance tools
-ls .claude/development-scripts/  # Development utilities
-ls .claude/analysis/        # Project analysis reports
-
-# Check project status and guidelines
-cat .claude/README.md                    # Directory overview
-cat .claude/MODERNIZATION_CHECKLIST.md  # Current project status
+ls apps/myapps/             # User-supplied local Docker Compose templates
+ls catalog.lock             # Pinned release of imogenlabs/eightly-templates
+ls wiki/docs/               # User documentation
+ls scripts/                 # User utility scripts (including fetch-catalog.mjs)
 ```
 
 ### Development Environment
 ```bash
-# Set up Local Mode for testing
-./install-local.sh
+# Install dependencies and fetch the pinned app catalog into catalog/ (not committed)
+npm install
+node scripts/fetch-catalog.mjs
 
-# Or set up development environment
-cp .env.example .env.dev
-# Edit .env.dev with your settings
-
-# Use maintenance tools for bulk operations
-.claude/scripts/clean-yaml-files.sh     # YAML standardization
-.claude/scripts/fix-discord-links.sh    # Link updates
+# Start the local dashboard and API
+npm run dev
 ```
 
-## Container Development
+## Container Applications
 
-### Adding New Applications
+### Adding or Fixing a Catalog App
 
-1. **Create Application YAML**
-```bash
-# Choose appropriate category
-cd apps/[category]/
+HomelabARR CE reads its apps from the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates), not from local files in this repository. To add an app or fix a broken template:
 
-# Create application file
-cp template.yml new-app.yml
-```
+1. Open the app's deploy dialog in HomelabARR and click **Suggest a fix** (or browse directly to `<group>/<subcategory>/<app>/` in `imogenlabs/eightly-templates`).
+2. Follow the folder layout (`docker-compose.yml`, `metadata.json`, `icon.*`) and schema rules in [eightly-templates/CONTRIBUTING.md](https://github.com/imogenlabs/eightly-templates/blob/main/CONTRIBUTING.md).
+3. Open a pull request against `main` in `imogenlabs/eightly-templates`.
 
-2. **YAML Structure**
-```yaml
-version: "3.8"
+A weekly workflow (`.github/workflows/catalog-bump.yml`) opens a pull request in HomelabARR CE moving `catalog.lock` to the newest catalog release. Merging that pull request ships the updated templates in the next image.
 
-services:
-  new-app:
-    image: ${NEWAPPIMAGE}
-    container_name: new-app
-    hostname: new-app
-    restart: ${RESTARTAPP}
-    security_opt:
-      - ${SECURITYOPS}:${SECURITYOPSSET}
-    environment:
-      - PUID=${ID}
-      - PGID=${ID}
-      - TZ=${TZ}
-      - UMASK=${UMASK}
-    volumes:
-      - new-app-data:/config
-    networks:
-      - ${DOCKERNETWORK}
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.new-app.rule=Host(`new-app.${DOMAIN}`)"
-      - "traefik.http.services.new-app.loadbalancer.server.port=8080"
-      - "flame.type=application"
-      - "flame.name=New App"
-      - "flame.url=https://new-app.${DOMAIN}"
-      - "flame.icon=icon-name"
+### Local Custom Templates
 
-volumes:
-  new-app-data:
-    driver: local
-    driver_opts:
-      mountpoint: ${APPFOLDER}/new-app
+For a private or one-off Compose file that belongs only on your own server, drop a YAML file in `apps/myapps/` (left untouched by git and by catalog updates). It appears in the **My Apps** tab.
 
-networks:
-  proxy:
-    external: true
-```
-
-3. **Environment Variables**
-Add to appropriate `.env` template:
-```bash
-NEWAPPIMAGE=image/name:latest
-```
-
-4. **Documentation**
-Create `wiki/docs/apps/[category]/new-app.md`:
-```markdown
-# New App
-
-## Description
-Brief description of the application.
-
-## Configuration
-Setup instructions and important notes.
-
-## Access
-- **URL**: https://new-app.yourdomain.com
-- **Default Credentials**: admin/admin
-
-## Troubleshooting
-Common issues and solutions.
-```
-
-### Testing Containers
+### Testing a Local Compose Template
 
 ```bash
 # Validate YAML syntax
-docker compose -f apps/category/new-app.yml --env-file .env.test config
+docker compose -f apps/myapps/my-app.yml --env-file .env.test config
 
 # Test deployment
-docker compose -f apps/category/new-app.yml --env-file .env.test up -d
+docker compose -f apps/myapps/my-app.yml --env-file .env.test up -d
 
 # Verify functionality
-docker ps --filter "name=new-app"
-docker logs new-app
+docker ps --filter "name=my-app"
+docker logs my-app
 
 # Clean up
-docker compose -f apps/category/new-app.yml --env-file .env.test down
+docker compose -f apps/myapps/my-app.yml --env-file .env.test down
 ```
 
 ## Documentation Development
@@ -299,36 +223,13 @@ test: add container validation tests
 
 ### Automated Testing
 ```bash
-# YAML validation (use organized tools)
-.claude/scripts/clean-yaml-files.sh --validate-only
-
-# Manual YAML check if needed
-find apps/ -name "*.yml" -exec docker compose -f {} config \;
-
-# Script validation
-shellcheck scripts/*.sh
-shellcheck .claude/scripts/*.sh
+# Lint, type-check, and unit tests with coverage
+npm run lint
+npx tsc --project tsconfig.app.json --noEmit
+npm run test:coverage
 
 # Documentation build test
 cd wiki && mkdocs build --strict
-```
-
-### Using Maintenance Tools
-
-The repository includes organized maintenance tools in `.claude/scripts/`:
-
-```bash
-# YAML standardization and cleanup
-.claude/scripts/clean-yaml-files.sh
-
-# Discord link updates across codebase
-.claude/scripts/fix-discord-links.sh
-
-# Repository URL updates
-.claude/scripts/update-repository-urls.sh
-
-# Create configuration backup before changes
-cp -r apps/ .claude/backups/apps_$(date +%Y%m%d)/
 ```
 
 ## Submission Process
