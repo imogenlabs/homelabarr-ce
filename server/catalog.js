@@ -24,13 +24,52 @@ const GROUP_LABELS = {
   'game-servers': 'Game Servers',
   'home-automation': 'Home Automation',
   media: 'Media',
-  'media-video': 'Video',
+  'media-video': 'Movies & TV',
   network: 'Network',
   other: 'Other',
   productivity: 'Productivity',
   security: 'Security',
   tools: 'Tools',
   myapps: 'My Apps',
+};
+
+// Eight.ly OS display names that cannot be inferred from the folder ID.
+const SUBCATEGORY_LABELS = {
+  'ai-image': 'Image Generation',
+  'ai-llm': 'Language Models',
+  'ai-music': 'Music Generation',
+  'ai-tools': 'AI Tools',
+  'bk-cloud': 'Cloud Backup',
+  'bk-database': 'Database Backup',
+  'bk-disaster': 'Disaster Recovery',
+  'bk-snapshot': 'Snapshots',
+  'cl-photo': 'Photos',
+  'cl-transfer': 'File Transfer',
+  'dl-managers': 'Download Managers',
+  'gs-fps': 'Shooters',
+  'gs-management': 'Server Management',
+  'gs-rpg': 'Role-Playing',
+  'mv-pvr': 'DVR & Recording',
+  'mv-streaming': 'Media Servers',
+  'arr-tools': '*arr Tools',
+  'comics-manga': 'Comics & Manga',
+  'companions': 'Companion Tools',
+  'podcasts-audiobooks': 'Podcasts & Audiobooks',
+  'tracking-sync': 'Watch Tracking',
+  'vpn-privacy': 'VPN & Privacy',
+  'ot-health': 'Health & Fitness',
+  'ot-misc': 'Miscellaneous',
+  'calendar-contacts': 'Calendar & Contacts',
+  'crm-hr': 'CRM & HR',
+  'notes-wikis': 'Notes & Wikis',
+  'office-docs': 'Office & Documents',
+  'surveys-forms': 'Surveys & Forms',
+  'sec-ad-block': 'Ad Blocking',
+  'sec-auth': 'Authentication',
+  'sec-certs': 'Certificates',
+  'sec-network': 'Network Security',
+  'dev-tools': 'Developer Tools',
+  'status-uptime': 'Uptime Monitoring',
 };
 
 // Subcategory folders carry a short group prefix (ai-llm, dl-torrent, mv-pvr) or the group's
@@ -51,6 +90,7 @@ export function groupLabel(group) {
 }
 
 export function subcategoryLabel(group, sub) {
+  if (Object.hasOwn(SUBCATEGORY_LABELS, sub)) return SUBCATEGORY_LABELS[sub];
   let rest = sub;
   const [first, ...others] = sub.split('-');
   if (others.length && (SUB_PREFIXES.includes(first) || first === group || first === 'tools')) {
@@ -65,9 +105,8 @@ function listingText(value) {
   return typeof value === 'string' && value.trim() ? value.replace(/\$\{([A-Za-z0-9_]+)[^}]*\}/g, '$1') : null;
 }
 
-// Keeps folder order, with the catch-all "Other" at the end.
-function otherLast(list) {
-  return [...list.filter((x) => x.label !== 'Other'), ...list.filter((x) => x.label === 'Other')];
+function byLabel(a, b) {
+  return a.label.localeCompare(b.label, 'en');
 }
 
 function readJson(file) {
@@ -139,11 +178,11 @@ export function loadCatalog({ catalogRoot, warn = () => {} }) {
       }
       if (count) subcategories.push({ id: sub, label: subcategoryLabel(group, sub) });
     }
-    if (subcategories.length) groups.push({ id: group, label: groupLabel(group), subcategories: otherLast(subcategories) });
+    if (subcategories.length) groups.push({ id: group, label: groupLabel(group), subcategories: subcategories.sort(byLabel) });
   }
 
   const lock = readJson(path.join(catalogRoot, '.catalog-lock.json'));
-  return { apps, groups: otherLast(groups), release: lock?.release || null, commit: lock?.commit || null };
+  return { apps, groups: groups.sort(byLabel), release: lock?.release || null, commit: lock?.commit || null };
 }
 
 // Where a catalogue app's folder lives on GitHub, for "Suggest a fix".
