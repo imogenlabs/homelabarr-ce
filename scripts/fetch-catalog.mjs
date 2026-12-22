@@ -14,7 +14,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const LOCK_COPY = '.catalog-lock.json';
+const CATALOG_REPO = 'imogenlabs/eightly-templates';
+const HEX = '0123456789abcdef';
 const NOT_GROUPS = new Set(['schema']);
+
+function safeHex(value, length) {
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    const idx = HEX.indexOf(value[i]);
+    if (idx === -1) throw new Error('invalid hex value in catalog.lock');
+    out += HEX[idx];
+  }
+  return out;
+}
 
 export function readLock(lockPath) {
   const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
@@ -23,12 +35,19 @@ export function readLock(lockPath) {
   }
   if (!/^[0-9a-f]{40}$/.test(lock.commit)) throw new Error('catalog.lock commit must be a full commit SHA');
   if (!/^[0-9a-f]{64}$/.test(lock.sha256)) throw new Error('catalog.lock sha256 must be 64 hex characters');
-  if (!/^[\w.-]+\/[\w.-]+$/.test(lock.repository)) throw new Error('catalog.lock repository must be owner/name');
-  return lock;
+  if (lock.repository !== CATALOG_REPO) throw new Error(`catalog.lock repository must be ${CATALOG_REPO}`);
+  return {
+    repository: CATALOG_REPO,
+    release: lock.release,
+    commit: safeHex(lock.commit, 40),
+    sha256: safeHex(lock.sha256, 64),
+  };
 }
 
 export function archiveUrl(lock) {
-  return `https://codeload.github.com/${lock.repository}/tar.gz/${lock.commit}`;
+  const repo = lock.repository === CATALOG_REPO ? CATALOG_REPO : null;
+  if (!repo) throw new Error(`catalog.lock repository must be ${CATALOG_REPO}`);
+  return `https://codeload.github.com/${repo}/tar.gz/${safeHex(lock.commit, 40)}`;
 }
 
 // Counts app folders: group/subcategory/app/ holding a docker-compose.yml.
@@ -58,11 +77,10 @@ export function installArchive(archive, lock, dest) {
   fs.mkdirSync(parent, { recursive: true });
   const staging = fs.mkdtempSync(path.join(parent, '.catalog-staging-'));
   try {
-    const file = path.join(staging, 'catalog.tgz');
-    fs.writeFileSync(file, archive);
     const unpacked = path.join(staging, 'x');
     fs.mkdirSync(unpacked);
-    execFileSync('tar', ['-xzf', file, '-C', unpacked]);
+    // Stream the already-verified archive straight into tar (nothing written to disk first).
+    execFileSync('tar', ['-xzf', '-', '-C', unpacked], { input: archive });
     const tops = fs.readdirSync(unpacked);
     if (tops.length !== 1) throw new Error('catalogue archive should hold one top folder');
     const src = path.join(unpacked, tops[0]);

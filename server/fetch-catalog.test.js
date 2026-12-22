@@ -57,7 +57,7 @@ describe('readLock', () => {
     [{ release: undefined }, /no release/],
     [{ commit: 'main' }, /full commit SHA/],
     [{ sha256: 'abc' }, /64 hex/],
-    [{ repository: 'not a repo' }, /owner\/name/],
+    [{ repository: 'not a repo' }, /imogenlabs\/eightly-templates/],
   ])('refuses a lock with %o', (change, message) => {
     expect(() => readLock(write({ ...lockFor('b'.repeat(64)), ...change }))).toThrow(message);
   });

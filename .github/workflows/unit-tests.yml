@@ -47,6 +47,9 @@ jobs:
       - name: Type-check
         run: npx tsc --project tsconfig.app.json --noEmit
 
+      - name: Fetch pinned app catalog
+        run: node scripts/fetch-catalog.mjs
+
       # vitest reads the ratcheting coverage thresholds from vite.config.ts and
       # fails if coverage drops below the floor.
       - name: Unit tests + coverage

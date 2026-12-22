@@ -34,7 +34,7 @@ describe('AppCard icon', () => {
     expect(img.getAttribute('src')).not.toMatch(/\/applications\/sonarr\/icon$/);
     expect(img.dataset.triedLocal).toBe('1');
     fireEvent.error(img);
-    expect(img.getAttribute('src')).toMatch(/cdn\.jsdelivr\.net/);
+    expect(img.getAttribute('src')).toMatch(/^https:\/\/cdn\.jsdelivr\.net\//);
   });
 
   it('uses the bundled icon for an app without a catalog icon', () => {
