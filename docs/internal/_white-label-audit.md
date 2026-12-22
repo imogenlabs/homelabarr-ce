@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1693
+**Total brand references found:** 1700
 
 ---
 
@@ -141,7 +141,7 @@
 
 ## CI/CD workflows (`.github/workflows/`)
 
-**52 references**
+**58 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -167,6 +167,12 @@
 | `.github/workflows/docker-build-push.yml` | 1 x | `  DOCKERHUB_NAMESPACE: smashingtags` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `  FRONTEND_IMAGE_NAME: homelabarr-frontend` |
 | `.github/workflows/e2e-tests.yml` | 1 x | `          TEST_BASE_URL: https://ce-dev.homelabarr.com` |
+| `.github/workflows/featured-installs.yml` | 1 x | `            [[ $(docker inspect -f '{{.State.Health.Status}}' homelabarr-backend homelabarr-frontend \| sort -u) == heal` |
+| `.github/workflows/featured-installs.yml` | 1 x | `          docker build -q -f Dockerfile -t ghcr.io/imogenlabs/homelabarr-frontend:latest . &` |
+| `.github/workflows/featured-installs.yml` | 1 x | `          docker build -q -f Dockerfile.backend -t ghcr.io/imogenlabs/homelabarr-backend:latest . &` |
+| `.github/workflows/featured-installs.yml` | 1 x | `          docker compose -f homelabarr.yml up -d --quiet-pull` |
+| `.github/workflows/featured-installs.yml` | 1 x | `          docker save ghcr.io/imogenlabs/homelabarr-{frontend,backend}:latest \| gzip -1 > images.tar.gz` |
+| `.github/workflows/featured-installs.yml` | 1 x | `    paths: ['server/**', 'catalog.lock', 'Dockerfile.backend', 'homelabarr.yml', 'tests/featured/**', '.github/workflows` |
 | `.github/workflows/jira-release.yml` | 1 x | `            echo "Not recorded in Jira here (no Jira secrets in this repository). Whoever cut the release runs: \'keen r` |
 | `.github/workflows/jira-release.yml` | 1 x | `          --tag "$TAG" --head origin/main --github-repo imogenlabs/homelabarr-ce` |
 | `.github/workflows/pages.yml` | 1 x | `    # MUST be hosted: homelabarr-ce is a PUBLIC repo, and GitHub blocks public` |
@@ -833,7 +839,7 @@
 
 ## Other
 
-**917 references**
+**918 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -1710,6 +1716,7 @@
 | `tests/README.md` | 1 x | `TEST_BASE_URL=https://ce-dev.homelabarr.com npx playwright test` |
 | `tests/README.md` | 1 x | `TEST_BASE_URL=https://ce-staging.homelabarr.com npx playwright test` |
 | `tests/e2e/README.md` | 1 x | `TEST_BASE_URL=https://ce-dev.homelabarr.com npx playwright test --project=smoke` |
+| `tests/featured/install.sh` | 1 x | `docker logs --tail=60 homelabarr-backend 2>&1 \| grep -iE "$app\|error\|failed" \| cut -c1-900 \| tail -25` |
 | `traefik/installer/ubuntu.sh` | 2 x | `   envmigrate="/opt/homelabarr/apps/.subactions/envmigrate.sh"` |
 | `traefik/installer/ubuntu.sh` | 1 x | `   source="/opt/homelabarr/traefik/templates/"` |
 | `traefik/templates/compose/docker-compose.yml` | 1 x | `    image: 'smashingtags/cf-companion:latest'` |
