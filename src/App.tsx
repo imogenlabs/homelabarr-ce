@@ -186,23 +186,26 @@ export default function App() {
   // Filter apps based on active category and search
   const filteredApps = React.useMemo(() => {
     let apps = allAppTemplates;
+    const query = searchQuery.trim();
 
-    // Category filter
-    if (activeCategory === 'starred') {
-      apps = apps.filter(app => {
-        const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
-        return starredApps.has(cliApp?.id || app.name);
-      });
-    } else if (activeCategory !== 'all-apps' && activeCategory !== 'deployed') {
-      apps = apps.filter(app => {
-        const cliApp = (app as AppTemplate & { _cliApp: CLIApplication })._cliApp;
-        return cliApp.category === activeCategory;
-      });
+    // Category filter — skipped while searching so search covers every tab.
+    if (!query) {
+      if (activeCategory === 'starred') {
+        apps = apps.filter(app => {
+          const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
+          return starredApps.has(cliApp?.id || app.name);
+        });
+      } else if (activeCategory !== 'all-apps' && activeCategory !== 'deployed') {
+        apps = apps.filter(app => {
+          const cliApp = (app as AppTemplate & { _cliApp: CLIApplication })._cliApp;
+          return cliApp.category === activeCategory;
+        });
+      }
     }
 
     // Search filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+    if (query) {
+      const q = query.toLowerCase();
       apps = apps.filter(app => {
         const cliApp = (app as AppTemplate & { _cliApp: CLIApplication })._cliApp;
         return (
@@ -410,7 +413,7 @@ export default function App() {
 
   const renderContent = () => {
 
-    if (activeCategory === 'deployed') {
+    if (activeCategory === 'deployed' && !searchQuery.trim()) {
       const handleSort = (field: typeof sortField) => {
         if (sortField === field) {
           setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');

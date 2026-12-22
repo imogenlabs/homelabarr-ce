@@ -117,21 +117,25 @@ export function loadCatalog({ catalogRoot, warn = () => {} }) {
           warn('Skipped a catalogue app whose name is already taken', { folder, id: name });
           continue;
         }
-        const meta = readJson(path.join(folder, 'metadata.json')) || {};
-        const icon = fs.readdirSync(folder).find((f) => ICON_RE.test(f));
-        apps.set(name, {
-          id: name,
-          name,
-          group,
-          subcategory: sub,
-          composePath,
-          iconPath: icon ? path.join(folder, icon) : null,
-          displayName: listingText(meta.displayName),
-          description: listingText(meta.description),
-          projectUrl: typeof meta.projectUrl === 'string' && /^https?:\/\//.test(meta.projectUrl) ? meta.projectUrl : null,
-          sourcePath: `${group}/${sub}/${name}`,
-        });
-        count++;
+        try {
+          const meta = readJson(path.join(folder, 'metadata.json')) || {};
+          const icon = fs.readdirSync(folder).find((f) => ICON_RE.test(f));
+          apps.set(name, {
+            id: name,
+            name,
+            group,
+            subcategory: sub,
+            composePath,
+            iconPath: icon ? path.join(folder, icon) : null,
+            displayName: listingText(meta.displayName),
+            description: listingText(meta.description),
+            projectUrl: typeof meta.projectUrl === 'string' && /^https?:\/\//.test(meta.projectUrl) ? meta.projectUrl : null,
+            sourcePath: `${group}/${sub}/${name}`,
+          });
+          count++;
+        } catch (error) {
+          warn('Skipped an unreadable catalogue folder', { folder, error: error.message });
+        }
       }
       if (count) subcategories.push({ id: sub, label: subcategoryLabel(group, sub) });
     }

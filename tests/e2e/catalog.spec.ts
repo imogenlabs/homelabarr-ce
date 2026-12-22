@@ -77,6 +77,8 @@ test.describe('App Catalog', () => {
   });
 
   test('search filters apps', async ({ page }) => {
+    // Search covers every tab, even when a specific category tab is selected.
+    await page.getByRole('tab', { name: 'AI', exact: true }).click();
     const searchBox = page.getByPlaceholder(/search/i);
     await searchBox.fill('plex');
     // Web-first: wait for a Plex result to render (covers the input debounce)

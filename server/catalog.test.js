@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -79,6 +79,26 @@ describe('loadCatalog', () => {
     app('tools/dashboards/homepage');
     const { apps } = loadCatalog({ catalogRoot: root });
     expect([...apps.keys()]).toEqual(['homepage']);
+  });
+
+  it('skips an unreadable app folder and still loads the rest', () => {
+    const blocked = app('tools/dashboards/blocked');
+    app('tools/dashboards/homepage');
+    const orig = fs.readdirSync;
+    const spy = vi.spyOn(fs, 'readdirSync').mockImplementation((target, opts) => {
+      if (target === blocked) throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+      return orig(target, opts);
+    });
+    try {
+      const warnings = [];
+      const { apps } = loadCatalog({ catalogRoot: root, warn: (msg, extra) => warnings.push({ msg, extra }) });
+      expect([...apps.keys()]).toEqual(['homepage']);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].msg).toMatch(/unreadable/);
+      expect(warnings[0].extra.folder).toBe(blocked);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('skips a folder whose name cannot be an app id, and says so', () => {
