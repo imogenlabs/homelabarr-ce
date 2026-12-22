@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [v2.7.1] - December 22, 2026
+
+### App Store
+- Find apps under the same category names and in the same order as Eight.ly OS. Existing installations keep their app IDs and folders.
+- The Deploy dialog now focuses on setup. Use **Suggest a fix** to report a template issue.
+- The wiki shows the updated App Store and deployment steps in light and dark mode.
+
 ## [v2.7.0] - December 22, 2026
 
 ### ✨ Features
