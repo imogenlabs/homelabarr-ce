@@ -1647,7 +1647,7 @@
 | `docs/demo-reset.md` | 1 x | `  sudo chmod 600 /etc/homelabarr/demo-reset.env` |
 | `docs/demo-reset.md` | 1 x | `  sudo install -d -m 755 /etc/homelabarr` |
 | `docs/demo-reset.md` | 1 x | `2. Removes the three volumes by name: 'compose_homelabarr-demo-{config,data,activity}'.` |
-| `docs/demo-reset.md` | 1 x | `7. Waits for 'https://demo.homelabarr.com/api/applications' to return 'totalApps: 117'.` |
+| `docs/demo-reset.md` | 1 x | `7. Waits for 'https://demo.homelabarr.com/api/applications' to serve the catalog:` |
 | `docs/demo-reset.md` | 1 x | `Keeps 'demo.homelabarr.com' usable by strangers.` |
 | `docs/demo-reset.md` | 1 x | `container homelabarr-demo-backend is unhealthy"* — which failed the reset on its very` |
 | `docs/demo-reset.md` | 1 x | `journalctl -u homelabarr-demo-reset.service -n 50` |
