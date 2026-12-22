@@ -82,6 +82,29 @@ describe('DeployModal', () => {
     expect(screen.getByRole('button', { name: /^deploy$/i })).toBeInTheDocument();
   });
 
+  // HLCE-414: Traefik serves these apps itself, so no host port is opened.
+  it('drops a port that is only opened without Traefik, and its busy check, behind Traefik', async () => {
+    const user = userEvent.setup();
+    mockValidatePortConflicts.mockResolvedValue(['Default port 80 (80) is already in use']);
+    const mode = (type: DeploymentMode['type'], name: string): DeploymentMode => ({ type, name, description: '', features: [], icon: Home });
+    const app = {
+      ...makeApp({ configFields: [{ name: 'port_80', label: 'Port: 80', type: 'text', required: false, advanced: true, standardOnly: true }] }),
+      _cliApp: { proxyPortOnly: true },
+    } as unknown as AppTemplate;
+    const { onDeploy } = renderModal({ app, deploymentModes: [mode('standard', 'Standard'), mode('traefik', 'Traefik')] });
+
+    await user.click(screen.getByRole('button', { name: /advanced/i }));
+    expect(screen.getByLabelText('Port: 80')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^deploy$/i }));
+    expect(await screen.findByText(/already in use/i)).toBeInTheDocument();
+    expect(onDeploy).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('radio', { name: /^traefik/i }));
+    expect(screen.queryByLabelText('Port: 80')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^deploy$/i }));
+    await vi.waitFor(() => expect(onDeploy).toHaveBeenCalled());
+  });
+
   it('does not render dialog content when isOpen is false', () => {
     renderModal({ isOpen: false });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

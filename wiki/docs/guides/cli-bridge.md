@@ -124,6 +124,8 @@ Catalog templates name their Traefik certificate resolver `cloudflare`. HomelabA
 The bridge transforms the template differently depending on which mode you pick:
 
 **Standard mode:**
+- Publishes the app's web port when the template names it only in a Traefik label
+- Creates the shared media folder if it is missing
 - Strips out all `traefik.*` labels
 - Removes any external networks
 - Sets network to bridge (direct port access)

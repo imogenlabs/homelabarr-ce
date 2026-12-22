@@ -359,7 +359,7 @@ export class CLIBridge {
         category: category,
         description: this.extractDescription(service),
         image: CLIBridge.resolveTemplateVar(service.image) || 'Unknown',
-        ports: this.extractPorts(service),
+        ...CLIBridge.offeredPorts(config, appFileStem(filePath)),
         environment: this.extractEnvironmentVars(service),
         variables: [...CLIBridge.settableVariables(config)].map(([name, required]) => ({ name, required })),
         // The app uses the domain in its own settings, not only for Traefik (HLCE-378).
@@ -456,7 +456,8 @@ export class CLIBridge {
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
     const settable = CLIBridge.settableVariables(doc);
-    CLIBridge.applyPortChoices(doc, config);
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-traefik.yml`);
@@ -473,9 +474,93 @@ export class CLIBridge {
   }
 
   /**
+   * The service that is the app itself: the first one when it publishes ports,
+   * else the one named after the app. A database listed first is not the app.
+   */
+  static appService(doc, appName) {
+    const services = Object.entries(doc?.services || {});
+    const first = services[0]?.[1];
+    if (services.length < 2 || first?.ports?.length) return first;
+    const key = name => String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return services.find(([name]) => key(name) === key(appName))?.[1];
+  }
+
+  /**
+   * An app written for Traefik names its web port only in a Traefik label.
+   * Without Traefik nothing would open it, so publish that port, the way
+   * Eight.ly OS does. Only for the app's own service, and only when it has no
+   * ports and no network mode of its own. Returns whether it published one.
+   */
+  static publishProxyPort(doc, appName) {
+    const service = CLIBridge.appService(doc, appName);
+    if (!service || service.ports?.length || service.network_mode) return false;
+    const labels = Array.isArray(service.labels)
+      ? service.labels
+      : Object.entries(service.labels || {}).map(([k, v]) => `${k}=${v}`);
+    for (const label of labels) {
+      const port = /^traefik\.http\.services\.[^=]+\.loadbalancer\.server\.port=(\d+)$/i.exec(String(label).trim())?.[1];
+      if (port) {
+        service.ports = [`${port}:${port}`];
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The ports the deploy dialog offers. proxyPortOnly marks a port that is
+   * published only without Traefik, so the dialog leaves it out behind Traefik.
+   */
+  static offeredPorts(doc, appName) {
+    const copy = structuredClone(doc);
+    const proxyPortOnly = CLIBridge.publishProxyPort(copy, appName);
+    const service = CLIBridge.appService(copy, appName);
+    return {
+      ports: Object.fromEntries(CLIBridge.publishedPorts(service).map(p => [p.key, p.host])),
+      proxyPortOnly,
+    };
+  }
+
+  /**
+   * Turn named volumes that only point at a host folder into plain bind mounts,
+   * in place. It is the same folder, but Docker creates a missing one for a
+   * bind mount and refuses to start the app for a named volume.
+   */
+  static bindHostFolders(doc) {
+    const folders = new Map();
+    for (const [name, volume] of Object.entries(doc?.volumes || {})) {
+      const opts = volume?.driver_opts;
+      if ((volume?.driver ?? 'local') === 'local' && opts?.type === 'none' && opts.o === 'bind' && opts.device) {
+        folders.set(name, opts.device);
+      }
+    }
+    if (folders.size === 0) return;
+    for (const service of Object.values(doc.services || {})) {
+      if (!Array.isArray(service?.volumes)) continue;
+      service.volumes = service.volumes.map(entry => {
+        if (typeof entry === 'string') {
+          const name = entry.split(':')[0];
+          return folders.has(name) ? folders.get(name) + entry.slice(name.length) : entry;
+        }
+        if (entry?.type === 'volume' && folders.has(entry.source)) {
+          const bound = { ...entry, type: 'bind', source: folders.get(entry.source), bind: { create_host_path: true } };
+          delete bound.volume;
+          return bound;
+        }
+        return entry;
+      });
+    }
+    for (const name of folders.keys()) delete doc.volumes[name];
+    if (Object.keys(doc.volumes).length === 0) delete doc.volumes;
+  }
+
+  /**
    * Rewrite a parsed compose doc for standard (no Traefik) mode, in place.
    */
-  static rewriteForStandard(doc) {
+  static rewriteForStandard(doc, appName) {
+    // Before the Traefik labels go: they may be the only place the port is named.
+    CLIBridge.publishProxyPort(doc, appName);
+
     // Remove top-level external network declarations
     if (doc.networks) {
       for (const netName of Object.keys(doc.networks)) {
@@ -655,8 +740,9 @@ export class CLIBridge {
     const doc = yaml.parse(content);
     const settable = CLIBridge.settableVariables(doc);
 
-    CLIBridge.rewriteForStandard(doc);
-    CLIBridge.applyPortChoices(doc, config);
+    CLIBridge.rewriteForStandard(doc, appFileStem(appPath));
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-local.yml`);
@@ -691,7 +777,8 @@ export class CLIBridge {
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
     const settable = CLIBridge.settableVariables(doc);
-    CLIBridge.applyPortChoices(doc, config);
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-authelia.yml`);
@@ -903,7 +990,8 @@ export class CLIBridge {
   async runAppCompose(appId, command) {
     const appPath = this.resolveAppPath(appId);
     const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
-    CLIBridge.rewriteForStandard(doc);
+    CLIBridge.rewriteForStandard(doc, appFileStem(appPath));
+    CLIBridge.bindHostFolders(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-manage.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
@@ -961,10 +1049,6 @@ export class CLIBridge {
     return `${CLIBridge.resolveTemplateVar(service.image)} container`;
   }
 
-  extractPorts(service) {
-    return Object.fromEntries(CLIBridge.publishedPorts(service).map(p => [p.key, p.host]));
-  }
-
   /**
    * The fixed host ports a service publishes, keyed the way the deploy dialog
    * names them: the container port, plus "/udp" when it is not TCP. Reads
@@ -1001,12 +1085,12 @@ export class CLIBridge {
 
   /**
    * The host ports the user chose in the deploy dialog (port_<key>, HLCE-375)
-   * for the app's first service, the one whose ports the dialog offers. Field
+   * for the app's own service, the one whose ports the dialog offers. Field
    * names come from the template, never from the request. An empty value keeps
    * the template's port.
    */
-  static portChoices(doc, config = {}) {
-    const service = doc?.services ? Object.values(doc.services)[0] : undefined;
+  static portChoices(doc, config = {}, appName) {
+    const service = CLIBridge.appService(doc, appName);
     const invalid = [];
     const changes = [];
     for (const port of CLIBridge.publishedPorts(service)) {
@@ -1028,8 +1112,8 @@ export class CLIBridge {
    * Publish the app on the host ports chosen in the dialog, in place. Throws
    * when a chosen port is not a port number; the route refuses those first.
    */
-  static applyPortChoices(doc, config) {
-    const { service, invalid, changes } = CLIBridge.portChoices(doc, config);
+  static applyPortChoices(doc, config, appName) {
+    const { service, invalid, changes } = CLIBridge.portChoices(doc, config, appName);
     if (invalid.length > 0) {
       throw new Error(`Invalid port for ${invalid.join(', ')}`);
     }
@@ -1054,7 +1138,9 @@ export class CLIBridge {
   findInvalidPorts(appId, config = {}) {
     try {
       const appPath = this.resolveAppPath(appId);
-      return CLIBridge.portChoices(yaml.parse(fs.readFileSync(appPath, 'utf8')), config).invalid;
+      const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
+      CLIBridge.publishProxyPort(doc, appFileStem(appPath));
+      return CLIBridge.portChoices(doc, config, appFileStem(appPath)).invalid;
     } catch {
       return [];
     }

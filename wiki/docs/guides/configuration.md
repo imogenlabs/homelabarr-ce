@@ -49,6 +49,8 @@ These get injected into app templates when you deploy:
 | `DOMAIN` | `localhost` | Your domain name (only used in Traefik mode) |
 | `DOCKERNETWORK` | `bridge` or `proxy` | Set automatically based on deploy mode |
 
+Media apps save under `POOL_ROOT/data` (`/mnt/data` by default). If it is missing, Docker creates it owned by root, and apps that run as user 1000 cannot save there. Create it yourself with `sudo install -d -o 1000 -g 1000 /mnt/data`.
+
 You don't usually need to change these manually — the deploy modal lets you customize them per app.
 
 ---

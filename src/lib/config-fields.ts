@@ -55,6 +55,7 @@ export function buildConfigFields(app: AppTemplate): ConfigField[] {
         required: false,
         defaultValue: String(value),
         advanced: true,
+        standardOnly: cliApp.proxyPortOnly,
       });
     });
   }

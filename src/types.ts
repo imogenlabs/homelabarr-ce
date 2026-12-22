@@ -50,6 +50,8 @@ export interface ConfigField {
   defaultValue?: string;
   advanced?: boolean;
   trafikOnly?: boolean;
+  /** Shown only when the app is not behind Traefik. */
+  standardOnly?: boolean;
   helpText?: string;
 }
 
@@ -94,6 +96,8 @@ export interface CLIApplication {
   description: string;
   image: string;
   ports: Record<string, number>;
+  /** The port is opened only without Traefik, which otherwise serves the app itself. */
+  proxyPortOnly?: boolean;
   environment: Record<string, string>;
   // The app's own settings a user may fill in at deploy time (HLCE-373).
   variables?: { name: string; required: boolean }[];
