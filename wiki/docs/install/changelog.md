@@ -15,6 +15,90 @@ Latest releases and what changed in each.
 
 ---
 
+## [v2.7.0] - 2026-12-22
+
+### 🚀 Features
+
+- ship the full Eight.ly app catalogue by @smashingtags in #771
+
+### 🐛 Bug Fixes
+
+- bump cross-spawn to 7.1.2 by @smashingtags in #732
+- run deploy.js's own route tests in the mutation run by @smashingtags in #733
+- slim the backend image to the programs it uses by @smashingtags in #735
+- patch docker-compose CVEs and jsdom matchMedia smoke test by @smashingtags in #772
+
+### 📚 Documentation
+
+- changelog for v2.6.8 by @github-actions[bot] in #706
+- show the current product in the README, with motion by @smashingtags in #734
+- short AGENTS.md and one-line CLAUDE.md by @smashingtags in #749
+
+### ⬆️ Dependencies
+
+- bump nginx from 1.31.8-alpine to 1.31.9-alpine in the docker group by @dependabot[bot] in #709
+- bump the production group with 12 updates by @dependabot[bot] in #711
+- bump the development group with 24 updates by @dependabot[bot] in #712
+- bump @babel/types from 7.29.14 to 7.29.15 by @dependabot[bot] in #713
+- bump @babel/helper-string-parser from 7.29.14 to 7.29.15 by @dependabot[bot] in #714
+- bump @babel/runtime from 7.29.14 to 7.29.15 by @dependabot[bot] in #716
+- bump @babel/parser from 7.29.14 to 7.29.15 by @dependabot[bot] in #717
+- bump @babel/helpers from 7.29.13 to 7.29.15 by @dependabot[bot] in #719
+- bump @babel/generator from 7.29.14 to 7.29.15 by @dependabot[bot] in #721
+- bump @babel/traverse from 7.29.14 to 7.29.15 by @dependabot[bot] in #718
+- bump nginx from 1.31.9-alpine to 1.31.10-alpine in the docker group by @dependabot[bot] in #723
+- bump the actions group across 1 directory with 6 updates by @dependabot[bot] in #724
+- bump the production group with 11 updates by @dependabot[bot] in #725
+- bump the development group with 30 updates by @dependabot[bot] in #726
+- bump @babel/runtime from 7.29.15 to 7.29.16 by @dependabot[bot] in #728
+- bump @babel/helper-module-transforms from 7.29.14 to 7.29.16 by @dependabot[bot] in #727
+- bump encodeurl from 2.0.0 to 2.0.3 by @dependabot[bot] in #730
+- bump tar-fs from 2.1.5 to 2.1.6 by @dependabot[bot] in #731
+- bump jsdom from 30.1.3 to 31.0.1 by @dependabot[bot] in #715
+- bump @testing-library/jest-dom from 7.0.1 to 8.0.0 by @dependabot[bot] in #720
+- bump @types/body-parser from 1.19.6 to 2.2.0 by @dependabot[bot] in #729
+- bump minimatch from 11.0.9 to 11.0.10 by @dependabot[bot] in #736
+- bump node from `116b800` to `116b800` by @dependabot[bot] in #737
+- bump actions/setup-node from 7.1.0 to 7.2.0 in the actions group by @dependabot[bot] in #738
+- bump the production group with 11 updates by @dependabot[bot] in #739
+- bump the development group with 31 updates by @dependabot[bot] in #740
+- bump @babel/parser from 7.29.15 to 7.29.17 by @dependabot[bot] in #741
+- bump @babel/helper-validator-identifier from 7.29.7 to 7.29.17 by @dependabot[bot] in #743
+- bump @noble/hashes from 1.8.0 to 1.8.2 by @dependabot[bot] in #742
+- bump @babel/runtime from 7.29.16 to 7.29.17 by @dependabot[bot] in #744
+- bump @babel/helper-validator-option from 7.29.7 to 7.29.17 by @dependabot[bot] in #745
+- bump @babel/helpers from 7.29.15 to 7.29.17 by @dependabot[bot] in #746
+- bump @babel/compat-data from 7.29.7 to 7.29.17 by @dependabot[bot] in #748
+- bump @babel/types from 7.29.15 to 7.29.17 by @dependabot[bot] in #747
+- bump node from `116b800` to `0b01959` by @dependabot[bot] in #750
+- bump the actions group with 3 updates by @dependabot[bot] in #751
+- bump the production group with 45 updates by @dependabot[bot] in #752
+- bump semver from 7.8.5 to 7.8.6 by @dependabot[bot] in #760
+- bump @babel/helper-globals from 7.29.7 to 7.29.17 by @dependabot[bot] in #756
+- bump @babel/helpers from 7.29.17 to 7.29.20 by @dependabot[bot] in #754
+- bump @babel/helper-module-transforms from 7.29.16 to 7.29.20 by @dependabot[bot] in #757
+- bump @inquirer/checkbox from 5.3.1 to 5.3.2 by @dependabot[bot] in #755
+- bump node from `0b01959` to `deb5d66` by @dependabot[bot] in #764
+- bump nginx from 1.31.10-alpine to 1.31.11-alpine in the docker group by @dependabot[bot] in #763
+- bump the actions group with 4 updates by @dependabot[bot] in #765
+- bump the production group with 39 updates by @dependabot[bot] in #766
+- bump @babel/runtime from 7.29.17 to 7.29.20 by @dependabot[bot] in #769
+- bump helmet from 8.3.0 to 9.0.0 by @dependabot[bot] in #767
+- bump react-chartjs-2 from 5.3.1 to 6.0.1 by @dependabot[bot] in #768
+- bump the development group across 1 directory with 31 updates by @dependabot[bot] in #770
+
+### 🔧 Maintenance
+
+- drop a compiled Python file that was committed by mistake by @smashingtags in #708
+- release v2.7.0 by @smashingtags in #774
+
+### 🏗️ Infrastructure
+
+- record Docker Hub pull counts every day by @smashingtags in #707
+- pin keen 1.9.1 for release sync by @smashingtags in #758
+- pin keen 1.9.2 for release sync by @smashingtags in #759
+- pin keen to v1.9.3 by @smashingtags in #762
+
 ## [v2.6.8] - 2026-11-20
 
 ### 🚀 Features
