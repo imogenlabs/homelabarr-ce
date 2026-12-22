@@ -59,6 +59,13 @@ apart (`login()` in `helpers.ts`). The live server allows 100 requests a minute
 per address and one load makes about 7, so back-to-back tests got 429s and saw
 the login screen. Expect a run to take a few minutes.
 
+## Featured app installs
+
+`.github/workflows/featured-installs.yml` installs each featured App Store app on its own
+clean runner, with images built from the pull request, and checks that its page answers.
+It runs when the server, the catalog pin or the shipped compose file changes. The script is
+`tests/featured/install.sh`; each job prints a `RESULT` line.
+
 ## Notes
 
 - CI installs the browser with `npx playwright install chromium`, without
