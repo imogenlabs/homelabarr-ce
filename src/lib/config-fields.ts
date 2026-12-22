@@ -2,6 +2,13 @@ import type { AppTemplate, CLIApplication, ConfigField } from '../types';
 
 const SECRET_NAME = /PASSWORD|PASS$|_PW$|TOKEN|SECRET|KEY$/;
 
+// What to type for names that do not explain themselves.
+const HINTS: Record<string, string> = {
+  NS1: 'First DNS server the app asks, for example 1.1.1.1',
+  NS2: 'Second DNS server, for example 1.0.0.1',
+  PIHOLEDNSSEC: 'true or false',
+};
+
 // Build the deploy dialog's fields from CLI app data.
 export function buildConfigFields(app: AppTemplate): ConfigField[] {
   const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
@@ -30,6 +37,18 @@ export function buildConfigFields(app: AppTemplate): ConfigField[] {
     },
   ];
 
+  if (cliApp?.usesDnsPort) {
+    fields.push({
+      name: 'dnsAddress',
+      label: "This server's IP address",
+      type: 'text',
+      required: true,
+      placeholder: '192.168.1.10',
+      defaultValue: '',
+      helpText: 'The app answers DNS on this address. Use 0.0.0.0 for every address, if nothing else on this server uses port 53.',
+    });
+  }
+
   // The app's own settings, named exactly as its template uses them, because
   // those are the only names the backend passes to the app (HLCE-373). The
   // dialog used to list the container's environment lines instead, sent them
@@ -43,6 +62,7 @@ export function buildConfigFields(app: AppTemplate): ConfigField[] {
       required,
       defaultValue: '',
       advanced: !required,
+      helpText: HINTS[name],
     });
   }
 
@@ -55,6 +75,7 @@ export function buildConfigFields(app: AppTemplate): ConfigField[] {
         required: false,
         defaultValue: String(value),
         advanced: true,
+        standardOnly: cliApp.proxyPortOnly,
       });
     });
   }

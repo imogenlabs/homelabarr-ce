@@ -31,11 +31,14 @@ cd /opt/homelabarr
 # 2. Create the secrets (prints the initial admin password)
 bash scripts/init-secrets.sh
 
-# 3. Set the dashboard address (plain http:// needs ALLOW_PLAIN_HTTP=true)
+# 3. Create the shared media folder
+sudo install -d -o 1000 -g 1000 /mnt/data
+
+# 4. Set the dashboard address (plain http:// needs ALLOW_PLAIN_HTTP=true)
 export CORS_ORIGIN=http://YOUR-SERVER-IP:8084
 export ALLOW_PLAIN_HTTP=true
 
-# 4. Start HomelabARR
+# 5. Start HomelabARR
 sudo bash scripts/install-apparmor.sh   # AppArmor hosts only
 docker compose -f homelabarr.yml up -d
 ```

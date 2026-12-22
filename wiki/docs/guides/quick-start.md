@@ -69,6 +69,12 @@ It prints the **initial admin password** at the end. Keep it handy for Step 6. (
 
 The script needs `setfacl`. If it says to install the `acl` package, run `sudo apt-get install -y acl` (Debian/Ubuntu) and try again.
 
+Create the shared media folder too. Sonarr, Radarr and similar apps save there as user 1000:
+
+```bash
+sudo install -d -o 1000 -g 1000 /mnt/data
+```
+
 ### Step 4: Set your dashboard address and start HomelabARR
 
 ```bash

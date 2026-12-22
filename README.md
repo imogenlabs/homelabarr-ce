@@ -62,12 +62,15 @@ cd /opt/homelabarr
 # 2. Create the secrets (the initial admin password is printed)
 bash scripts/init-secrets.sh
 
-# 3. Set the dashboard address. It opens at plain http://<ip>:8084, so also
+# 3. Create the shared media folder that Sonarr, Radarr and similar apps save to
+sudo install -d -o 1000 -g 1000 /mnt/data
+
+# 4. Set the dashboard address. It opens at plain http://<ip>:8084, so also
 #    allow plain HTTP (skip that line if an HTTPS reverse proxy sits in front)
 export CORS_ORIGIN=http://$(hostname -I | awk '{print $1}'):8084
 export ALLOW_PLAIN_HTTP=true
 
-# 4. Install the AppArmor profiles (AppArmor hosts only), then start
+# 5. Install the AppArmor profiles (AppArmor hosts only), then start
 sudo bash scripts/install-apparmor.sh
 docker compose -f homelabarr.yml up -d
 ```

@@ -39,19 +39,26 @@ export function DeployModal({
       : { type: "local", name: "Local", description: "Direct port mapping", features: [], icon: Home }
   );
 
+  const isTraefikMode = deploymentMode.type === "traefik" || deploymentMode.type === "authelia";
+  const cliApp = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidating(true);
     try {
-      const validationErrors = validateConfig(app, config, showAdvanced);
-      const portErrors = await validatePortConflicts(app, config);
+      // A field hidden in this mode must not block it, or be sent.
+      const hidden = new Set((isTraefikMode ? app.configFields ?? [] : []).filter(field => field.standardOnly).map(field => field.name));
+      const active = Object.fromEntries(Object.entries(config).filter(([name]) => !hidden.has(name)));
+      const validationErrors = validateConfig(app, active, showAdvanced);
+      // Behind Traefik such an app opens no port, so none of its ports can be busy.
+      const portErrors = isTraefikMode && cliApp?.proxyPortOnly ? [] : await validatePortConflicts(app, active);
       const allErrors = [...validationErrors, ...portErrors];
       if (allErrors.length > 0) {
         setErrors(allErrors);
         return;
       }
       setErrors([]);
-      onDeploy(app.id, config, deploymentMode);
+      onDeploy(app.id, active, deploymentMode);
     } finally {
       setValidating(false);
     }
@@ -62,10 +69,9 @@ export function DeployModal({
     setErrors([]);
   };
 
-  const isTraefikMode = deploymentMode.type === "traefik" || deploymentMode.type === "authelia";
-  const sourceUrl = (app as AppTemplate & { _cliApp?: CLIApplication })._cliApp?.sourceUrl;
+  const sourceUrl = cliApp?.sourceUrl;
   const basicFields = app.configFields?.filter(field => !field.advanced && (!field.trafikOnly || isTraefikMode)) || [];
-  const advancedFields = app.configFields?.filter(field => field.advanced) || [];
+  const advancedFields = app.configFields?.filter(field => field.advanced && (!field.standardOnly || !isTraefikMode)) || [];
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>

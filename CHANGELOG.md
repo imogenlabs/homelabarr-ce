@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### 🐛 Fixes
+- **Sonarr, Radarr, Prowlarr and similar apps open in Standard mode**: their templates name the web port only for Traefik, so without Traefik nothing opened it. HomelabARR now opens that port, and you can change it in the Deploy dialog.
+- **Media apps start when `/mnt/data` does not exist**: the folder is created instead of the install failing. If Docker created it, run `sudo chown 1000:1000 /mnt/data` so the apps can save there.
+- **The Deploy dialog asks for every setting an app needs**: Pi-hole and about a hundred other apps were refused over a setting the dialog never showed. It now asks for them, and makes up the password for an app's own internal cache when you leave it empty.
+- **Pi-hole and other DNS apps start on Ubuntu**: Ubuntu's own DNS already uses port 53, so the install failed. The dialog now asks for your server's IP address and opens DNS on that address.
+- **A clear reason when an app cannot be installed**: a few apps need a config file written into their container, which HomelabARR's restricted Docker access does not allow. The error now says so.
+
 ## [v2.7.1] - December 22, 2026
 
 ### App Store

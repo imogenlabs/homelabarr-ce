@@ -1,0 +1,87 @@
+name: Featured app installs
+
+# Installs the App Store's featured apps for real, each on a clean machine, with the
+# images built from this checkout. A unit test cannot show that an app starts and opens.
+on:
+  pull_request:
+    paths: ['server/**', 'catalog.lock', 'Dockerfile.backend', 'homelabarr.yml', 'tests/featured/**', '.github/workflows/featured-installs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build the images from this checkout
+        run: |
+          docker build -q -f Dockerfile -t ghcr.io/imogenlabs/homelabarr-frontend:latest . &
+          docker build -q -f Dockerfile.backend -t ghcr.io/imogenlabs/homelabarr-backend:latest . &
+          wait -n && wait -n
+          docker save ghcr.io/imogenlabs/homelabarr-{frontend,backend}:latest | gzip -1 > images.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: featured-images
+          path: images.tar.gz
+          retention-days: 1
+
+  install:
+    name: ${{ matrix.app }}
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # port: where the app listens inside its container. page: its web page, if not /. config: its required settings,
+        # throwaway values. folder: create the media folder first, as the README does; the
+        # others prove an install also works without it.
+        include:
+          - { app: jellyfin, port: 8096 }
+          - { app: nextcloud, port: 80 }
+          - { app: immich, port: 2283, config: '{"IMMICH_DB_PASSWORD":"throwawayci123"}' }
+          - { app: homeassistant, port: 8123 }
+          - { app: pihole, port: 80, page: /admin/, config: '{"PIHOLEWEBPASSWORD":"throwawayci123","PIHOLEDNSSEC":"true","NS1":"1.1.1.1","NS2":"1.0.0.1","dnsAddress":"HOST_IP"}' }
+          - { app: ollama, port: 11434 }
+          - { app: plex, port: 32400, page: /web/index.html }
+          - { app: vaultwarden, port: 80 }
+          - { app: syncthing, port: 8384 }
+          - { app: sonarr, port: 8989 }
+          - { app: radarr, port: 7878, folder: true }
+          - { app: prowlarr, port: 9696 }
+          # Not featured: an app with a generated cache password.
+          - { app: outline, port: 3000, config: '{"OUTLINE_SECRET_KEY":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","OUTLINE_UTILS_SECRET":"throwawayci123","OUTLINE_DB_PASSWORD":"throwawayci123"}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: featured-images
+      - name: Install HomelabARR from the README steps
+        env:
+          FOLDER: ${{ matrix.folder }}
+        run: |
+          docker load -q -i images.tar.gz && rm images.tar.gz
+          sudo apt-get update -qq && sudo apt-get install -y -qq acl >/dev/null
+          bash scripts/init-secrets.sh >/dev/null
+          if [[ "$FOLDER" == true ]]; then sudo install -d -o 1000 -g 1000 /mnt/data; fi
+          CORS_ORIGIN="http://$(hostname -I | awk '{print $1}'):8084"
+          export CORS_ORIGIN ALLOW_PLAIN_HTTP=true ANALYTICS=off
+          sudo bash scripts/install-apparmor.sh
+          docker compose -f homelabarr.yml up -d --quiet-pull
+          for _ in $(seq 1 60); do
+            [[ $(docker inspect -f '{{.State.Health.Status}}' homelabarr-backend homelabarr-frontend | sort -u) == healthy ]] && exit 0
+            sleep 3
+          done
+          docker ps -a
+          exit 1
+      - name: Deploy ${{ matrix.app }} and open it
+        env:
+          APP: ${{ matrix.app }}
+          PORT: ${{ matrix.port }}
+          PAGE: ${{ matrix.page }}
+          CONFIG: ${{ matrix.config || '{}' }}
+          FOLDER: ${{ matrix.folder }}
+        run: bash tests/featured/install.sh "$APP" "$PORT" "$CONFIG"

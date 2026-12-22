@@ -1,4 +1,6 @@
 import { spawn } from 'child_process';
+import { randomBytes } from 'crypto';
+import { isIPv4 } from 'net';
 import fs from 'fs';
 import path from 'path';
 import yaml from 'yaml';
@@ -359,7 +361,7 @@ export class CLIBridge {
         category: category,
         description: this.extractDescription(service),
         image: CLIBridge.resolveTemplateVar(service.image) || 'Unknown',
-        ports: this.extractPorts(service),
+        ...CLIBridge.offeredPorts(config, appFileStem(filePath)),
         environment: this.extractEnvironmentVars(service),
         variables: [...CLIBridge.settableVariables(config)].map(([name, required]) => ({ name, required })),
         // The app uses the domain in its own settings, not only for Traefik (HLCE-378).
@@ -455,8 +457,11 @@ export class CLIBridge {
     // Parse compose so we can inject docker.sock GID for any service that needs it
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
-    const settable = CLIBridge.settableVariables(doc);
-    CLIBridge.applyPortChoices(doc, config);
+    const { settable, env } = CLIBridge.deploySettings(doc, config, deployEnv);
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
+    CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
+    CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-traefik.yml`);
@@ -466,16 +471,120 @@ export class CLIBridge {
       return await this.executeDockerCompose(tmpPath, 'up -d', {
         ...config,
         DOCKERNETWORK: 'proxy'
-      }, deployEnv, settable, { project: appProjectName(), onOutput });
+      }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
     }
   }
 
   /**
+   * The service that is the app itself: the first one when it publishes ports,
+   * else the one named after the app. A database listed first is not the app.
+   */
+  static appService(doc, appName) {
+    const services = Object.entries(doc?.services || {});
+    const first = services[0]?.[1];
+    if (services.length < 2 || first?.ports?.length) return first;
+    const key = name => String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return services.find(([name]) => key(name) === key(appName))?.[1];
+  }
+
+  /**
+   * An app written for Traefik names its web port only in a Traefik label.
+   * Without Traefik nothing would open it, so publish that port, the way
+   * Eight.ly OS does. Only for the app's own service, and only when it has no
+   * ports and no network mode of its own. Returns whether it published one.
+   */
+  static publishProxyPort(doc, appName) {
+    const service = CLIBridge.appService(doc, appName);
+    if (!service || service.ports?.length || service.network_mode) return false;
+    const labels = Array.isArray(service.labels)
+      ? service.labels
+      : Object.entries(service.labels || {}).map(([k, v]) => `${k}=${v}`);
+    for (const label of labels) {
+      const port = /^traefik\.http\.services\.[^=]+\.loadbalancer\.server\.port=(\d+)$/i.exec(String(label).trim())?.[1];
+      if (port) {
+        service.ports = [`${port}:${port}`];
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The ports the deploy dialog offers. proxyPortOnly marks a port that is
+   * published only without Traefik, so the dialog leaves it out behind Traefik.
+   */
+  static offeredPorts(doc, appName) {
+    const copy = structuredClone(doc);
+    const proxyPortOnly = CLIBridge.publishProxyPort(copy, appName);
+    const service = CLIBridge.appService(copy, appName);
+    return {
+      ports: Object.fromEntries(CLIBridge.publishedPorts(service).map(p => [p.key, p.host])),
+      proxyPortOnly,
+      usesDnsPort: Object.values(copy?.services || {}).some(svc =>
+        CLIBridge.publishedPorts(svc).some(p => p.host === 53)),
+    };
+  }
+
+  /**
+   * Publish DNS (host port 53) on one address of the server, in place. Ubuntu
+   * and others run their own DNS on 127.0.0.53, so Docker cannot take port 53
+   * on every address at once, but it can on the server's own.
+   */
+  static bindDnsPort(doc, address) {
+    if (!address) return;
+    if (!isIPv4(address)) throw new Error('The server address must be an IP address such as 192.168.1.10');
+    for (const service of Object.values(doc?.services || {})) {
+      for (const { index, host } of CLIBridge.publishedPorts(service)) {
+        if (host !== 53) continue;
+        const entry = service.ports[index];
+        if (typeof entry === 'string') service.ports[index] = `${address}:53:${entry.split(':').pop()}`;
+        else entry.host_ip = address;
+      }
+    }
+  }
+
+  /**
+   * Turn named volumes that only point at a host folder into plain bind mounts,
+   * in place. It is the same folder, but Docker creates a missing one for a
+   * bind mount and refuses to start the app for a named volume.
+   */
+  static bindHostFolders(doc) {
+    const folders = new Map();
+    for (const [name, volume] of Object.entries(doc?.volumes || {})) {
+      const opts = volume?.driver_opts;
+      if ((volume?.driver ?? 'local') === 'local' && opts?.type === 'none' && opts.o === 'bind' && opts.device) {
+        folders.set(name, opts.device);
+      }
+    }
+    if (folders.size === 0) return;
+    for (const service of Object.values(doc.services || {})) {
+      if (!Array.isArray(service?.volumes)) continue;
+      service.volumes = service.volumes.map(entry => {
+        if (typeof entry === 'string') {
+          const name = entry.split(':')[0];
+          return folders.has(name) ? folders.get(name) + entry.slice(name.length) : entry;
+        }
+        if (entry?.type === 'volume' && folders.has(entry.source)) {
+          const bound = { ...entry, type: 'bind', source: folders.get(entry.source), bind: { create_host_path: true } };
+          delete bound.volume;
+          return bound;
+        }
+        return entry;
+      });
+    }
+    for (const name of folders.keys()) delete doc.volumes[name];
+    if (Object.keys(doc.volumes).length === 0) delete doc.volumes;
+  }
+
+  /**
    * Rewrite a parsed compose doc for standard (no Traefik) mode, in place.
    */
-  static rewriteForStandard(doc) {
+  static rewriteForStandard(doc, appName) {
+    // Before the Traefik labels go: they may be the only place the port is named.
+    CLIBridge.publishProxyPort(doc, appName);
+
     // Remove top-level external network declarations
     if (doc.networks) {
       for (const netName of Object.keys(doc.networks)) {
@@ -564,12 +673,13 @@ export class CLIBridge {
 
   /**
    * The variables a user may set for this app from the deploy dialog, mapped to
-   * whether the app needs one (no fallback anywhere). Only names the template
-   * uses inside environment values qualify (HLCE-373). A name it also uses in
-   * image, volumes, ports, security options, labels or anywhere else, any
-   * default HomelabARR supplies, and names the host process depends on stay out
-   * of a user's reach, so a value typed in the dialog can only ever become an
-   * environment value of the app it was typed for.
+   * whether the user must fill it in (no fallback anywhere, and not a password
+   * HomelabARR generates). Names the template uses in environment values, the
+   * start command, the DNS list and inline config files qualify: all of them
+   * stay inside the app's own container (HLCE-373, HLCE-415). A name it also
+   * uses in image, volumes, ports, security options, labels or anywhere else,
+   * any default HomelabARR supplies, and names the host process depends on stay
+   * out of a user's reach.
    */
   static settableVariables(doc) {
     const reserved = new Set([
@@ -579,22 +689,105 @@ export class CLIBridge {
       'PATH', 'HOME', 'HOSTNAME', 'USER', 'SHELL', 'PWD',
     ]);
     const protectedPrefix = /^(DOCKER_|COMPOSE_|LD_|NODE_)/;
-    const { services, ...top } = doc || {};
-    const elsewhere = new Set(CLIBridge.variableRefs(top).map(r => r.name));
+    const { services, configs, ...top } = doc || {};
+    const open = [...CLIBridge.environmentRefs(doc)];
+    const elsewhere = new Set();
+    const close = value => CLIBridge.variableRefs(value).forEach(r => elsewhere.add(r.name));
+    for (const [key, value] of Object.entries(top)) {
+      // x- blocks only hold text for YAML anchors; each use is read where it lands.
+      if (!key.startsWith('x-')) close(value);
+    }
+    for (const { content, ...rest } of Object.values(configs || {}).filter(Boolean)) {
+      open.push(...CLIBridge.variableRefs(content));
+      close(rest);
+    }
     for (const svc of Object.values(services || {})) {
       if (!svc || typeof svc !== 'object') continue;
       for (const [key, value] of Object.entries(svc)) {
-        if (key !== 'environment') CLIBridge.variableRefs(value).forEach(r => elsewhere.add(r.name));
+        if (key === 'command' || key === 'dns') open.push(...CLIBridge.variableRefs(value));
+        else if (key !== 'environment') close(value);
       }
     }
-    const inEnvironment = CLIBridge.environmentRefs(doc);
+    const generated = new Set(CLIBridge.internalPasswords(doc));
     const settable = new Map();
-    for (const { name, fallback } of inEnvironment) {
+    for (const { name, fallback } of open) {
       if (elsewhere.has(name) || reserved.has(name) || protectedPrefix.test(name)) continue;
       if (!/^[A-Z_][A-Z0-9_]*$/.test(name)) continue;
-      settable.set(name, (settable.get(name) ?? true) && !fallback);
+      settable.set(name, (settable.get(name) ?? true) && !fallback && !generated.has(name));
     }
     return settable;
+  }
+
+  /** Every variable name the services' start commands refer to. */
+  static commandNames(doc) {
+    return new Set(Object.values(doc?.services || {}).flatMap(svc => CLIBridge.variableRefs(svc?.command).map(r => r.name)));
+  }
+
+  /**
+   * Passwords of a cache the template runs for itself (redis-server
+   * --requirepass ${X}): another service of the template uses the same name and
+   * the cache publishes no port. Nobody types them anywhere, and the cache takes
+   * a new one on every start, so HomelabARR makes one up when the user leaves it
+   * empty. Database passwords are never generated: the database keeps the first
+   * one, and a new one on the next deploy would lock the app out.
+   */
+  static internalPasswords(doc) {
+    const services = Object.values(doc?.services || {});
+    const names = services
+      .filter(svc => JSON.stringify(svc?.command ?? '').includes('requirepass') && !svc.ports?.length && !svc.network_mode)
+      .flatMap(svc => CLIBridge.variableRefs(svc.command).map(r => r.name))
+      .filter(name => name.includes('PASS')
+        && services.filter(svc => CLIBridge.variableRefs(svc).some(r => r.name === name)).length > 1);
+    return [...new Set(names)];
+  }
+
+  /**
+   * Filled-in settings whose value would change more than itself: a space or
+   * quote in a start command adds or breaks arguments, and a quote in an inline
+   * config file ends the value early.
+   */
+  static unsafeSettings(doc, config = {}) {
+    const inCommand = CLIBridge.commandNames(doc);
+    const inConfig = new Set(Object.values(doc?.configs || {}).flatMap(c => CLIBridge.variableRefs(c?.content).map(r => r.name)));
+    return [...CLIBridge.settableVariables(doc).keys()].filter(name => {
+      const value = Object.hasOwn(config, name) ? String(config[name] ?? '') : '';
+      return (inCommand.has(name) && /[\s'"\\]/.test(value)) || (inConfig.has(name) && /['"\\]/.test(value));
+    });
+  }
+
+  /** The unsafeSettings of this deploy, for the route to refuse by name. */
+  findUnsafeSettings(appId, config = {}) {
+    try {
+      return CLIBridge.unsafeSettings(yaml.parse(fs.readFileSync(this.resolveAppPath(appId), 'utf8')), config);
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * What a deploy passes to compose for this app: the names the user may set,
+   * and the trusted environment with the app's internal passwords added.
+   */
+  static deploySettings(doc, config, deployEnv) {
+    const unsafe = CLIBridge.unsafeSettings(doc, config);
+    if (unsafe.length > 0) throw new Error(`No spaces, quotes or backslashes in ${unsafe.join(', ')}`);
+    const passwords = CLIBridge.internalPasswords(doc).map(name => [name, randomBytes(24).toString('hex')]);
+    return {
+      settable: CLIBridge.settableVariables(doc),
+      env: { ...Object.fromEntries(passwords), ...deployEnv },
+    };
+  }
+
+  /**
+   * Drop DNS entries that are only a trusted default HomelabARR leaves empty
+   * (${PORTBLOCK}), in place: Docker refuses an empty DNS server.
+   */
+  static dropEmptyDns(doc) {
+    const defaults = CLIBridge.trustedDefaults();
+    for (const service of Object.values(doc?.services || {})) {
+      if (!Array.isArray(service?.dns)) continue;
+      service.dns = service.dns.filter(entry => defaults[/^\$\{(\w+)\}$/.exec(entry)?.[1]] !== '');
+    }
   }
 
   /**
@@ -640,6 +833,8 @@ export class CLIBridge {
     const env = {
       ...process.env,
       ...baseEnv,
+      // Filled in at deploy time when the user leaves them empty.
+      ...Object.fromEntries(CLIBridge.internalPasswords(doc).map(name => [name, 'generated'])),
       ...userVars,
       DOCKERNETWORK: proxied ? 'proxy' : 'bridge',
     };
@@ -653,10 +848,13 @@ export class CLIBridge {
     // For local/standard mode, rewrite compose to remove Traefik + external networks
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
-    const settable = CLIBridge.settableVariables(doc);
+    const { settable, env } = CLIBridge.deploySettings(doc, config, deployEnv);
 
-    CLIBridge.rewriteForStandard(doc);
-    CLIBridge.applyPortChoices(doc, config);
+    CLIBridge.rewriteForStandard(doc, appFileStem(appPath));
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
+    CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
+    CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-local.yml`);
@@ -673,7 +871,7 @@ export class CLIBridge {
       return await this.executeDockerCompose(tmpPath, 'up -d', {
         ...config,
         DOCKERNETWORK: 'bridge'
-      }, deployEnv, settable, { project: appProjectName(), onOutput });
+      }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
     }
@@ -690,8 +888,11 @@ export class CLIBridge {
     // Parse compose so we can inject docker.sock GID for any service that needs it
     const content = fs.readFileSync(appPath, 'utf8');
     const doc = yaml.parse(content);
-    const settable = CLIBridge.settableVariables(doc);
-    CLIBridge.applyPortChoices(doc, config);
+    const { settable, env } = CLIBridge.deploySettings(doc, config, deployEnv);
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
+    CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
+    CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-authelia.yml`);
@@ -701,7 +902,7 @@ export class CLIBridge {
       return await this.executeDockerCompose(tmpPath, 'up -d', {
         ...config,
         DOCKERNETWORK: 'proxy'
-      }, deployEnv, settable, { project: appProjectName(), onOutput });
+      }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
     }
@@ -725,7 +926,10 @@ export class CLIBridge {
    */
   async executeDockerCompose(appPath, command, envVars = {}, baseEnv = {}, settable = new Set(), { project, onOutput } = {}) {
     return new Promise((resolve, reject) => {
-      const filtered = CLIBridge.pickUserValues(envVars, settable);
+      // An empty field means "use what HomelabARR supplies", not "blank it".
+      const filtered = Object.fromEntries(
+        Object.entries(CLIBridge.pickUserValues(envVars, settable)).filter(([k, v]) => v !== '' || !baseEnv[k]),
+      );
       for (const [k, v] of Object.entries(filtered)) {
         if (typeof v !== 'string' || v.length > 256 || /[\r\n\0`$]/.test(v)) {
           throw new Error(`Invalid template variable value for ${k}`);
@@ -770,7 +974,12 @@ export class CLIBridge {
         if (code === 0) {
           resolve({ stdout, stderr, exitCode: code });
         } else {
-          reject(new Error(`Docker Compose failed with exit code ${code}: ${stderr}`));
+          // The socket proxy refuses writing files into a container, which is how
+          // compose delivers a template's inline config file.
+          const why = stderr.includes('Request forbidden by administrative rules')
+            ? 'This app needs a config file written into its container, and HomelabARR\'s restricted Docker access does not allow that. '
+            : '';
+          reject(new Error(`${why}Docker Compose failed with exit code ${code}: ${stderr}`));
         }
       });
 
@@ -903,7 +1112,9 @@ export class CLIBridge {
   async runAppCompose(appId, command) {
     const appPath = this.resolveAppPath(appId);
     const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
-    CLIBridge.rewriteForStandard(doc);
+    CLIBridge.rewriteForStandard(doc, appFileStem(appPath));
+    CLIBridge.bindHostFolders(doc);
+    CLIBridge.dropEmptyDns(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-manage.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
@@ -961,10 +1172,6 @@ export class CLIBridge {
     return `${CLIBridge.resolveTemplateVar(service.image)} container`;
   }
 
-  extractPorts(service) {
-    return Object.fromEntries(CLIBridge.publishedPorts(service).map(p => [p.key, p.host]));
-  }
-
   /**
    * The fixed host ports a service publishes, keyed the way the deploy dialog
    * names them: the container port, plus "/udp" when it is not TCP. Reads
@@ -1001,12 +1208,12 @@ export class CLIBridge {
 
   /**
    * The host ports the user chose in the deploy dialog (port_<key>, HLCE-375)
-   * for the app's first service, the one whose ports the dialog offers. Field
+   * for the app's own service, the one whose ports the dialog offers. Field
    * names come from the template, never from the request. An empty value keeps
    * the template's port.
    */
-  static portChoices(doc, config = {}) {
-    const service = doc?.services ? Object.values(doc.services)[0] : undefined;
+  static portChoices(doc, config = {}, appName) {
+    const service = CLIBridge.appService(doc, appName);
     const invalid = [];
     const changes = [];
     for (const port of CLIBridge.publishedPorts(service)) {
@@ -1028,8 +1235,8 @@ export class CLIBridge {
    * Publish the app on the host ports chosen in the dialog, in place. Throws
    * when a chosen port is not a port number; the route refuses those first.
    */
-  static applyPortChoices(doc, config) {
-    const { service, invalid, changes } = CLIBridge.portChoices(doc, config);
+  static applyPortChoices(doc, config, appName) {
+    const { service, invalid, changes } = CLIBridge.portChoices(doc, config, appName);
     if (invalid.length > 0) {
       throw new Error(`Invalid port for ${invalid.join(', ')}`);
     }
@@ -1051,10 +1258,13 @@ export class CLIBridge {
    * The dialog port fields of this deploy that are not a port number.
    * Returns [] when the app cannot be read; the deploy itself reports that.
    */
-  findInvalidPorts(appId, config = {}) {
+  findInvalidPorts(appId, config = {}, mode = {}) {
     try {
       const appPath = this.resolveAppPath(appId);
-      return CLIBridge.portChoices(yaml.parse(fs.readFileSync(appPath, 'utf8')), config).invalid;
+      const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
+      // Behind Traefik that port is not opened, so what was typed for it does not matter.
+      if (mode?.type !== 'traefik' && mode?.type !== 'authelia') CLIBridge.publishProxyPort(doc, appFileStem(appPath));
+      return CLIBridge.portChoices(doc, config, appFileStem(appPath)).invalid;
     } catch {
       return [];
     }
