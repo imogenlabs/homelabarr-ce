@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v2.7.2] - December 22, 2026
+
 ### 🐛 Fixes
 - **Sonarr, Radarr, Prowlarr and similar apps open in Standard mode**: their templates name the web port only for Traefik, so without Traefik nothing opened it. HomelabARR now opens that port, and you can change it in the Deploy dialog.
 - **Media apps start when `/mnt/data` does not exist**: the folder is created instead of the install failing. If Docker created it, run `sudo chown 1000:1000 /mnt/data` so the apps can save there.
