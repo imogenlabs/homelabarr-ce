@@ -413,7 +413,7 @@ export default function App() {
 
   const renderContent = () => {
 
-    if (activeCategory === 'deployed' && !searchQuery.trim()) {
+    if (activeCategory === 'deployed') {
       const handleSort = (field: typeof sortField) => {
         if (sortField === field) {
           setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -758,7 +758,11 @@ export default function App() {
             type="text"
             placeholder="Search apps..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setSearchQuery(next);
+              if (next.trim() && activeCategory === 'deployed') setActiveCategory('all-apps');
+            }}
             className="h-auto w-full pl-12 pr-24 py-4 bg-card rounded-lg border-border transition-all duration-200 text-base"
           />
           {searchQuery && (
@@ -772,7 +776,10 @@ export default function App() {
 
         {/* Category Navigation */}
         <div className="mb-10">
-          <Tabs value={activeCategory} onValueChange={(val) => setActiveCategory(val as TabId)}>
+          <Tabs value={activeCategory} onValueChange={(val) => {
+            setActiveCategory(val as TabId);
+            setSearchQuery('');
+          }}>
             <TabsList className="flex flex-nowrap gap-2 h-auto bg-transparent px-4 py-2 w-full overflow-x-auto md:flex-wrap md:overflow-x-visible scrollbar-hide snap-x snap-mandatory md:snap-none justify-start">
               {categoryTabs.map(tab => {
                 const Icon = tab.icon;
