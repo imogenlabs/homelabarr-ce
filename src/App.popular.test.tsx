@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -77,7 +78,9 @@ describe('popular apps', () => {
   });
 
   it('are all installed for real by the featured installs workflow', () => {
-    const workflow = readFileSync('.github/workflows/featured-installs.yml', 'utf8');
-    for (const id of Object.keys(POPULAR)) expect(workflow).toContain(`app: ${id},`);
+    // Parsed, so an install that is commented out does not count.
+    const { jobs } = parse(readFileSync('.github/workflows/featured-installs.yml', 'utf8'));
+    const installed = jobs.install.strategy.matrix.include.map((entry: { app: string }) => entry.app);
+    expect(installed).toEqual(expect.arrayContaining(Object.keys(POPULAR)));
   });
 });

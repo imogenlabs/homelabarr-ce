@@ -3,6 +3,7 @@
 
 const nameToIconFile: Record<string, string> = {
   'home-assistant': 'homeassistant',
+  'pi-hole': 'pihole',
   'calibre-web': 'calibre-web',
   'cloudflare-ddns': 'cloudflare-ddns',
   'wg-easy': 'wg-easy',
