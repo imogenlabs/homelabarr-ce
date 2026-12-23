@@ -24,6 +24,18 @@ vi.mock('./lib/api', () => ({
 vi.mock('./components/AppCard', () => ({ AppCard: ({ app }: { app: AppTemplate }) => <article>{`${app.name}: ${app.description}`}</article> }));
 vi.mock('./components/UserMenu', () => ({ UserMenu: () => null }));
 vi.mock('./components/ThemeToggle', () => ({ ThemeToggle: () => null }));
+vi.mock('./components/LoginScreen', () => ({ LoginScreen: () => null }));
+vi.mock('./components/DeployedAppCard', () => ({ DeployedAppCard: () => null }));
+vi.mock('./components/DeployModal', () => ({ DeployModal: () => null }));
+vi.mock('./components/DeploymentProgressModal', () => ({ DeploymentProgressModal: () => null }));
+vi.mock('./components/LogViewer', () => ({ LogViewer: () => null }));
+vi.mock('./components/HelpModal', () => ({ HelpModal: () => null }));
+vi.mock('./components/PortManager', () => ({ PortManager: () => null }));
+vi.mock('./components/EnhancedMountManager', () => ({ EnhancedMountManager: () => null }));
+vi.mock('./components/EnhancedMountOnboarding', () => ({ EnhancedMountOnboarding: () => null }));
+vi.mock('./components/LoginModal', () => ({ LoginModal: () => null }));
+vi.mock('./components/ApiKeysModal', () => ({ ApiKeysModal: () => null }));
+vi.mock('./components/UserSettings', () => ({ UserSettings: () => null }));
 vi.mock('./components/DeployBlockedBanner', () => ({ DeployBlockedBanner: () => null }));
 vi.mock('./components/KnownPasswordBanner', () => ({ KnownPasswordBanner: () => null }));
 
