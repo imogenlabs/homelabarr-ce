@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1704
+**Total brand references found:** 1706
 
 ---
 
@@ -407,7 +407,7 @@
 
 ## Wiki content
 
-**436 references**
+**438 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -594,6 +594,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- hold password-reset tokens in a Map by @smashingtags in #553` |
 | `wiki/docs/install/changelog.md` | 1 x | `- ignore the DAST false positives checked by hand by @smashingtags in #687` |
 | `wiki/docs/install/changelog.md` | 1 x | `- ignore typescript >=6.1.0 in dependabot dev-tools group by @smashingtags in #387` |
+| `wiki/docs/install/changelog.md` | 1 x | `- install App Store apps the way their templates expect by @smashingtags in #781` |
 | `wiki/docs/install/changelog.md` | 1 x | `- install the E2E browser without Ubuntu's package servers by @smashingtags in #677` |
 | `wiki/docs/install/changelog.md` | 1 x | `- integration tests for dangerous ops (delete, deploy spawn, down -v) by @smashingtags in #310` |
 | `wiki/docs/install/changelog.md` | 1 x | `- integration tests for untested backend routes (+ Router() bug fix) by @smashingtags in #326` |
@@ -644,6 +645,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- pin the current keen release for release sync by @smashingtags in #625` |
 | `wiki/docs/install/changelog.md` | 1 x | `- point every catalog app at an image that exists by @smashingtags in #690` |
 | `wiki/docs/install/changelog.md` | 1 x | `- prepare the App Store patch release v2.7.1 by @smashingtags in #779` |
+| `wiki/docs/install/changelog.md` | 1 x | `- prepare v2.7.2 and fix the demo reset check by @smashingtags in #782` |
 | `wiki/docs/install/changelog.md` | 1 x | `- probe the Docker daemon instead of hardcoding healthy by @smashingtags in #314` |
 | `wiki/docs/install/changelog.md` | 1 x | `- publish apps on the port chosen in the deploy dialog by @smashingtags in #672` |
 | `wiki/docs/install/changelog.md` | 1 x | `- raise the qs override to 6.16.0 by @smashingtags in #545` |
