@@ -25,6 +25,18 @@ install_packages() {
   fi
 }
 
+# Download services have bad minutes. Wait and try again before giving up.
+download() {
+  local wait
+  for wait in 10 30 60; do
+    docker compose -f homelabarr.yml pull -q && return
+    step "The download was interrupted. Trying again in $wait seconds"
+    sleep "$wait"
+  done
+  docker compose -f homelabarr.yml pull -q ||
+    fail "the download kept failing. The message above says why. Nothing is broken: run the same command again in a few minutes."
+}
+
 # The setting in homelabarr.yml that says where a secret file is.
 secret_setting() {
   case $1 in
@@ -128,7 +140,7 @@ main() {
   install -m 755 .installer/homelabber /usr/local/bin/homelabarr-cli
 
   step "Starting HomelabARR (the first download takes a minute or two)"
-  docker compose -f homelabarr.yml pull -q
+  download
   docker compose -f homelabarr.yml up -d --quiet-pull
 
   local deadline=$((SECONDS + 180))

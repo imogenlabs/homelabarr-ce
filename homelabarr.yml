@@ -41,7 +41,7 @@ services:
     # Pinned to a VERSION tag, not :latest, so Dependabot can compare releases and
     # propose the bump. A `:latest@sha256:` pin is frozen forever — Dependabot has
     # no version to compare, which is how this sat on a May 2026 image for months.
-    image: lscr.io/linuxserver/socket-proxy:3.4.4@sha256:c0e905167a19a756f47e7fcf724ac08e47a883238ef2e1dfb1bd62e94d481ce5
+    image: ghcr.io/linuxserver/socket-proxy:3.4.4@sha256:c0e905167a19a756f47e7fcf724ac08e47a883238ef2e1dfb1bd62e94d481ce5
     container_name: homelabarr-socket-proxy
     restart: unless-stopped
     environment:
