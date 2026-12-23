@@ -1,7 +1,7 @@
 # AGENTS.md: HomelabARR CE
 
 HomelabARR Community Edition is a free, open-source (MIT) dashboard for self-hosted apps:
-pick an app from 100+ Docker Compose templates in `apps/` and deploy it. React and Vite
+pick from thousands of Docker Compose templates and deploy one. React and Vite
 frontend in `src/`, Node.js and Express backend with SQLite in `server/`, run as two
 containers behind a socket proxy. Built by Imogen Labs. Nothing in this file is secret.
 
