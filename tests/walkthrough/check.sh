@@ -5,7 +5,8 @@
 set -uo pipefail
 ip=$(hostname -I | awk '{print $1}')
 port=$(sudo sed -n 's/^FRONTEND_PORT=//p' /opt/homelabarr/.env | tail -n 1); base=http://$ip:${port:-8084}
-bad() { echo "CHECK FAILED: $*"; sudo docker ps -a; sudo docker logs --tail 30 homelabarr-backend 2>&1; exit 1; }
+bad() { echo "CHECK FAILED: $*"; sudo docker ps -a; sudo docker logs --tail 30 homelabarr-backend 2>&1
+  echo "blocked by AppArmor:"; sudo journalctl -k --no-pager | grep 'apparmor="DENIED"' | grep -oE '(profile|name|requested_mask)="[^"]*"' | paste - - - | sort | uniq -c | sort -rn | head -20; exit 1; }
 
 for _ in $(seq 60); do curl -fsS -m 5 -o /dev/null "$base/" 2>/dev/null && break; sleep 3; done
 curl -fsS -m 5 "$base/" | grep -qi homelabarr || bad "the dashboard does not open at $base"
