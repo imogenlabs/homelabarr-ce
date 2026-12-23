@@ -4,7 +4,7 @@
 # Usage: check.sh [--no-deploy]
 set -uo pipefail
 ip=$(hostname -I | awk '{print $1}')
-port=$(sudo sed -n 's/^FRONTEND_PORT=//p' /opt/homelabarr/.env | tail -n 1); base=http://$ip:${port:-8084}
+port=$(sudo docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{.HostPort}}{{end}}' homelabarr-frontend); base=http://$ip:${port:-8084}
 bad() { echo "CHECK FAILED: $*"; sudo docker ps -a; sudo docker logs --tail 30 homelabarr-backend 2>&1
   echo "blocked by AppArmor:"; sudo journalctl -k --no-pager | grep 'apparmor="DENIED"' | grep -oE '(profile|name|requested_mask)="[^"]*"' | paste - - - | sort | uniq -c | sort -rn | head -20; exit 1; }
 

@@ -17,3 +17,7 @@ sudo -E docker compose -f homelabarr.yml up -d
 cd && echo "== now the one-line install =="
 bash -l update/1.sh
 grep -qx "CORS_ORIGIN=$CORS_ORIGIN" /opt/homelabarr/.env && echo "ok: it kept the address, port and all"
+# Compose accepts quotes and comments in .env, so the installer must too.
+sed -i 's/^FRONTEND_PORT=.*/FRONTEND_PORT="8085" # my port/' /opt/homelabarr/.env
+bash -l update/1.sh
+echo "ok: it updates with a quoted port in .env"

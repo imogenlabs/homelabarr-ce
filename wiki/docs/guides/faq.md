@@ -206,12 +206,30 @@ It already is. HomelabARR never touches the Docker socket itself. A small proxy 
 
 ### How do I back up everything?
 
+This stops your containers for a moment, so nothing changes while it is copied, and then starts the same ones again:
+
 ```bash
-sudo tar -czf homelabarr-backup-$(date +%Y%m%d).tar.gz /opt/appdata /opt/homelabarr/secrets /opt/homelabarr/.env \
-  /var/lib/docker/volumes/homelabarr-config /var/lib/docker/volumes/homelabarr-data /var/lib/docker/volumes/homelabarr-activity
+RUNNING=$(sudo docker ps -q)
+sudo docker stop $RUNNING
+sudo sh -c 'umask 077 && tar --acls --numeric-owner -czf /root/homelabarr-backup.tar.gz -C / opt/appdata opt/homelabarr/secrets opt/homelabarr/.env var/lib/docker/volumes/homelabarr-config var/lib/docker/volumes/homelabarr-data var/lib/docker/volumes/homelabarr-activity'
+sudo docker start $RUNNING
 ```
 
-Keep the secrets with the rest: without them the user accounts in the backup cannot be read.
+Copy `/root/homelabarr-backup.tar.gz` to another machine and keep it private: it holds your keys and accounts. Your media in `/mnt/data` is not in it.
+
+### How do I restore a backup?
+
+On a new server, install HomelabARR first and put the backup back at `/root/homelabarr-backup.tar.gz`. Then run this. It replaces the accounts and settings that are there now:
+
+```bash
+cd /opt/homelabarr
+sudo docker compose -f homelabarr.yml down --volumes
+sudo docker compose -f homelabarr.yml up --no-start
+sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C /
+sudo docker compose -f homelabarr.yml up -d
+```
+
+If the server has a new address, change `CORS_ORIGIN` in `/opt/homelabarr/.env` and run the last command again. Then deploy your apps again from the dashboard. They find their old data in `/opt/appdata`.
 
 ### How do I update to the latest version?
 

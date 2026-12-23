@@ -11,14 +11,14 @@ import shlex
 import sys
 
 page, section, out = sys.argv[1:4]
-found = re.search(rf'^##+ {re.escape(section)}.*?$(.*?)(?=^## |\Z)', pathlib.Path(page).read_text(), re.M | re.S)
+found = re.search(rf'^(##+) {re.escape(section)}[^\n]*$(.*?)(?=^##(?!#)|^\1(?!#)|\Z)', pathlib.Path(page).read_text(), re.M | re.S)
 if not found:
     sys.exit(f'no section {section!r} in {page}')
 
 out = pathlib.Path(out)
 out.mkdir(parents=True, exist_ok=True)
 count = 0
-for part in re.split(r'\*\*Log out and back in\*\*', found.group(1)):
+for part in re.split(r'\*\*Log out and back in\*\*', found.group(2)):
     # Blocks inside a collapsed or indented note are asides, not steps.
     commands = '\n'.join(re.findall(r'^```bash\s*\n(.*?)^```', part, re.M | re.S))
     if not commands.strip():

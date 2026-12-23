@@ -67,10 +67,12 @@ jobs:
             'Guide by hand') python3 tests/walkthrough/walk.py wiki/docs/guides/quick-start.md 'Install by Hand' steps ;;
           esac
           python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I update to the latest version?' update
+          python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I back up everything?' backup
+          python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I restore a backup?' restore
           # The addresses in the pages lead to main. Here they must lead to this checkout.
           sed -i 's#https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/#file:///srv/#' steps/*.sh update/*.sh
           git checkout -q -B main && git clone -q --bare --single-branch --branch main . homelabarr-ce.git
-          tar -czf send.tgz homelabarr-ce.git install-remote.sh steps update tests/walkthrough wiki/docs/guides
+          tar -czf send.tgz homelabarr-ce.git install-remote.sh steps update backup restore tests/walkthrough wiki/docs/guides
           tests/walkthrough/vm.sh ssh 'cat > send.tgz && tar -xzf send.tgz && sudo mv homelabarr-ce.git install-remote.sh /srv/ && sudo chmod -R a+rX /srv
             printf "[url \"file:///srv/homelabarr-ce.git\"]\n\tinsteadOf = https://github.com/imogenlabs/homelabarr-ce.git\n[safe]\n\tdirectory = /srv/homelabarr-ce.git\n" | sudo tee /etc/gitconfig >/dev/null' < send.tgz
       - name: The installer stops, and says why, when the port is taken
@@ -97,6 +99,10 @@ jobs:
           tests/walkthrough/vm.sh ssh 'sudo cat /opt/homelabarr/secrets/default_admin_password /opt/homelabarr/.env | sha256sum > before'
           tests/walkthrough/vm.sh ssh 'bash -l update/1.sh'
           tests/walkthrough/vm.sh ssh 'sudo cat /opt/homelabarr/secrets/default_admin_password /opt/homelabarr/.env | sha256sum | diff before - && bash tests/walkthrough/check.sh --no-deploy'
+      - name: Back up and restore the way the FAQ says
+        if: matrix.way == 'One-line install' && matrix.os != 'Ubuntu 24.04'
+        run: |
+          tests/walkthrough/vm.sh ssh 'bash tests/walkthrough/backup.sh backup/1.sh restore/1.sh && bash tests/walkthrough/check.sh --no-deploy'
       # Slower pages, once: they do not depend on the distribution.
       - name: Run every example in the API guide
         if: matrix.way == 'One-line install' && matrix.os == 'Ubuntu 24.04'

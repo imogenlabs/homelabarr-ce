@@ -91,10 +91,13 @@ main() {
     } >.env
     chown "$owner": .env
   fi
-  local address port
-  address=$(sed -n 's/^CORS_ORIGIN=//p' .env | tail -n 1)
-  port=$(sed -n 's/^FRONTEND_PORT=//p' .env | tail -n 1); port=${port:-8084}
-  [[ -n $address ]] || fail "$INSTALL_DIR/.env has no CORS_ORIGIN line. Add the address you open the dashboard at."
+  # Settings come from .env alone: what this shell happens to export must not differ from the next start.
+  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP
+  # Ask Compose what they come to. It accepts quotes and comments in .env.
+  local address port settings
+  settings=$(docker compose -f homelabarr.yml config) || fail "$INSTALL_DIR/.env has a problem. The message above says which."
+  address=$(sed -n 's/^ *CORS_ORIGIN: *//p' <<<"$settings" | tr -d "\"'")
+  port=$(sed -n 's/^ *published: *//p' <<<"$settings" | tr -d "\"'")
 
   if [[ -z $(docker ps -q --filter name=homelabarr-frontend) ]] && (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     fail "port $port is already used by something else. Change FRONTEND_PORT and CORS_ORIGIN in $INSTALL_DIR/.env and run this again."
@@ -104,8 +107,6 @@ main() {
   install -m 755 .installer/homelabber /usr/local/bin/homelabarr-cli
 
   step "Starting HomelabARR (the first download takes a minute or two)"
-  # Settings come from .env alone: what this shell happens to export must not differ from the next start.
-  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP
   docker compose -f homelabarr.yml pull -q
   docker compose -f homelabarr.yml up -d --quiet-pull
 
