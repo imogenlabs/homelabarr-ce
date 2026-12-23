@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1784
+**Total brand references found:** 1786
 
 ---
 
@@ -430,7 +430,7 @@
 
 ## Wiki content
 
-**465 references**
+**467 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -667,6 +667,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- make the app stop, remove and logs API routes find the deployed app by @smashingtags in #673` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the changelog generator actually categorise this repo's PRs by @smashingtags in #486` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the icon smoke check say what it saw, and keep the report by @smashingtags in #576` |
+| `wiki/docs/install/changelog.md` | 1 x | `- make the one-line install and every instruction work by @smashingtags in #785` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the white-label audit identical on Mac and Linux by @smashingtags in #554` |
 | `wiki/docs/install/changelog.md` | 1 x | `- mandatory CSRF token + route hardening (health path, dockerode stats) by @smashingtags in #341` |
 | `wiki/docs/install/changelog.md` | 1 x | `- manualChunks function form for Vite 8/rolldown (unblocks #227) by @smashingtags in #231` |
@@ -749,6 +750,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- set the version to 2.5.1 by @smashingtags in #515` |
 | `wiki/docs/install/changelog.md` | 1 x | `- ship the full Eight.ly app catalogue by @smashingtags in #771` |
 | `wiki/docs/install/changelog.md` | 1 x | `- short AGENTS.md and one-line CLAUDE.md by @smashingtags in #749` |
+| `wiki/docs/install/changelog.md` | 1 x | `- show popular apps first when the dashboard opens by @smashingtags in #784` |
 | `wiki/docs/install/changelog.md` | 1 x | `- show the current product in the README, with motion by @smashingtags in #734` |
 | `wiki/docs/install/changelog.md` | 1 x | `- show why a deploy failed by @smashingtags in #665` |
 | `wiki/docs/install/changelog.md` | 1 x | `- slim the backend image to the programs it uses by @smashingtags in #735` |
