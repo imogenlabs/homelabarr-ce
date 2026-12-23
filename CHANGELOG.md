@@ -4,6 +4,12 @@
 
 ### ✨ Improvements
 - **The dashboard opens on apps you know**: Plex, Jellyfin, Home Assistant, Sonarr and eight more now come first, with proper names and descriptions. The full list from A to Z follows.
+- **The one-line install really installs HomelabARR**: it used to download the files and say it was done. Now it installs Docker if needed, starts HomelabARR, waits until it answers, and prints your address and first password. Run it again to update.
+
+### 🐛 Fixes
+- **HomelabARR starts on Debian 12 and Ubuntu 22.04**: its AppArmor profile blocked a file Node needs, so the server restarted forever and signing in answered 502. Run the install command again to get the fix.
+- **Traefik mode works without Authelia**: every app asked for a login that was not there, so it answered 404. HomelabARR now leaves the login out when your server has no Authelia. If it has one, apps keep the login as before.
+- **The instructions work as printed**: the first command used to stop with "Permission denied" for an ordinary user. The README, guides, API examples and Traefik page are corrected, and every change to them is now followed on brand-new Ubuntu, Debian and Fedora machines.
 
 ## [v2.7.2] - December 22, 2026
 

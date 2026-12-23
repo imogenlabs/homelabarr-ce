@@ -36,7 +36,7 @@ It answers with your username and role. The examples below use the same `HLR_KEY
 curl -X POST http://YOUR-SERVER-IP:8084/api/auth/api-keys \
   -H "Authorization: Bearer $HLR_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"name": "my-script"}'
+  -d '{"label": "my-script"}'
 
 # List keys (the keys themselves are not shown again)
 curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/api-keys
@@ -117,10 +117,10 @@ curl -X POST http://YOUR-SERVER-IP:8084/api/deploy \
 
 **Mode options:** `standard`, `traefik`, or `authelia`
 
-Returns a `deploymentId`. Watch progress via SSE:
+Returns a `deploymentId`. Ask how it is going:
 
 ```bash
-curl -N "http://YOUR-SERVER-IP:8084/api/stream/progress?deploymentId=YOUR_ID"
+curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/deployments/YOUR_ID/status
 ```
 
 ---
@@ -134,7 +134,7 @@ curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/containe
 # With CPU/memory stats
 curl -H "Authorization: Bearer $HLR_KEY" "http://YOUR-SERVER-IP:8084/api/containers?stats=true"
 
-# Start a container
+# Start a stopped container
 curl -X POST -H "Authorization: Bearer $HLR_KEY" \
   http://YOUR-SERVER-IP:8084/api/containers/CONTAINER_ID/start
 
@@ -161,10 +161,10 @@ curl -H "Authorization: Bearer $HLR_KEY" \
 
 ```bash
 # All ports currently in use
-curl http://YOUR-SERVER-IP:8084/api/ports/check
+curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/ports/check
 
 # Find next available port in a range
-curl "http://YOUR-SERVER-IP:8084/api/ports/available?start=8000&end=9000"
+curl -H "Authorization: Bearer $HLR_KEY" "http://YOUR-SERVER-IP:8084/api/ports/available?start=8000&end=9000"
 ```
 
 ---
@@ -186,7 +186,7 @@ Returns `200` with `{"status": "healthy"}` when everything is running. Returns `
 curl -X POST http://YOUR-SERVER-IP:8084/api/auth/users \
   -H "Authorization: Bearer $HLR_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"username": "viewer", "password": "a-strong-password", "role": "user"}'
+  -d '{"username": "viewer", "email": "viewer@example.com", "password": "a-strong-password", "role": "user"}'
 
 # List all users
 curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/users
@@ -217,7 +217,8 @@ Endpoints grouped by function:
 | `GET` | `/applications` | No* | Full app catalog, category tabs (`groups`), and pinned `catalog` release |
 | `GET` | `/applications/:appId/icon` | No | A catalog app's icon file |
 | `POST` | `/deploy` | Yes* | Deploy an app |
-| `GET` | `/stream/progress` | No | Deployment events (SSE) |
+| `GET` | `/deployments/:id/status` | Yes* | How a deployment is going |
+| `GET` | `/stream/progress` | Yes | Deployment events for the dashboard (SSE) |
 | `POST` | `/applications/:appId/stop` | Yes* | Stop a deployed app and remove its containers (its data stays) |
 | `DELETE` | `/applications/:appId` | Yes* | Remove a deployed app; add `?removeVolumes=true` to delete its volumes too |
 | `GET` | `/applications/:appId/logs` | Yes* | A deployed app's recent logs (`?lines=100`) |
@@ -237,8 +238,8 @@ Endpoints grouped by function:
 ### Ports & System
 | Method | Endpoint | Auth required | What it does |
 |--------|----------|:---:|-------------|
-| `GET` | `/ports/check` | No | Ports in use |
-| `GET` | `/ports/available` | No | Find open port |
+| `GET` | `/ports/check` | Yes | Ports in use |
+| `GET` | `/ports/available` | Yes | Find open port |
 | `GET` | `/health` | No | Health check |
 
 *\* When `AUTH_ENABLED=true` (the default). All endpoints open if auth is disabled.*

@@ -60,7 +60,7 @@ For DNS records, wildcard is easiest — one record covers all subdomains:
 Create the config directory:
 
 ```bash
-sudo mkdir -p /opt/appdata/traefik
+sudo mkdir -p /opt/appdata/traefik/rules
 sudo touch /opt/appdata/traefik/acme.json
 sudo chmod 600 /opt/appdata/traefik/acme.json
 ```
@@ -93,6 +93,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /opt/appdata/traefik/acme.json:/acme.json
+      - /opt/appdata/traefik/rules:/rules:ro
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
@@ -100,6 +101,7 @@ services:
       - --entrypoints.https.address=:443
       - --entrypoints.web.http.redirections.entrypoint.to=https
       - --providers.docker.network=proxy
+      - --providers.file.directory=/rules
       # The apps in the catalog ask for this certificate resolver by name. Keep it as "cloudflare".
       - --certificatesresolvers.cloudflare.acme.dnschallenge=true
       - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
@@ -139,44 +141,99 @@ Traefik automatically detects the new container, requests an SSL certificate fro
 
 Authelia puts a login page in front of your apps. Instead of anyone being able to hit `https://radarr.yourdomain.com`, they have to authenticate first — with optional two-factor authentication.
 
-### Quick setup
+Do this after the steps above. In every command, replace `yourdomain.com` with your domain.
 
-Add two lines to the `.env` file, `DOMAIN=yourdomain.com` and `TZ=America/New_York`, with your own values. Then add Authelia to your `traefik-compose.yml` as a separate service:
+### Step 1: Create the login
 
-```yaml
+Choose the password you will sign in with, and put it in the first command in place of `choose-a-password`:
+
+```bash
+HASH=$(sudo docker run --rm authelia/authelia:4.39 authelia crypto hash generate argon2 --password 'choose-a-password' | sed 's/^Digest: //')
+sudo mkdir -p /opt/appdata/authelia
+sudo tee /opt/appdata/authelia/users_database.yml > /dev/null <<EOF
+users:
+  admin:
+    displayname: Admin
+    password: '$HASH'
+    email: admin@yourdomain.com
+EOF
+```
+
+### Step 2: Write its settings
+
+```bash
+sudo tee /opt/appdata/authelia/configuration.yml > /dev/null <<'EOF'
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+access_control:
+  default_policy: one_factor
+session:
+  cookies:
+    - domain: yourdomain.com
+      authelia_url: https://auth.yourdomain.com
+storage:
+  local:
+    path: /config/db.sqlite3
+notifier:
+  filesystem:
+    filename: /config/notification.txt
+EOF
+sudo tee /opt/appdata/authelia/.env > /dev/null <<EOF
+AUTHELIA_SESSION_SECRET=$(openssl rand -hex 32)
+AUTHELIA_STORAGE_ENCRYPTION_KEY=$(openssl rand -hex 32)
+AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET=$(openssl rand -hex 32)
+EOF
+sudo chmod 600 /opt/appdata/authelia/.env
+```
+
+To ask for a second factor as well, change `one_factor` to `two_factor`. Authelia writes the setup code to `/opt/appdata/authelia/notification.txt`, because this setup sends no email.
+
+### Step 3: Tell Traefik about it
+
+```bash
+sudo tee /opt/appdata/traefik/rules/authelia.yml > /dev/null <<'EOF'
+http:
+  middlewares:
+    chain-authelia:
+      forwardAuth:
+        address: http://authelia:9091/api/authz/forward-auth
+        trustForwardHeader: true
+        authResponseHeaders: [Remote-User, Remote-Groups, Remote-Name, Remote-Email]
+EOF
+```
+
+### Step 4: Start it
+
+```bash
+sudo tee /opt/appdata/authelia/docker-compose.yml > /dev/null <<'EOF'
+services:
   authelia:
-    image: authelia/authelia:latest
+    image: authelia/authelia:4.39
     container_name: authelia
     restart: unless-stopped
+    env_file: .env
     volumes:
       - /opt/appdata/authelia:/config
-    environment:
-      - TZ=${TZ}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.authelia.rule=Host(`auth.${DOMAIN}`)
+      - traefik.http.routers.authelia.rule=Host(`auth.yourdomain.com`)
       - traefik.http.routers.authelia.entrypoints=https
       - traefik.http.routers.authelia.tls.certresolver=cloudflare
-      - traefik.http.middlewares.chain-authelia.forwardauth.address=http://authelia:9091/api/verify?rd=https://auth.${DOMAIN}
-      - traefik.http.middlewares.chain-authelia.forwardauth.trustForwardHeader=true
-      - traefik.http.middlewares.chain-authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Name,Remote-Email
+      - traefik.http.services.authelia.loadbalancer.server.port=9091
     networks:
       - proxy
+networks:
+  proxy:
+    external: true
+EOF
+sudo docker compose -f /opt/appdata/authelia/docker-compose.yml up -d
 ```
 
-The key piece is the `chain-authelia` middleware definition. HomelabARR's **Traefik + Authelia** deploy mode automatically attaches this middleware to any app you deploy — that's what locks it behind the login screen.
+Open `https://auth.yourdomain.com` and sign in as `admin`. From now on, apps you deploy ask for this login first.
 
-Authelia's own configuration (users, MFA method, session settings) lives in `/opt/appdata/authelia/configuration.yml`. See the [Authelia Traefik integration docs](https://www.authelia.com/integration/proxies/traefik/) for the full configuration reference.
-
-### How it hooks into HomelabARR
-
-Once Authelia is running, deploying any app with **Traefik + Authelia** mode automatically adds:
-
-```yaml
-traefik.http.routers.<app>.middlewares: chain-authelia@docker
-```
-
-to the container's labels. No manual config per app — HomelabARR handles it.
+!!! warning "Apps you deployed earlier"
+    An app you deployed in Traefik mode before you set up Authelia has no login yet. Deploy it again to add one. Its data stays.
 
 ---
 

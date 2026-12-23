@@ -463,6 +463,7 @@ export class CLIBridge {
     CLIBridge.applyPortChoices(doc, config, appFileStem(appPath));
     CLIBridge.bindDnsPort(doc, config.dnsAddress);
     this.injectDockerGid(doc);
+    if (!(await this.mayHaveAuthelia())) CLIBridge.dropAutheliaLogin(doc);
 
     const tmpPath = path.join(composeWorkDir(), `${appFileStem(appPath)}-traefik.yml`);
     fs.writeFileSync(tmpPath, yaml.stringify(doc));
@@ -474,6 +475,48 @@ export class CLIBridge {
       }, env, settable, { project: appProjectName(), onOutput });
     } finally {
       try { fs.unlinkSync(tmpPath); } catch {}
+    }
+  }
+
+  /**
+   * Whether this server has an Authelia container, running or not. When Docker
+   * cannot say, the answer is yes: guessing no would take the login off an app.
+   */
+  async mayHaveAuthelia() {
+    try {
+      const found = await this.dockerManager.executeWithRetry(
+        docker => docker.listContainers({ all: true, filters: { name: ['authelia'] } }),
+        'check for Authelia'
+      );
+      return found.length > 0;
+    } catch {
+      return true;
+    }
+  }
+
+  /**
+   * Catalog templates put every app behind Authelia's login. Without Authelia
+   * that middleware does not exist, and Traefik answers 404 for the app.
+   */
+  static dropAutheliaLogin(doc) {
+    const isLogin = name => /^chain-authelia(@|$)/.test(name.trim());
+    const kept = value => String(value).split(',').filter(name => !isLogin(name)).join(',');
+    const isList = key => /^traefik\.http\.routers\.[^.]+\.middlewares$/.test(key);
+    for (const service of Object.values(doc?.services || {})) {
+      if (Array.isArray(service?.labels)) {
+        service.labels = service.labels.flatMap(label => {
+          const [key, ...rest] = String(label).split('=');
+          if (!isList(key)) return [label];
+          const value = kept(rest.join('='));
+          return value ? [`${key}=${value}`] : [];
+        });
+      } else {
+        for (const key of Object.keys(service?.labels || {}).filter(isList)) {
+          const value = kept(service.labels[key]);
+          if (value) service.labels[key] = value;
+          else delete service.labels[key];
+        }
+      }
     }
   }
 

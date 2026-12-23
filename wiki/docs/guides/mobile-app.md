@@ -49,7 +49,7 @@ This is whatever URL you use to access CE in a browser:
 Generate one from the CE dashboard: click your username → **API Keys** → **Generate New Key**. Copy the `hlr_` key and paste it into the app.
 
 !!! warning "Revoke unused keys"
-    API keys give full access to your CE instance. If you stop using a device, revoke its key from the dashboard — Settings → API Keys → Delete.
+    API keys give full access to your CE instance. If you stop using a device, revoke its key from the dashboard — click your username, then **API Keys**, then delete it.
 
 ### 3. Tap Connect
 
