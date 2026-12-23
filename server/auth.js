@@ -354,6 +354,15 @@ export async function authenticate(username, password) {
   }
 }
 
+// Sign a visitor in to the public demo without a password. The route that calls
+// this checks demo mode first; nothing else may use it.
+export function startDemoSession() {
+  const user = loadUsers().find(u => u.role === 'admin');
+  if (!user) return null;
+  const { jti, refresh } = createSession({ userId: user.id, userAgent: '', ipAddress: '' });
+  return { user, token: generateToken(user, jti), jti, refresh };
+}
+
 // Change password function
 export async function changePassword(userId, currentPassword, newPassword) {
   try {

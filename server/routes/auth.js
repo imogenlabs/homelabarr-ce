@@ -13,8 +13,9 @@ import {
   loadUsers,
   loadSessions,
   invalidateSession,
+  startDemoSession,
 } from '../auth.js';
-import { demoGuard } from '../demo-mode.js';
+import { demoGuard, isDemoMode } from '../demo-mode.js';
 import {
   createSession,
   rotateRefresh,
@@ -56,6 +57,33 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       + 'Serve HomelabARR over HTTPS, or set ALLOW_PLAIN_HTTP=true for a LAN-only install.', { origin: req.headers.origin });
   }
 
+  function setSessionCookies(res, result) {
+    res.cookie('hl_session', result.token, {
+      httpOnly: true,
+      secure: useSecureCookies(),
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 15 * 60 * 1000,
+    });
+    if (result.refresh && result.jti) {
+      res.cookie('hl_refresh', result.refresh + '.' + result.jti, {
+        httpOnly: true,
+        secure: useSecureCookies(),
+        sameSite: 'strict',
+        path: '/api/auth/refresh',
+        maxAge: 14 * 24 * 60 * 60 * 1000,
+      });
+    }
+    const csrfToken = crypto.randomBytes(32).toString('hex');
+    res.cookie('hl_csrf', csrfToken, {
+      httpOnly: false,
+      secure: useSecureCookies(),
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 14 * 24 * 60 * 60 * 1000,
+    });
+  }
+
   // Authentication routes (C-8: login rate limited)
   router.post('/auth/login', loginLimiter, async (req, res) => {
     try {
@@ -92,30 +120,7 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       warnIfSecureCookiesOverHttp(req);
       logger.info(`User ${result.user.username} logged in from ${req.ip}`);
 
-      res.cookie('hl_session', result.token, {
-        httpOnly: true,
-        secure: useSecureCookies(),
-        sameSite: 'strict',
-        path: '/',
-        maxAge: 15 * 60 * 1000,
-      });
-      if (result.refresh && result.jti) {
-        res.cookie('hl_refresh', result.refresh + '.' + result.jti, {
-          httpOnly: true,
-          secure: useSecureCookies(),
-          sameSite: 'strict',
-          path: '/api/auth/refresh',
-          maxAge: 14 * 24 * 60 * 60 * 1000,
-        });
-      }
-      const csrfToken = crypto.randomBytes(32).toString('hex');
-      res.cookie('hl_csrf', csrfToken, {
-        httpOnly: false,
-        secure: useSecureCookies(),
-        sameSite: 'strict',
-        path: '/',
-        maxAge: 14 * 24 * 60 * 60 * 1000,
-      });
+      setSessionCookies(res, result);
 
       res.json({ success: true, user: safeUser });
 
@@ -135,6 +140,18 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       logger.error('Login error:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
+  });
+
+  // The public demo signs visitors in by itself. Everywhere else this route
+  // does not exist: 404, and nobody is signed in.
+  router.post('/auth/demo', loginLimiter, (req, res) => {
+    if (!isDemoMode()) return res.status(404).json({ error: 'Not found' });
+    const result = startDemoSession();
+    if (!result) return res.status(503).json({ error: 'The demo is resetting. Try again in a minute.' });
+    const { password: _, ...safeUser } = result.user;
+    setSessionCookies(res, result);
+    audit({ actor: result.user.username, ip: req.ip, event: 'login.demo', result: 'ok', meta: {} });
+    res.json({ success: true, user: safeUser });
   });
 
   router.post('/auth/logout', requireAuth, (req, res) => {

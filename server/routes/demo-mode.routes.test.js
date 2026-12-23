@@ -228,3 +228,44 @@ describe('DEMO_MODE on — account-destroying actions are refused', () => {
     expect(res.body.code).not.toBe('demo_mode');
   });
 });
+
+describe('POST /auth/demo — the demo signs visitors in, and nothing else does', () => {
+  it('does not exist on a normal install, and starts no session', async () => {
+    delete process.env.DEMO_MODE;
+    const agent = request.agent(app);
+    const res = await agent.post('/auth/demo');
+    expect(res.status).toBe(404);
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect((await agent.get('/auth/me')).status).toBe(401);
+  });
+
+  it.each(['false', '0', '', 'yes-please'])('stays closed for DEMO_MODE=%j', async (value) => {
+    process.env.DEMO_MODE = value;
+    expect((await request(app).post('/auth/demo')).status).toBe(404);
+  });
+
+  it('signs a visitor in on the demo, without sending a password hash', async () => {
+    process.env.DEMO_MODE = 'true';
+    const agent = request.agent(app);
+    const res = await agent.post('/auth/demo');
+    expect(res.status).toBe(200);
+    expect(res.body.user.role).toBe('admin');
+    expect(res.body.user.password).toBeUndefined();
+    expect((await agent.get('/auth/me')).status).toBe(200);
+  });
+
+  it('leaves account changes refused for that visitor', async () => {
+    process.env.DEMO_MODE = 'true';
+    const agent = request.agent(app);
+    const csrf = csrfOf((await agent.post('/auth/demo')).headers['set-cookie']);
+    const res = await mutate({ agent, csrf }, 'post', '/auth/api-keys').send({ label: 'sneaky' });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('demo_mode');
+  });
+
+  it('works for a visitor whose old session cookie is stale after a reset', async () => {
+    process.env.DEMO_MODE = 'true';
+    const res = await request(app).post('/auth/demo').set('Cookie', 'hl_session=stale');
+    expect(res.status).toBe(200);
+  });
+});
