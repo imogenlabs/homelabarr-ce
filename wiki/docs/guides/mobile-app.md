@@ -6,7 +6,7 @@ HomelabARR Mobile is an optional companion app for iOS and Android. It connects 
     It doesn't run any extra backend services. Your CE server keeps running exactly as it does now. The app is just a convenient way to check on things without opening a laptop.
 
 ![HomelabARR Mobile — setup screen showing octopus logo, server URL and API key fields](../img/screenshots/mobile-app-mockup.png){ width="300", align="left" }
-![HomelabARR Mobile — connected to CE server showing the app catalog, category tabs, and Deploy buttons](../img/screenshots/mobile-connected.png){ width="300" }
+![HomelabARR Mobile — connected to a CE server, showing the category tabs and the Movies & TV apps](../img/screenshots/mobile-connected.png){ width="300" }
 
 ## What It Does
 
