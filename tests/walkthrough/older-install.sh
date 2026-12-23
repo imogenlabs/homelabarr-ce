@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # A customer who followed the instructions before the installer worked: settings exported in a
 # terminal, no .env file, files marked executable, and a download that is some versions behind.
 set -e

@@ -14,8 +14,6 @@ on:
       - wiki/docs/**
       - tests/walkthrough/**
       - .github/workflows/walkthrough.yml
-  push:
-    branches: ['test/HLCE-*']
   schedule:
     - cron: '17 9 * * 1'
   workflow_dispatch:
