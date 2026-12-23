@@ -11,6 +11,8 @@
 ### 🐛 Fixes
 - **HomelabARR starts on Debian 12 and Ubuntu 22.04**: its AppArmor profile blocked a file Node needs, so the server restarted forever and signing in answered 502. Run the install command again to get the fix.
 - **Traefik mode works without Authelia**: every app asked for a login that was not there, so it answered 404. HomelabARR now leaves the login out when your server has no Authelia. If it has one, apps keep the login as before.
+- **Your own apps show up**: files in `apps/myapps/` were never read in a normal install. Run the install command again, and they appear in the My Apps tab.
+- **Apps use your timezone**: they always ran on UTC. New installs use your server's timezone. On an older one, add a `TZ=` line to `/opt/homelabarr/.env`.
 - **The instructions work as printed**: the first command used to stop with "Permission denied" for an ordinary user. The README, guides, API examples, backup steps and Traefik page are corrected, and every change to them is now followed on brand-new Ubuntu, Debian and Fedora machines.
 
 ## [v2.7.2] - December 22, 2026

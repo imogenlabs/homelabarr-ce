@@ -4,8 +4,8 @@ HomelabARR has a REST API for scripting, automation, and building integrations. 
 
 **Base URL:** your dashboard's address plus `/api`, for example `http://YOUR-SERVER-IP:8084/api` or `https://homelabarr.YOUR-DOMAIN/api`
 
-!!! warning "Use HTTPS outside your home network"
-    The examples use plain `http://` for a server on your own network. If yours can be reached from outside, put it behind an HTTPS proxy such as [Traefik](traefik-setup.md) and use its `https://` address. An API key sent over plain HTTP can be read by others.
+!!! warning "Use HTTPS when you can"
+    The examples use plain `http://`. Anyone on the same network can read an API key sent that way, so only do it on a network you trust. For anything else, put HomelabARR behind an HTTPS proxy such as [Traefik](traefik-setup.md) and use its `https://` address.
 
 ![API Request Lifecycle](../img/diagrams/request-lifecycle.png)
 
@@ -106,14 +106,12 @@ curl -X POST http://YOUR-SERVER-IP:8084/api/deploy \
   -H "Content-Type: application/json" \
   -d '{
     "appId": "plex",
-    "config": {
-      "TZ": "America/New_York",
-      "ID": "1000",
-      "APPFOLDER": "/opt/appdata"
-    },
+    "config": {},
     "mode": { "type": "standard" }
   }'
 ```
+
+`config` holds the settings the Deploy dialog asks for, by name. Leave it empty (`{}`) for an app that asks for nothing.
 
 **Mode options:** `standard`, `traefik`, or `authelia`
 

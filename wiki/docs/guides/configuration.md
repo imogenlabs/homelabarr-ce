@@ -39,15 +39,17 @@ Optional, but useful:
 
 ## App Settings
 
-The **Deploy** dialog fills these in for each app. Change them there, not in `.env`:
+Every app you deploy gets these:
 
-| Setting | Default | What it does |
+| Setting | Value | What it does |
 |----------|---------|-------------|
-| `TZ` | `UTC` | The app's timezone, such as `America/New_York` |
+| `TZ` | The `TZ` line in `/opt/homelabarr/.env`, or `UTC` | The app's timezone, such as `America/New_York` |
 | `APPFOLDER` | `/opt/appdata` | Where deployed apps store their data |
 | `POOL_ROOT` | `/mnt` | Shared storage root for media and downloads |
 | `ID` | `1000` | The user and group the app runs as |
-| `DOMAIN` | `localhost` | Your domain name (only used in Traefik mode) |
+| `DOMAIN` | What you type in the Deploy dialog | Your domain name (only used in Traefik mode) |
+
+Changed `TZ`? Deploy an app again to give it the new timezone. The installer sets it to your server's own timezone.
 
 Media apps save under `/mnt/data`. The installer creates it. If you install by hand, create it yourself, or apps that run as user 1000 cannot save there:
 
@@ -63,6 +65,9 @@ sudo install -d -o 1000 -g 1000 /mnt/data
 # The address you open the dashboard at
 CORS_ORIGIN=http://192.0.2.100:8084
 FRONTEND_PORT=8084
+
+# The timezone your apps use
+TZ=America/New_York
 
 # Only for a plain http:// address with no HTTPS proxy in front
 ALLOW_PLAIN_HTTP=true

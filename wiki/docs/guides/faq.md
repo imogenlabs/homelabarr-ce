@@ -209,27 +209,30 @@ It already is. HomelabARR never touches the Docker socket itself. A small proxy 
 This stops your containers for a moment, so nothing changes while it is copied, and then starts the same ones again:
 
 ```bash
+DOCKER=$(sudo docker info -f '{{.DockerRootDir}}')
 RUNNING=$(sudo docker ps -q)
 sudo docker stop $RUNNING
-sudo sh -c 'umask 077 && tar --acls --numeric-owner -czf /root/homelabarr-backup.tar.gz -C / opt/appdata opt/homelabarr/secrets opt/homelabarr/.env var/lib/docker/volumes/homelabarr-config var/lib/docker/volumes/homelabarr-data var/lib/docker/volumes/homelabarr-activity'
+sudo sh -c "umask 077 && tar --acls --numeric-owner --exclude=volumes/metadata.db --exclude=volumes/backingFsBlockDev -czf /root/homelabarr-backup.tar.gz -C / opt/appdata opt/homelabarr/secrets opt/homelabarr/.env opt/homelabarr/apps/myapps -C $DOCKER volumes"
 sudo docker start $RUNNING
 ```
 
-Copy `/root/homelabarr-backup.tar.gz` to another machine and keep it private: it holds your keys and accounts. Your media in `/mnt/data` is not in it.
+It holds your apps' settings and data, your HomelabARR accounts and keys, and your own app files. Your media in `/mnt/data` is not in it. Copy `/root/homelabarr-backup.tar.gz` to another machine and keep it private.
 
 ### How do I restore a backup?
 
-On a new server, install HomelabARR first and put the backup back at `/root/homelabarr-backup.tar.gz`. Then run this. It replaces the accounts and settings that are there now:
+On a new server, install HomelabARR first and put the backup at `/root/homelabarr-backup.tar.gz`. Then run this. It replaces the accounts and settings that are there now:
 
 ```bash
 cd /opt/homelabarr
+DOCKER=$(sudo docker info -f '{{.DockerRootDir}}')
 sudo docker compose -f homelabarr.yml down --volumes
 sudo docker compose -f homelabarr.yml up --no-start
-sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C /
+sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C / opt
+sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C $DOCKER volumes
 sudo docker compose -f homelabarr.yml up -d
 ```
 
-If the server has a new address, change `CORS_ORIGIN` in `/opt/homelabarr/.env` and run the last command again. Then deploy your apps again from the dashboard. They find their old data in `/opt/appdata`.
+If the server has a new address, change `CORS_ORIGIN` in `/opt/homelabarr/.env` and run the last command again. Then deploy your apps again from the dashboard. They find their old data.
 
 ### How do I update to the latest version?
 
@@ -247,10 +250,10 @@ It updates HomelabARR in `/opt/homelabarr` and restarts it. Your settings, apps 
 
 ### Can I add my own apps?
 
-Yes. Create a Docker Compose file in `apps/myapps/`:
+Yes. Create a Docker Compose file in `/opt/homelabarr/apps/myapps/`:
 
 ```yaml
-# apps/myapps/my-app.yml
+# /opt/homelabarr/apps/myapps/my-app.yml
 services:
   my-app:
     image: my-image:latest

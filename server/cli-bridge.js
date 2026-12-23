@@ -1384,7 +1384,7 @@ export class CLIBridge {
     const defaultEnv = {
       // Core system defaults
       ID: '1000',
-      TZ: 'UTC',
+      TZ: process.env.TZ || 'UTC',
       UMASK: '002',
       RESTARTAPP: 'unless-stopped',
       DOCKERNETWORK: deploymentMode.type === 'traefik' ? 'proxy' : 'bridge',

@@ -70,7 +70,7 @@ Use the **search bar** at the top to find apps by name, description, category, s
     - **Standard** — the simple one. The app gets a port number, you access it at `http://your-server:PORT`. No extra setup needed. **Start here if you're not sure.** Apps that use your domain in their own settings, such as CF Companion, ask for it here too.
     - **Traefik** — gives the app its own URL like `https://plex.yourdomain.com` with free SSL. Requires a domain name and Traefik running on your server. ([Traefik setup guide](traefik-setup.md))
     - **Traefik + Authelia** — same as Traefik but adds a login page in front of the app for extra protection. Good for anything you expose to the internet.
-4. Adjust any settings — timezone, data paths, etc. The defaults usually work fine. If the app's usual port is already taken on your server, open **Advanced Configuration** and change its **Port** field: the app is then reachable on the port you typed. Deploying an app that is already running updates it in place, so its own port does not count as taken.
+4. Fill in any settings the app asks for. Many ask for nothing. If the app's usual port is already taken on your server, open **Advanced Configuration** and change its **Port** field: the app is then reachable on the port you typed. Deploying an app that is already running updates it in place, so its own port does not count as taken.
 5. Click **Deploy** — watch it install in real time
 
 Select **Suggest a fix** in the deploy dialog to open the app’s [template folder on GitHub](https://github.com/imogenlabs/eightly-templates) and propose a correction.
@@ -136,10 +136,10 @@ curl -H "Authorization: Bearer hlr_your_key_here" http://your-server:8084/api/au
 
 ## Adding Your Own Apps
 
-Got a Docker app that's not in the catalog? Drop it in `apps/myapps/`:
+Got a Docker app that's not in the catalog? Drop it in `/opt/homelabarr/apps/myapps/`:
 
 ```yaml
-# apps/myapps/my-app.yml
+# /opt/homelabarr/apps/myapps/my-app.yml
 services:
   my-app:
     image: my-image:latest

@@ -36,3 +36,21 @@ for _ in $(seq 60); do
 done
 [[ $code == 200 ]] || { cat /tmp/deploy.json; bad "Jellyfin was deployed but does not open (answers $code)"; }
 echo "ok: Jellyfin was deployed and opens at http://$ip:8096"
+
+# An app of the customer's own, added the way the dashboard guide says.
+python3 - <<'PY'
+import re
+page = open('wiki/docs/guides/web-dashboard.md').read()
+app = re.search(r'^```yaml\n# (\S+)\n(.*?)^```', page, re.M | re.S)
+open('my-app.path', 'w').write(app.group(1))
+open('my-app.yml', 'w').write(app.group(2).replace('my-image:latest', 'corentinth/it-tools:latest').replace('9000:9000', '9000:80'))
+PY
+cp my-app.yml "$(cat my-app.path)" || bad "an ordinary user cannot add their own app"
+sudo docker restart homelabarr-backend >/dev/null
+for _ in $(seq 30); do curl -s -b "$jar" "$base/api/applications" | grep -q '"id":"myapps-my-app"' && break; sleep 3; done
+curl -s -b "$jar" "$base/api/applications" | grep -q '"id":"myapps-my-app"' || bad "an app in apps/myapps does not show up"
+curl -s -o /tmp/deploy.json -b "$jar" -H "Origin: $base" -H 'X-Requested-With: XMLHttpRequest' -H "X-CSRF-Token: $csrf" \
+  -H 'Content-Type: application/json' --data '{"appId":"myapps-my-app","config":{},"mode":{"type":"standard"}}' "$base/api/deploy"
+for _ in $(seq 40); do code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://$ip:9000/"); [[ $code == 200 ]] && break; sleep 3; done
+[[ $code == 200 ]] || { cat /tmp/deploy.json; bad "the customer's own app does not open (answers $code)"; }
+echo "ok: an app of your own shows up, deploys and opens"

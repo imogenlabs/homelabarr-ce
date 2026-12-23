@@ -77,3 +77,18 @@ describe('dropAutheliaLogin', () => {
     expect(doc.services.only.labels).toEqual({});
   });
 });
+
+describe('the timezone apps get', () => {
+  it('is the one HomelabARR runs with, or UTC', () => {
+    const before = process.env.TZ;
+    try {
+      process.env.TZ = 'America/New_York';
+      expect(CLIBridge.trustedDefaults().TZ).toBe('America/New_York');
+      delete process.env.TZ;
+      expect(CLIBridge.trustedDefaults().TZ).toBe('UTC');
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  });
+});

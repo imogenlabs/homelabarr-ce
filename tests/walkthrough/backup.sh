@@ -9,6 +9,7 @@ sign_in() {
 }
 users() { curl -fsS -b "$jar" "$base/api/auth/users"; }
 
+cp my-app.yml /opt/homelabarr/apps/myapps/kept.yml
 before=$(sudo sha256sum /opt/homelabarr/secrets/sqlcipher_key)
 bash -l "$1"
 [[ $(sudo stat -c '%a %U' /root/homelabarr-backup.tar.gz) == '600 root' ]] || { echo "CHECK FAILED: others can read the backup"; exit 1; }
@@ -21,9 +22,12 @@ users | grep -q afterwards || { echo "CHECK FAILED: the test account was not mad
 # A new server has keys of its own until the backup brings the old ones back.
 echo different | sudo tee /opt/homelabarr/secrets/sqlcipher_key >/dev/null
 
+rm /opt/homelabarr/apps/myapps/kept.yml
+
 bash -l "$2"
 sign_in
 users | grep -q '"admin"' || { echo "CHECK FAILED: the accounts are not back"; exit 1; }
 users | grep -q afterwards && { echo "CHECK FAILED: the restore changed nothing"; exit 1; }
 [[ $(sudo sha256sum /opt/homelabarr/secrets/sqlcipher_key) == "$before" ]] || { echo "CHECK FAILED: the keys are not back"; exit 1; }
-echo "ok: the restore brought back the accounts and keys"
+[[ -f /opt/homelabarr/apps/myapps/kept.yml ]] || { echo "CHECK FAILED: the customer's own app file is not back"; exit 1; }
+echo "ok: the restore brought back the accounts, the keys and the customer's own app file"
