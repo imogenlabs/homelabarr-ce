@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v2.8.0] - December 22, 2026
+
 ### ✨ Improvements
 - **The dashboard opens on apps you know**: Plex, Jellyfin, Home Assistant, Sonarr and eight more now come first, with proper names and descriptions. The full list from A to Z follows.
 - **The one-line install really installs HomelabARR**: it used to download the files and say it was done. Now it installs Docker if needed, starts HomelabARR, waits until it answers, and prints your address and first password. Run it again to update.
