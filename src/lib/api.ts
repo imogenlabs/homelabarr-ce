@@ -189,12 +189,15 @@ export function getInstance(): Promise<Instance> {
   instance ??= (async () => {
     try {
       const response = await apiFetchRaw('/health');
-      if (!response.ok) return { demo: false, install: null };
+      if (!response.ok) throw new Error(`/health answered ${response.status}`);
       const body = await response.json();
       return { demo: body?.demo === true, install: typeof body?.install === 'string' ? body.install : null };
     } catch {
       // Unreachable or unparseable: assume a real install. Showing a real
       // deployment fabricated containers is worse than showing the demo none.
+      // Do not keep that guess: the next caller asks again, so a demo opened
+      // during its reset still finds out that it is one.
+      instance = null;
       return { demo: false, install: null };
     }
   })();

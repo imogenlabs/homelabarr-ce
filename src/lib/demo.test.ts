@@ -36,6 +36,15 @@ describe('demoSignIn', () => {
     expect(await demoSignIn()).toEqual(visitor);
   });
 
+  it('ends the session it started when the visitor signs out meanwhile', async () => {
+    vi.mocked(apiFetchRaw).mockImplementation(async (path) => {
+      if (path === '/auth/demo') rememberDemoSignOut();
+      return reply(true, { user: visitor });
+    });
+    expect(await demoSignIn()).toBeNull();
+    expect(apiFetchRaw).toHaveBeenLastCalledWith('/auth/logout', { method: 'POST' });
+  });
+
   it('falls back to the sign-in page when the server refuses or cannot be reached', async () => {
     vi.mocked(apiFetchRaw).mockResolvedValueOnce(reply(false));
     expect(await demoSignIn()).toBeNull();
@@ -45,8 +54,15 @@ describe('demoSignIn', () => {
 });
 
 describe('isDemo', () => {
-  it('assumes a normal install when the server cannot say', async () => {
-    vi.mocked(getInstance).mockRejectedValue(new Error('offline'));
+  it('says a normal install is not the demo', async () => {
+    vi.mocked(getInstance).mockResolvedValue({ demo: false, install: 'abc' });
     expect(await isDemo()).toBe(false);
+  });
+
+  it('says it does not know while the server is not answering', async () => {
+    vi.mocked(getInstance).mockResolvedValueOnce({ demo: false, install: null });
+    expect(await isDemo()).toBeNull();
+    vi.mocked(getInstance).mockRejectedValueOnce(new Error('offline'));
+    expect(await isDemo()).toBeNull();
   });
 });

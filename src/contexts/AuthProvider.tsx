@@ -100,10 +100,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    // First, so a demo sign-in already on its way cannot undo this.
+    rememberDemoSignOut();
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } catch { /* ignore */ }
-    rememberDemoSignOut();
     setUser(null);
   };
 

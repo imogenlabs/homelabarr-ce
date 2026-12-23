@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -38,4 +38,15 @@ it('tells the truth about usage data', () => {
   render(<LoginScreen />);
   expect(screen.queryByText(/no telemetry/i)).not.toBeInTheDocument();
   expect(screen.getByText(/anonymous usage data unless you turn it off/i)).toBeInTheDocument();
+});
+
+it('finds out it is the demo once the server answers again after a reset', async () => {
+  vi.useFakeTimers();
+  vi.mocked(isDemo).mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(true);
+  render(<LoginScreen />);
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(screen.queryByRole('button', { name: 'Open the demo' })).not.toBeInTheDocument();
+  await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+  expect(screen.getByRole('button', { name: 'Open the demo' })).toBeInTheDocument();
+  vi.useRealTimers();
 });

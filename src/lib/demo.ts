@@ -12,9 +12,14 @@ export function forgetDemoSignOut() {
   try { sessionStorage.removeItem(SIGNED_OUT); } catch { /* storage blocked: nothing was saved */ }
 }
 
-/** True only when the server says it is the public demo. */
-export async function isDemo(): Promise<boolean> {
-  try { return (await getInstance()).demo; } catch { return false; }
+/** Whether the server says it is the public demo. Null when it has not answered yet. */
+export async function isDemo(): Promise<boolean | null> {
+  try {
+    const { demo, install } = await getInstance();
+    return demo || (install === null ? null : false);
+  } catch {
+    return null;
+  }
 }
 
 /** Signs a visitor in to the public demo. Null on every other install, and after they sign out. */
@@ -22,7 +27,13 @@ export async function demoSignIn(): Promise<User | null> {
   try {
     if (!(await isDemo()) || sessionStorage.getItem(SIGNED_OUT)) return null;
     const res = await apiFetchRaw('/auth/demo', { method: 'POST' });
-    return res.ok ? (await res.json()).user ?? null : null;
+    if (!res.ok) return null;
+    // Signed out while this was on its way: end the session it just started.
+    if (sessionStorage.getItem(SIGNED_OUT)) {
+      await apiFetchRaw('/auth/logout', { method: 'POST' });
+      return null;
+    }
+    return (await res.json()).user ?? null;
   } catch {
     return null;
   }

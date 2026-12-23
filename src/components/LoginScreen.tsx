@@ -21,9 +21,16 @@ export function LoginScreen() {
   const [demo, setDemo] = useState(false);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let mounted = true;
-    isDemo().then(yes => { if (mounted) setDemo(yes); });
-    return () => { mounted = false; };
+    // Null means the server is not answering, as when the demo resets. Ask again.
+    const ask = (triesLeft: number) => isDemo().then(answer => {
+      if (!mounted) return;
+      if (answer !== null) setDemo(answer);
+      else if (triesLeft > 0) timer = setTimeout(() => ask(triesLeft - 1), 2000);
+    });
+    ask(15);
+    return () => { mounted = false; clearTimeout(timer); };
   }, []);
 
   const { login } = useAuth();

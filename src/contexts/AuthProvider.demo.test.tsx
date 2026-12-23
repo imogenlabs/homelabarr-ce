@@ -41,6 +41,8 @@ it('remembers a sign-out', async () => {
   render(<AuthProvider><Show /></AuthProvider>);
   const button = await screen.findByText('admin');
   await act(async () => { button.click(); });
-  expect(rememberDemoSignOut).toHaveBeenCalled();
+  // Before the server is told, so a sign-in already on its way cannot undo it.
+  expect(vi.mocked(rememberDemoSignOut).mock.invocationCallOrder[0])
+    .toBeLessThan(vi.mocked(apiFetch).mock.invocationCallOrder[0]);
   expect(await screen.findByText('signed out')).toBeInTheDocument();
 });
