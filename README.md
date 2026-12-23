@@ -6,12 +6,12 @@
 
 <h1 align="center">HomelabARR</h1>
 
-<p align="center"><strong>Your homelab, one dashboard. Pick an app, click Deploy, and it is running.</strong></p>
+<p align="center"><strong>Your homelab, one App Store. Pick an app, click Deploy, and it is running.</strong></p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="wiki/docs/img/hero-dark.webp">
-    <img src="wiki/docs/img/hero-light.webp" alt="Signing in to HomelabARR, searching for Plex and opening its deploy dialog" width="880">
+    <img src="wiki/docs/img/hero-light.webp" alt="Browsing popular apps and Movies & TV in HomelabARR, then searching for Jellyfin and opening its deploy dialog" width="880">
   </picture>
 </p>
 
@@ -23,9 +23,9 @@ It is free and open source under the MIT license. There is no account to make. I
 [![License](https://img.shields.io/badge/license-MIT-18181b?style=flat-square)](LICENSE)
 [![Discord](https://img.shields.io/discord/1334411584927301682?style=flat-square&label=discord&color=18181b)](https://discord.gg/Pc7mXX786x)
 
-**[Live demo](https://demo.homelabarr.com)** · **[Docs](https://wiki.homelabarr.com)** · **[Install](https://wiki.homelabarr.com/guides/quick-start/)** · **[Releases](https://github.com/imogenlabs/homelabarr-ce/releases)** · **[Security](SECURITY.md)** · **[Eight.ly](https://eight.ly)**
+**[Live demo](https://demo.homelabarr.com)** · **[Compare](https://homelabarr.com/compare)** · **[Docs](https://wiki.homelabarr.com)** · **[Install](https://wiki.homelabarr.com/guides/quick-start/)** · **[Releases](https://github.com/imogenlabs/homelabarr-ce/releases)** · **[Security](SECURITY.md)** · **[Eight.ly](https://eight.ly)**
 
-The demo signs in with `admin` / `admin` and resets every 30 minutes.
+The demo signs you in by itself and resets every 30 minutes. Choosing between systems? See how HomelabARR [compares with CasaOS, Umbrel and Unraid](https://homelabarr.com/compare).
 
 ## How it fits together
 
