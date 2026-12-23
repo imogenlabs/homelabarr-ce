@@ -1,135 +1,127 @@
 # Quick Start
 
-Get HomelabARR CE running on your server. Pick one of the two install methods below and follow every step in order.
+Get HomelabARR CE running on your server. One command does it all. If you would rather see each step, install it by hand.
 
----
-
-## Before You Start
-
-You need a Linux server with Docker installed. That's it.
-
-**Don't have Docker yet?** Run this on your server:
-
-```bash
-curl -fsSL https://get.docker.com | sh
-```
-
-This is the official Docker installer script — you can [review the source](https://github.com/docker/docker-install) before running it if you prefer. It downloads and installs Docker Engine and Compose v2 on most Linux distributions.
-
-Wait for it to finish. Then add your user to the Docker group so you don't need `sudo` for everything:
-
-```bash
-sudo usermod -aG docker $USER
-```
-
-**Log out and back in** for that to take effect. Then verify it worked:
-
-```bash
-docker --version
-docker compose version
-```
-
-If both commands print a version number, you're good. If not, check the [Docker docs](https://docs.docker.com/engine/install/).
-
----
+You need a Linux server you can sign in to, and a user that can run `sudo`. Docker is installed for you.
 
 !!! tip "Before you expose this to the internet"
     Read the [Security](security.md) guide to understand what ships by default and how to verify the security envelope on your deployment.
 
-## Method 1: Docker Compose (Recommended)
+---
 
-This is the fastest way to get up and running. Copy and paste these commands one at a time.
+## One-Line Install (Recommended)
 
-### Step 1: Clone the repo
+Works on Ubuntu, Debian and Fedora:
 
 ```bash
-git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
 ```
 
-This downloads the compose stack, setup scripts, and `apps/myapps/` folder to `/opt/homelabarr`. The app catalog itself is built into the backend image. **Don't skip this step.**
+It asks nothing. When it finishes, it prints the address to open, the username, and your first password. Open that address and sign in, then [change the password](#change-your-password).
 
-### Step 2: Go into the folder
+!!! info "What this script does"
+    You can [review the script](https://github.com/imogenlabs/homelabarr-ce/blob/main/install-remote.sh) before running it. It:
+
+    1. Installs Docker, `git` and `acl` if they are missing
+    2. Downloads HomelabARR to `/opt/homelabarr`
+    3. Creates the secret files and your first password
+    4. Creates `/mnt/data`, the shared folder for media apps, if it is missing
+    5. Saves your server's address in `/opt/homelabarr/.env`
+    6. Starts HomelabARR and waits until it answers
+
+**To update**, run the same command again. Your settings, apps and data stay as they are.
+
+**Another port, or your own HTTPS address?** Add it before `bash`, on the first install:
+
+```
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo FRONTEND_PORT=8085 bash
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo CORS_ORIGIN=https://homelabarr.example.com bash
+```
+
+---
+
+## Install by Hand
+
+The same steps, one at a time. These commands are for Ubuntu and Debian.
+
+### Step 1: Install Docker
+
+Already have Docker? Skip to the last command in this step.
 
 ```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+This is Docker's official installer ([source](https://github.com/docker/docker-install)). It takes a few minutes. Then let your user run Docker, and install the two tools the setup needs:
+
+```bash
+sudo usermod -aG docker $USER
+sudo apt-get install -y git acl
+```
+
+**Log out and back in** for that to take effect.
+
+### Step 2: Download HomelabARR
+
+```bash
+sudo git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
+sudo chown -R $USER: /opt/homelabarr
 cd /opt/homelabarr
 ```
 
-### Step 3: Create the secrets
+Run every command below from this folder.
 
-HomelabARR reads its signing keys and the first admin password from files in `./secrets/`. Create them before anything else:
+### Step 3: Create the secrets
 
 ```bash
 bash scripts/init-secrets.sh
 ```
 
-It prints the **initial admin password** at the end. Keep it handy for Step 6. (It's also saved in `./secrets/default_admin_password`.)
+This creates the signing keys and prints the **first admin password** at the end. Keep it for Step 6. It is also saved in `/opt/homelabarr/secrets/default_admin_password`.
 
-!!! warning "Don't skip this step"
-    Without `./secrets/`, `docker compose up` stops right away with `bind source path does not exist: .../secrets/jwt_key_previous`. If you see that, run `bash scripts/init-secrets.sh` and start again.
+### Step 4: Create the shared media folder
 
-The script needs `setfacl`. If it says to install the `acl` package, run `sudo apt-get install -y acl` (Debian/Ubuntu) and try again.
-
-Create the shared media folder too. Sonarr, Radarr and similar apps save there as user 1000:
+Sonarr, Radarr and similar apps save there as user 1000:
 
 ```bash
 sudo install -d -o 1000 -g 1000 /mnt/data
 ```
 
-### Step 4: Set your dashboard address and start HomelabARR
+### Step 5: Save your address and start HomelabARR
+
+Replace `YOUR-SERVER-IP` with your server's IP address, for example `192.0.2.100`. Not sure what it is? Run `hostname -I` and use the first address.
 
 ```bash
-export CORS_ORIGIN=http://YOUR-SERVER-IP:8084
-export ALLOW_PLAIN_HTTP=true
-```
-
-!!! warning "Replace YOUR-SERVER-IP — both times"
-    Change `YOUR-SERVER-IP` to your server's IP address in the `CORS_ORIGIN` line, and again when you open the dashboard in Step 5. For example: `http://192.0.2.100:8084`
-
-    Don't know your server's IP? Run `hostname -I` and use the first address shown.
-
-What these do:
-
-- **CORS_ORIGIN** tells the backend which address your browser uses. It must match exactly: same `http`/`https`, IP or hostname, and port.
-- **ALLOW_PLAIN_HTTP** lets you log in at a plain `http://` address. Without it, the login cookie is HTTPS-only and the browser throws it away, so you land back on the login screen. Only use it on a network you trust. If you put HomelabARR behind an HTTPS reverse proxy (Traefik, Caddy, Nginx Proxy Manager), leave it out and set `CORS_ORIGIN` to your `https://` address.
-
-!!! tip "Persist with a .env file"
-    These `export` commands only last until you close your terminal. To make them permanent, put them in a `.env` file next to `homelabarr.yml`. See the [Configuration guide](configuration.md) for details.
-
-On hosts with AppArmor (Ubuntu, Debian, Proxmox), install the HomelabARR profiles first, then start:
-
-```bash
+echo "CORS_ORIGIN=http://YOUR-SERVER-IP:8084" > .env
+echo "ALLOW_PLAIN_HTTP=true" >> .env
 sudo bash scripts/install-apparmor.sh
 docker compose -f homelabarr.yml up -d
 ```
 
-Docker will download the images (this takes a minute or two the first time) and start everything up.
+- **CORS_ORIGIN** is the address your browser uses. It must match exactly: same `http` or `https`, same IP or name, same port.
+- **ALLOW_PLAIN_HTTP** lets you sign in at a plain `http://` address. Only use it on a network you trust. Behind an HTTPS reverse proxy (Traefik, Caddy, Nginx Proxy Manager), leave that line out and set `CORS_ORIGIN` to your `https://` address.
+- **install-apparmor.sh** adds security profiles. On a server without AppArmor it does nothing.
 
-### Step 5: Open the dashboard
+The first start downloads the images, which takes a minute or two.
 
-Open your web browser and go to:
+### Step 6: Sign in
 
-```
-http://YOUR-SERVER-IP:8084
-```
+Open `http://YOUR-SERVER-IP:8084` in your browser. Sign in as `admin` with the password from Step 3.
 
-You should see the HomelabARR sign-in page. After you sign in in the next step, the dashboard shows thousands of apps ready to deploy.
+![The HomelabARR sign-in page](../img/screenshots/dark-login-modal.png)
 
-### Step 6: Log in and change your password
+---
 
-The sign-in page is the first thing you see when you open the dashboard.
+## Change Your Password
 
-- **Username:** `admin`
-- **Password:** the one `scripts/init-secrets.sh` printed in Step 3 (also in `./secrets/default_admin_password`)
+The first password sits in a file on your server, so change it now. Click your username in the top right and set a new one.
 
-![Login Modal](../img/screenshots/dark-login-modal.png)
+---
 
-!!! danger "Change this now"
-    The initial password sits in a file on your server. After signing in, click your username in the top right and set a new password before doing anything else.
+## Deploy Your First App
 
-### Step 7: Deploy your first app
-
-1. Pick any app from the catalog — try **Plex**, **Jellyfin**, or **Portainer** to start
-2. Click the blue **Deploy** button on the app card
+1. Pick any app from the catalog — the **Popular** ones at the top, such as **Jellyfin**, are a good start
+2. Click the **Deploy** button on the app card
 3. Choose a deployment mode:
     - **Standard** — the simple option. The app gets a port, you access it at `http://YOUR-SERVER-IP:PORT`. No extra setup needed. **Pick this if you're not sure.**
     - **Traefik** — gives the app a real URL like `https://plex.yourdomain.com` with SSL. Requires a domain and Traefik. ([Setup guide](traefik-setup.md))
@@ -138,30 +130,7 @@ The sign-in page is the first thing you see when you open the dashboard.
 
 ![Deploy Modal](../img/screenshots/dark-deploy-modal-auth.png)
 
-Your app is running. You can find it at `http://YOUR-SERVER-IP:PORT` — the port number is shown in the app card.
-
----
-
-## Method 2: One-Line Install
-
-Prefer an interactive guided setup? The install script handles everything:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
-```
-
-!!! info "What this script does"
-    You can [review the script](https://github.com/imogenlabs/homelabarr-ce/blob/main/install-remote.sh) before running it. It will ask you interactively for your timezone, user ID, and data paths — nothing happens without your input.
-
-The script will:
-
-1. Check for Docker (and install it if missing)
-2. Clone the repo to `/opt/homelabarr`
-3. Walk you through setting your timezone, user ID, and data paths
-4. Configure Docker networks
-5. Start HomelabARR
-
-→ [More about the CLI](cli-installation.md)
+Your app is running. Open it at `http://YOUR-SERVER-IP:PORT`. The port is shown in the **Deployed Apps** tab.
 
 ---
 
@@ -187,20 +156,22 @@ Check the backend container logs (`docker logs homelabarr-backend`). The app cat
 The `CORS_ORIGIN` variable needs to match **exactly** how you access the dashboard in your browser.
 
 ```bash
-# If you access it at http://192.0.2.100:8084, set:
-export CORS_ORIGIN=http://192.0.2.100:8084
+# In /opt/homelabarr/.env. If you open http://192.0.2.100:8084, set:
+CORS_ORIGIN=http://192.0.2.100:8084
+```
 
-# Then restart:
-docker compose -f homelabarr.yml up -d
+Then apply it:
+
+```bash
+cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d
 ```
 
 ### I log in, then land straight back on the login screen
 
-Your browser is on a plain `http://` address, but the login cookie is HTTPS-only, so the browser discards it. Either serve the dashboard over HTTPS, or (on a trusted LAN) allow plain HTTP and restart:
+Your browser is on a plain `http://` address, but the login cookie is HTTPS-only, so the browser discards it. Either serve the dashboard over HTTPS, or (on a trusted LAN) add `ALLOW_PLAIN_HTTP=true` to `/opt/homelabarr/.env` and apply it:
 
 ```bash
-export ALLOW_PLAIN_HTTP=true
-docker compose -f homelabarr.yml up -d
+cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d
 ```
 
 The backend log says so too: look for `Login from a plain-HTTP page` in `docker logs homelabarr-backend`.
@@ -218,13 +189,12 @@ docker ps --filter name=homelabarr-socket-proxy
 docker logs homelabarr-socket-proxy
 ```
 
-### Permission denied on `/opt/appdata`
+### An app says "permission denied" on its folder in `/opt/appdata`
 
-Some apps store data in `/opt/appdata`. Create it with the right permissions:
+Most apps run as user 1000. Give that app's folder to it, for example for Sonarr:
 
 ```bash
-sudo mkdir -p /opt/appdata
-sudo chown -R $USER:$USER /opt/appdata
+sudo chown -R 1000:1000 /opt/appdata/sonarr
 ```
 
 ### Running in a Proxmox LXC container?

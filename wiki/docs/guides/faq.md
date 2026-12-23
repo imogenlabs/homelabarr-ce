@@ -22,7 +22,7 @@ Both **x86_64** and **ARM64** are supported — runs on Raspberry Pi 4/5, standa
 
 ### I'm new to Docker. Can I still use this?
 
-Yes — that's the point. HomelabARR was built so you don't have to write Docker Compose files just to run Plex or Nextcloud. The dashboard handles all of that. You do need to run a few shell commands during setup, but the [Quick Start guide](quick-start.md) walks through every step.
+Yes — that's the point. HomelabARR was built so you don't have to write Docker Compose files just to run Plex or Nextcloud. The dashboard handles all of that. You run one command to install it. The [Quick Start guide](quick-start.md) shows it.
 
 ### How is this different from Portainer?
 
@@ -48,34 +48,47 @@ Check the backend container logs (`docker logs homelabarr-backend`). The app cat
 
 `CORS_ORIGIN` must match **exactly** how you access the dashboard in your browser — same protocol, IP or hostname, and port.
 
+Set it in `/opt/homelabarr/.env`:
+
+```
+CORS_ORIGIN=http://192.0.2.100:8084
+```
+
+Then apply it:
+
 ```bash
-export CORS_ORIGIN=http://192.0.2.100:8084
-docker compose -f homelabarr.yml up -d
+cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d
 ```
 
 Common mistake: `CORS_ORIGIN=http://server-hostname:8084` but you browse to `http://192.0.2.100:8084`. They must be identical.
 
 ### "Port already in use"
 
-Something's already using port 8084 or 8092. Find it:
+Something else is already using port 8084. Find it:
 
 ```bash
 sudo ss -tlnp | grep 8084
 ```
 
-Change the port in your `.env` file:
+Or pick another port for HomelabARR. Change both lines in `/opt/homelabarr/.env`:
+
+```
+FRONTEND_PORT=8085
+CORS_ORIGIN=http://YOUR-SERVER-IP:8085
+```
+
+Then apply it:
 
 ```bash
-FRONTEND_PORT=8085
+cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d
 ```
 
 ### I log in and land straight back on the login screen
 
-You're on a plain `http://` address and the login cookie is HTTPS-only, so the browser drops it. Serve the dashboard over HTTPS, or on a trusted LAN set `ALLOW_PLAIN_HTTP=true` and restart:
+You're on a plain `http://` address and the login cookie is HTTPS-only, so the browser drops it. Serve the dashboard over HTTPS, or on a trusted LAN add `ALLOW_PLAIN_HTTP=true` to `/opt/homelabarr/.env` and apply it:
 
 ```bash
-export ALLOW_PLAIN_HTTP=true
-docker compose -f homelabarr.yml up -d
+cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d
 ```
 
 Safari can also show a blank page in this situation, for the same reason.
@@ -146,11 +159,15 @@ Maybe not. Before v2.6.5, leaving the password empty gave n8n and Flowise the pa
 
 ### Can I deploy without the web UI?
 
-Yes. Every app in the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates) is a standard Docker Compose file (`<group>/<subcategory>/<app>/docker-compose.yml`). After fetching the catalog (`node scripts/fetch-catalog.mjs`), you can run any template directly:
+Yes. Every app in the public [Eight.ly app catalog](https://github.com/imogenlabs/eightly-templates) is a standard Docker Compose file (`<group>/<subcategory>/<app>/docker-compose.yml`). Download the catalog and you can run any template directly:
 
 ```bash
-docker compose -f catalog/media-video/mv-streaming/plex/docker-compose.yml --env-file .env up -d
+git clone --depth 1 https://github.com/imogenlabs/eightly-templates.git
+cd eightly-templates/media-video/mv-streaming/jellyfin
+sudo env APPFOLDER=/opt/appdata POOL_ROOT=/mnt docker compose up -d
 ```
+
+You can also deploy through the [API](api-reference.md).
 
 ---
 
@@ -166,7 +183,7 @@ Only with authentication in front of it. Use Traefik + Authelia mode for any app
 
 ### What are API keys and when should I use them?
 
-API keys (`hlr_` prefix) are long-lived credentials for scripts, automation, and the mobile app. They don't expire until you revoke them. JWT tokens (from `/auth/login`) expire after a short period — fine for interactive sessions, but not for automation that runs overnight.
+API keys (`hlr_` prefix) are long-lived credentials for scripts, automation, and the mobile app. They don't expire until you revoke them. Use one for anything that is not a browser.
 
 **Key rules:**
 - Keep API keys out of public repositories
@@ -175,7 +192,7 @@ API keys (`hlr_` prefix) are long-lived credentials for scripts, automation, and
 
 ### How do I keep the Docker socket secure?
 
-Mounting `/var/run/docker.sock` gives HomelabARR control over Docker on your server. For most homelabs this is fine. If you want to restrict what it can do, use [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) — it sits between HomelabARR and Docker and lets you allow only specific API calls.
+It already is. HomelabARR never touches the Docker socket itself. A small proxy container sits in between and allows only the Docker calls the dashboard needs. See [Security](security.md).
 
 ---
 
@@ -184,26 +201,54 @@ Mounting `/var/run/docker.sock` gives HomelabARR control over Docker on your ser
 ### Where's my data?
 
 - **App configs and data**: `/opt/appdata/` — each deployed app gets its own subfolder
-- **HomelabARR settings** (users, sessions): `homelabarr-data` Docker volume
+- **HomelabARR's own data** (users, API keys, sessions, activity): the Docker volumes `homelabarr-config`, `homelabarr-data` and `homelabarr-activity`
+- **HomelabARR's keys and settings**: `/opt/homelabarr/secrets/` and `/opt/homelabarr/.env`
 
 ### How do I back up everything?
 
+This stops your containers for a moment, so nothing changes while it is copied, and then starts the same ones again:
+
 ```bash
-sudo tar -czf homelabarr-backup-$(date +%Y%m%d).tar.gz /opt/appdata/
+DOCKER=$(sudo docker info -f '{{.DockerRootDir}}')
+RUNNING=$(sudo docker ps -q)
+sudo docker stop $RUNNING
+sudo sh -c "umask 077 && tar --acls --numeric-owner --exclude=volumes/metadata.db --exclude=volumes/backingFsBlockDev -czf /root/homelabarr-backup.tar.gz -C / opt/appdata opt/homelabarr/secrets opt/homelabarr/.env opt/homelabarr/apps/myapps -C $DOCKER volumes"
+sudo docker start $RUNNING
 ```
+
+It holds your apps' settings and data, your HomelabARR accounts and keys, and your own app files. Your media in `/mnt/data` is not in it. Copy `/root/homelabarr-backup.tar.gz` to another machine and keep it private.
+
+### How do I restore a backup?
+
+Restore onto a new server, before you add any apps to it. Install HomelabARR first and put the backup at `/root/homelabarr-backup.tar.gz`.
+
+!!! danger "This replaces what is on the server"
+    It overwrites the accounts, the settings, and the data of every app that is in the backup. If the server already runs apps whose data you want to keep, do not restore there.
+
+It stops everything first, so nothing is written to while it is replaced:
+
+```bash
+cd /opt/homelabarr
+DOCKER=$(sudo docker info -f '{{.DockerRootDir}}')
+sudo docker stop $(sudo docker ps -q)
+sudo docker compose -f homelabarr.yml down --volumes
+sudo docker compose -f homelabarr.yml up --no-start
+sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C / opt
+sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C $DOCKER volumes
+sudo docker compose -f homelabarr.yml up -d
+```
+
+If the server has a new address, change `CORS_ORIGIN` in `/opt/homelabarr/.env` and run the last command again. Then deploy your apps again from the dashboard. They find their old data.
 
 ### How do I update to the latest version?
 
-From the folder you installed HomelabARR in:
+Run the install command again:
 
 ```bash
-git pull
-sudo bash scripts/install-apparmor.sh   # picks up profile changes; does nothing without AppArmor
-docker compose -f homelabarr.yml pull
-docker compose -f homelabarr.yml up -d
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
 ```
 
-Your data and settings are untouched — only the app itself updates. Skipping the AppArmor step after v2.6.2 leaves deploys failing with a message that tells you to run it.
+It updates HomelabARR in `/opt/homelabarr` and restarts it. Your settings, apps and data are untouched. It also works if you installed HomelabARR by hand in that folder.
 
 ---
 
@@ -211,11 +256,10 @@ Your data and settings are untouched — only the app itself updates. Skipping t
 
 ### Can I add my own apps?
 
-Yes. Create a Docker Compose file in `apps/myapps/`:
+Yes. Create a Docker Compose file in `/opt/homelabarr/apps/myapps/`:
 
 ```yaml
-# apps/myapps/my-app.yml
-version: "3"
+# /opt/homelabarr/apps/myapps/my-app.yml
 services:
   my-app:
     image: my-image:latest
@@ -229,11 +273,11 @@ services:
       - ${APPFOLDER}/my-app:/config
 ```
 
-Refresh the dashboard and your app shows up in **My Apps**. See [CLI Bridge](cli-bridge.md) for all available `${VARIABLE}` placeholders.
+Restart HomelabARR (`sudo docker restart homelabarr-backend`), refresh the dashboard, and your app shows up in **My Apps**. See [CLI Bridge](cli-bridge.md) for all available `${VARIABLE}` placeholders.
 
 ### How does authentication work?
 
-Two options: JWT tokens (short-lived, from `/auth/login`) and API keys (`hlr_` prefix, permanent until revoked). The dashboard uses JWT. For scripts, automation, and the mobile app, use API keys. See [API Reference](api-reference.md) for full details.
+The dashboard signs you in with cookies that renew while you use it. Scripts, automation and the mobile app use API keys (`hlr_` prefix, valid until you delete them). See [API Reference](api-reference.md) for full details.
 
 ### Can I disable the login screen?
 

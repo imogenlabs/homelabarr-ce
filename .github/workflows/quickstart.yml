@@ -30,11 +30,13 @@ jobs:
           section = re.search(r'^## (?:Quick start|Install It \(5 minutes\))\s*$([\s\S]*?)(?=^## |\Z)', readme, re.M | re.I)
           if not section:
               raise SystemExit('README quick start section not found')
-          block = re.search(r'^```bash\s*\n(.*?)^```', section.group(1), re.M | re.S)
+          blocks = re.findall(r'^```bash\s*\n(.*?)^```', section.group(1), re.M | re.S)
+          block = next((b for b in blocks if 'init-secrets.sh' in b), None)
           if not block:
-              raise SystemExit('README quick start bash block not found')
-          commands = re.sub(r'^git clone .* /opt/homelabarr\s*\n', '', block.group(1), flags=re.M)
-          commands = re.sub(r'^cd /opt/homelabarr\s*\n', '', commands, flags=re.M)
+              raise SystemExit('README install by hand block not found')
+          # This job tests images built from this checkout, so it skips Docker and the download.
+          # walkthrough.yml follows every line on a fresh machine.
+          commands = re.sub(r'^.*(get\.docker\.com|/opt/homelabarr).*\n', '', block, flags=re.M)
           Path('/tmp/readme-quickstart.sh').write_text('set -euo pipefail\n' + commands)
           PY
           bash /tmp/readme-quickstart.sh

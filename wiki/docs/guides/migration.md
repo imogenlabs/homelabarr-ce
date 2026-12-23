@@ -45,23 +45,10 @@ Figure out which platform you're coming from, because the migration steps are sl
 Don't stop your old containers yet. Install CE alongside them first so you can verify it works.
 
 ```bash
-# Get the code
-git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
-cd /opt/homelabarr
-
-# Create the secrets (prints the initial admin password)
-bash scripts/init-secrets.sh
-
-# Set the dashboard address (plain http:// needs ALLOW_PLAIN_HTTP=true)
-export CORS_ORIGIN=http://$(hostname -I | awk '{print $1}'):8084
-export ALLOW_PLAIN_HTTP=true
-
-# Start the CE dashboard
-sudo bash scripts/install-apparmor.sh   # AppArmor hosts only
-docker compose -f homelabarr.yml up -d
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
 ```
 
-Open `http://your-server-ip:8084` in your browser. You should see the sign-in page; once you sign in, the dashboard shows thousands of apps.
+Open the address it prints and sign in with the password it prints. The dashboard shows thousands of apps.
 
 !!! tip "Just checking"
     At this point, your OLD containers are still running. CE is running alongside them. Nothing has changed yet. You're just making sure CE starts up properly before touching anything.
@@ -173,7 +160,7 @@ Click your platform to expand the instructions:
     docker stop traefik && docker rm traefik
     ```
 
-    Then deploy fresh Traefik through CE's dashboard (System & Utilities → Traefik).
+    Then set up a current Traefik with the [Traefik guide](traefik-setup.md).
 
     Cloudbox uses a specific media path structure:
 
@@ -199,7 +186,7 @@ Click your platform to expand the instructions:
 
     1. Create the CE network: `docker network create proxy`
     2. Install CE alongside PGBlitz (see Step 1 above)
-    3. Deploy fresh Traefik through CE — don't try to keep Traefik v1
+    3. Set up a current Traefik with the [Traefik guide](traefik-setup.md). Don't try to keep Traefik v1
     4. Migrate apps one at a time
 
     **Cloud storage:** PGBlitz was built around Google Drive + rclone. If you're still using cloud storage, your rclone mounts at `/mnt` will continue working with CE. To move to local NAS storage instead, see [Moving from Cloud to Local](#moving-from-cloud-to-local-storage) below.

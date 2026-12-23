@@ -1,17 +1,21 @@
 # Configuration
 
-HomelabARR uses environment variables to control how it runs. Set them before starting the containers.
+HomelabARR reads its settings from `/opt/homelabarr/.env`. The installer creates that file. After changing it, apply the change:
+
+```bash
+cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d
+```
 
 ---
 
 ## Required Setup
 
-Two things are required. Without them, the stack won't start:
+The [one-line install](quick-start.md) does both of these for you. If you install by hand, HomelabARR won't start without them:
 
 | What | Why | How |
 |------|-----|-----|
 | `./secrets/` files | The JWT signing keys, the initial admin password, and the database key are read from files, not environment variables | `bash scripts/init-secrets.sh` (run once, from `/opt/homelabarr`) |
-| `CORS_ORIGIN` | The exact address you open the dashboard at, e.g. `http://192.0.2.100:8084` or `https://homelabarr.example.com` | `export CORS_ORIGIN=http://YOUR-SERVER-IP:8084` |
+| `CORS_ORIGIN` | The exact address you open the dashboard at, e.g. `http://192.0.2.100:8084` or `https://homelabarr.example.com` | A line in `.env`: `CORS_ORIGIN=http://YOUR-SERVER-IP:8084` |
 
 You don't need `JWT_SECRET` or `DOCKER_GID` with the shipped `homelabarr.yml`. The JWT key comes from `./secrets/jwt_key_current`, and the backend reaches Docker through the bundled socket proxy.
 
@@ -25,11 +29,7 @@ Optional, but useful:
 |----------|---------|-------------|
 | `ALLOW_PLAIN_HTTP` | `false` | Set to `true` only if you open the dashboard at a plain `http://` address with no HTTPS proxy in front. It drops the `Secure` flag from login cookies (otherwise the browser discards them and you can't stay logged in), and turns off HSTS and the CSP `upgrade-insecure-requests` directive. Use it on a trusted LAN only. |
 | `FRONTEND_PORT` | `8084` | Port for the web dashboard |
-| `BACKEND_PORT` | `8092` | Port for the API server |
-| `TZ` | `UTC` | Your timezone (e.g., `America/New_York`, `Europe/London`) |
 | `AUTH_ENABLED` | `true` | Set to `false` to disable the login screen |
-| `AUDIT_ANCHOR_KEY` | falls back to `JWT_SECRET` | Signs the tamper-evident audit log's out-of-band chain-tip anchor. Leave unset to reuse `JWT_SECRET`; set a dedicated random value (`openssl rand -hex 32`) to keep audit integrity independent of JWT key rotation. |
-| `DEMO_MODE` | `false` | Only for a public demo where everyone shares one login. Set to `true` and the server refuses changes to accounts — password changes, creating or deleting users, minting or revoking API keys, and setting up or disabling MFA — so no visitor can lock everyone else out. Everything else, including the app catalog, containers and logs, works normally. Leave it unset on a real install. |
 | `ANALYTICS` | `on` | Frontend only. Anonymous usage data (install count, version, page views, masked clicks, deploys) goes to the project through your dashboard's own address. Set to `off` to send nothing. What is sent is listed in [PRIVACY.md](https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md). |
 
 !!! danger "Don't disable auth on a networked server"
@@ -39,64 +39,41 @@ Optional, but useful:
 
 ## App Settings
 
-These get injected into app templates when you deploy:
+Every app you deploy gets these:
 
-| Variable | Default | What it does |
+| Setting | Value | What it does |
 |----------|---------|-------------|
+| `TZ` | The `TZ` line in `/opt/homelabarr/.env`, or `UTC` | The app's timezone, such as `America/New_York` |
 | `APPFOLDER` | `/opt/appdata` | Where deployed apps store their data |
 | `POOL_ROOT` | `/mnt` | Shared storage root for media and downloads |
-| `ID` | `1000` | The user/group ID containers run as |
-| `DOMAIN` | `localhost` | Your domain name (only used in Traefik mode) |
-| `DOCKERNETWORK` | `bridge` or `proxy` | Set automatically based on deploy mode |
+| `ID` | `1000` | The user and group the app runs as |
+| `DOMAIN` | What you type in the Deploy dialog | Your domain name (only used in Traefik mode) |
 
-Media apps save under `POOL_ROOT/data` (`/mnt/data` by default). If it is missing, Docker creates it owned by root, and apps that run as user 1000 cannot save there. Create it yourself with `sudo install -d -o 1000 -g 1000 /mnt/data`.
+Changed `TZ`? Deploy an app again to give it the new timezone. The installer sets it to your server's own timezone.
 
-You don't usually need to change these manually — the deploy modal lets you customize them per app.
-
----
-
-## Advanced Variables
-
-Rarely needed, but here if you need them:
-
-| Variable | Default | What it does |
-|----------|---------|-------------|
-| `CLI_BRIDGE_HOST_PATH` | `/opt/homelabarr` | Path to the repo (must contain `apps/` for `apps/myapps/` and `traefik/`) |
-| `CATALOG_PATH` | `<CLI_BRIDGE_HOST_PATH>/catalog` (`/app/catalog` in the image) | Path to the downloaded app catalog (installed by `node scripts/fetch-catalog.mjs`) |
-
----
-
-## Using a .env File (Recommended)
-
-Instead of typing `export` commands every time — which only last until you close your terminal — save your settings in a `.env` file next to your `homelabarr.yml`:
+Media apps save under `/mnt/data`. The installer creates it. If you install by hand, create it yourself, or apps that run as user 1000 cannot save there:
 
 ```bash
-# Required (secrets live in ./secrets/, created by scripts/init-secrets.sh)
+sudo install -d -o 1000 -g 1000 /mnt/data
+```
+
+---
+
+## Example .env File
+
+```
+# The address you open the dashboard at
 CORS_ORIGIN=http://192.0.2.100:8084
+FRONTEND_PORT=8084
+
+# The timezone your apps use
+TZ=America/New_York
 
 # Only for a plain http:// address with no HTTPS proxy in front
 ALLOW_PLAIN_HTTP=true
-
-# Recommended
-TZ=America/New_York
-APPFOLDER=/opt/appdata
 ```
 
-!!! warning "Keep .env out of git"
-    Add `.env` to your `.gitignore`. Keep `./secrets/` out of git as well; it holds your signing keys and admin password. Use `.env.example` with placeholder values if you want to template it:
-    
-    ```bash
-    cp .env .env.example
-    # Replace real values with placeholders in .env.example
-    # Then: git add .env.example (commit this)
-    #       git ignore .env (never commit this)
-    ```
-
-Start HomelabARR with your .env file:
-
-```bash
-docker compose -f homelabarr.yml --env-file .env up -d
-```
+Git already ignores `.env` and `secrets/`, so updating HomelabARR never touches or shares them.
 
 ---
 
@@ -115,12 +92,13 @@ docker compose -f homelabarr.yml --env-file .env up -d
 
 Each app gets its own folder. **This is what you back up.**
 
-**HomelabARR's own data** (user accounts, sessions) lives in two Docker volumes:
+**HomelabARR's own data** lives in three Docker volumes:
 
-- `homelabarr-data` — app data and logs
-- `homelabarr-config` — user accounts, API keys, and sessions (`/app/server/config/`)
+- `homelabarr-config`: user accounts, API keys, and sessions
+- `homelabarr-data`: app data and logs
+- `homelabarr-activity`: the activity log
 
-Both persist across container restarts and updates automatically.
+They persist across restarts and updates. To back everything up, see the [FAQ](faq.md#how-do-i-back-up-everything).
 
 ---
 
@@ -129,24 +107,20 @@ Both persist across container restarts and updates automatically.
 Your passwords are never stored in plain text.
 
 - **Passwords** are hashed with **bcrypt (12 rounds)** before writing to disk. The stored value looks like `$2a$12$xK9...` — not reversible.
-- **JWT tokens** are signed with your `JWT_SECRET` environment variable and expire after 24 hours.
+- **Sign-in sessions** are signed with the key in `secrets/jwt_key_current`. The dashboard renews them while you use it.
 - **API keys** are generated with `crypto.randomBytes(32)` — 256 bits of cryptographic randomness, prefixed with `hlr_`.
 - **Sessions** use random IDs via `crypto.randomBytes(12)` and are invalidated on logout.
 
 All auth data is stored in `/app/server/config/` inside the backend container, persisted by the `homelabarr-config` volume.
 
-!!! warning "Set a real JWT_SECRET"
-    The install instructions use `openssl rand -base64 32` to generate a secret. If you skip this step, a random key is generated on each container start — which means **all user sessions invalidate on every restart**. Set it once and keep it.
+!!! warning "Keep the secrets folder"
+    `/opt/homelabarr/secrets/` holds the keys that protect your accounts. Back it up with your data, and never share it.
 
 ---
 
-## Docker Socket Security
+## Docker Access
 
-The backend mounts `/var/run/docker.sock` so it can deploy and manage containers. This gives it control over Docker on your server.
-
-For most homelabs, this is fine and expected. If you want to limit what it can do, consider [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) — it sits between HomelabARR and Docker and lets you allow only the API calls you want.
-
-If the Docker socket isn't available (e.g., testing without Docker), the backend still starts in catalog-only mode — you can browse apps but can't deploy or manage containers.
+HomelabARR never touches the Docker socket itself. A small proxy container, `homelabarr-socket-proxy`, sits in between and allows only the Docker calls the dashboard needs. See [Security](security.md).
 
 ---
 

@@ -146,6 +146,7 @@ services:
       - CORS_ORIGIN=${CORS_ORIGIN:?CORS_ORIGIN must be set to your public domain}
       - DOCKER_HOST=tcp://socket-proxy:2375
       - CLI_BRIDGE_PATH=/homelabarr
+      - TZ=${TZ:-UTC}  # given to every app you deploy
       - CLI_INTEGRATION_ENABLED=true
       - AUTH_ENABLED=${AUTH_ENABLED:-true}
       - TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS:-1}
@@ -162,6 +163,8 @@ services:
       - ALLOW_PLAIN_HTTP=${ALLOW_PLAIN_HTTP:-false}
     volumes:
       - ${CLI_BRIDGE_HOST_PATH:-/opt/homelabarr}:/homelabarr:ro
+      # Your own apps. The backend reads this folder, not the copy in its image.
+      - ${CLI_BRIDGE_HOST_PATH:-/opt/homelabarr}/apps/myapps:/app/apps/myapps:ro
       - homelabarr-data:/app/data
       - homelabarr-config:/app/server/config
       - homelabarr-activity:/app/server/activity-data

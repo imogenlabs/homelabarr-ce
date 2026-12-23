@@ -1,6 +1,6 @@
 # Mobile App
 
-HomelabARR Mobile is an optional companion app for iOS and Android. It connects to your existing CE server — same dashboard, same app catalog, same login — but native on your phone.
+HomelabARR Mobile is an optional companion app for iPhone and iPad. Android is coming soon. It connects to your existing CE server — same dashboard, same app catalog, same login — but native on your phone.
 
 !!! info "The mobile app is optional"
     It doesn't run any extra backend services. Your CE server keeps running exactly as it does now. The app is just a convenient way to check on things without opening a laptop.
@@ -19,8 +19,8 @@ HomelabARR Mobile is an optional companion app for iOS and Android. It connects 
 
 | Platform | Status | Price |
 |---|---|---|
-| **iOS** (App Store) | TestFlight beta available | $4.99 one-time |
-| **Android** (Google Play) | APK available, Play Store submission pending | $4.99 one-time |
+| **iPhone and iPad** | [On the App Store](https://apps.apple.com/us/app/homelabarr-mobile/id6761244772) | $4.99 one-time |
+| **Android** | Coming soon | $4.99 one-time |
 | **Build from source** | Always free | [github.com/imogenlabs/homelabarr-mobile](https://github.com/imogenlabs/homelabarr-mobile) |
 
 !!! info "Why $4.99?"
@@ -49,7 +49,7 @@ This is whatever URL you use to access CE in a browser:
 Generate one from the CE dashboard: click your username → **API Keys** → **Generate New Key**. Copy the `hlr_` key and paste it into the app.
 
 !!! warning "Revoke unused keys"
-    API keys give full access to your CE instance. If you stop using a device, revoke its key from the dashboard — Settings → API Keys → Delete.
+    API keys give full access to your CE instance. If you stop using a device, revoke its key from the dashboard — click your username, then **API Keys**, then delete it.
 
 ### 3. Tap Connect
 
@@ -76,7 +76,7 @@ The app validates the URL, checks the connection, and loads your dashboard.
 
 - **Built with:** React Native + Expo
 - **Storage:** Server URL and API key stored on-device via AsyncStorage — not sent anywhere
-- **Platforms:** iOS 15+ and Android 10+
+- **Platforms:** iPhone and iPad. Android is coming soon
 - **Source:** [github.com/imogenlabs/homelabarr-mobile](https://github.com/imogenlabs/homelabarr-mobile)
 
 ## Try the Demo

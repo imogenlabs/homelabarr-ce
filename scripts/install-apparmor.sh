@@ -10,6 +10,8 @@ cat >/etc/apparmor.d/homelabarr-backend <<'EOF'
 profile homelabarr-backend flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
   #include <abstractions/nameservice>
+  # Node reads this as it starts. Newer AppArmor allows it in abstractions/base; Debian 12's does not.
+  /etc/ssl/openssl.cnf r,
   network,
   /usr/bin/dumb-init ix,
   /bin/bash ix,

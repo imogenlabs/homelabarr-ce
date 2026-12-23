@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Runs the API guide's own examples against a running install, with a real key.
+set -uo pipefail
+ip=$(hostname -I | awk '{print $1}'); base=http://$ip:8084; jar=$(mktemp)
+printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" |
+  curl -s -o /dev/null -c "$jar" -H "Origin: $base" -H 'Content-Type: application/json' --data-binary @- "$base/api/auth/login"
+csrf=$(awk '$6 == "hl_csrf" {print $7}' "$jar")
+HLR_KEY=$(curl -s -b "$jar" -H "Origin: $base" -H 'X-Requested-With: XMLHttpRequest' -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' -d '{"name":"walkthrough"}' "$base/api/auth/api-keys" | grep -oE 'hlr_[A-Za-z0-9_-]+' | head -1)
+[[ $HLR_KEY == hlr_* ]] || { echo "CHECK FAILED: no API key"; exit 1; }
+python3 - "$1" > api-examples.txt <<'P' || { echo "CHECK FAILED: cannot read the examples"; exit 1; }
+import re, sys
+for b in re.findall(r'^```bash\s*\n(.*?)^```', open(sys.argv[1]).read(), re.M | re.S):
+    print(re.sub(r"\\\n\s*", ' ', re.sub(r"'\{\n.*?\}'", lambda m: ' '.join(m.group(0).split()), b, flags=re.S)))
+P
+failed=0 ran=0 deployment='' key=''
+while IFS= read -r line; do
+  [[ $line == curl* ]] || continue
+  [[ $line == *hlr_your_key* ]] && continue
+  case $line in
+    # The page starts a stopped container; Jellyfin is running until the example after it.
+    *CONTAINER_ID/start) sudo docker stop jellyfin >/dev/null ;;
+    # Something nobody misses.
+    *DELETE*CONTAINER_ID) sudo docker create --name spare ghcr.io/imogenlabs/homelabarr-frontend:latest >/dev/null; line=${line/CONTAINER_ID/spare} ;;
+  esac
+  line=${line//YOUR-SERVER-IP/$ip}; line=${line//CONTAINER_ID/jellyfin}
+  line=${line//YOUR_ID/$deployment}; line=${line//KEY_ID/$key}
+  code=$(eval "${line/curl/curl -s -m 60 -o /tmp/api.out -w '%{http_code}'}")
+  ran=$((ran + 1))
+  [[ $line == */api/deploy\ * ]] && deployment=$(grep -oE '"deploymentId":"[^"]+' /tmp/api.out | cut -d'"' -f4)
+  [[ $line == *POST*/auth/api-keys\ * ]] && key=$(grep -oE '"id":"[^"]+' /tmp/api.out | head -n 1 | cut -d'"' -f4)
+  if [[ $code == 2* ]]; then echo "ok: $code ${line:0:110}"; else echo "FAILED: $code $line"; head -c 300 /tmp/api.out; echo; failed=1; fi
+done < api-examples.txt
+[[ $ran -ge 15 ]] || { echo "CHECK FAILED: only $ran examples ran"; exit 1; }
+exit $failed
