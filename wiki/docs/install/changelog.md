@@ -15,6 +15,16 @@ Latest releases and what changed in each.
 
 ---
 
+## [v2.7.2] - 2026-12-23
+
+### 🐛 Bug Fixes
+
+- install App Store apps the way their templates expect by @smashingtags in #781
+
+### 📦 Other
+
+- prepare v2.7.2 and fix the demo reset check by @smashingtags in #782
+
 ## [v2.7.1] - 2026-12-22
 
 ### 🐛 Bug Fixes
