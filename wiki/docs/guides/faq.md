@@ -220,11 +220,17 @@ It holds your apps' settings and data, your HomelabARR accounts and keys, and yo
 
 ### How do I restore a backup?
 
-On a new server, install HomelabARR first and put the backup at `/root/homelabarr-backup.tar.gz`. Then run this. It replaces the accounts and settings that are there now:
+Restore onto a new server, before you add any apps to it. Install HomelabARR first and put the backup at `/root/homelabarr-backup.tar.gz`.
+
+!!! danger "This replaces what is on the server"
+    It overwrites the accounts, the settings, and the data of every app that is in the backup. If the server already runs apps whose data you want to keep, do not restore there.
+
+It stops everything first, so nothing is written to while it is replaced:
 
 ```bash
 cd /opt/homelabarr
 DOCKER=$(sudo docker info -f '{{.DockerRootDir}}')
+sudo docker stop $(sudo docker ps -q)
 sudo docker compose -f homelabarr.yml down --volumes
 sudo docker compose -f homelabarr.yml up --no-start
 sudo tar --acls --numeric-owner -xzf /root/homelabarr-backup.tar.gz -C / opt
