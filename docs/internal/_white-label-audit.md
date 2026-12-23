@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1787
+**Total brand references found:** 1809
 
 ---
 
@@ -228,7 +228,7 @@
 
 ## Install & utility scripts
 
-**92 references**
+**95 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -323,11 +323,14 @@
 | `scripts/test/test-ecosystem.sh` | 1 x | `    if docker network inspect homelabarr > /dev/null 2>&1; then` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `    if docker ps --filter "name=homelabarr_backend" --format "{{.Names}}" \| grep -q "homelabarr_backend"; then` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `    if docker ps --filter "name=homelabarr_backend" --format "{{.Ports}}" \| grep -q "8092"; then` |
+| `scripts/update-docker-hub.mjs` | 1 x | `  'homelabarr-backend': 'Your homelab, one App Store. The server behind HomelabARR. Free and open source.',` |
+| `scripts/update-docker-hub.mjs` | 1 x | `  'homelabarr-frontend': 'Your homelab, one App Store. The HomelabARR dashboard. Free and open source.',` |
+| `scripts/update-docker-hub.mjs` | 1 x | `const NAMESPACE = 'smashingtags';` |
 | `scripts/validate-templates.sh` | 1 x | `RESULTS_DIR="/tmp/homelabarr-validate"` |
 
 ## Root documentation
 
-**97 references**
+**98 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -400,12 +403,13 @@
 | `README.md` | 1 x | `  --certificate-identity-regexp '^https://github.com/imogenlabs/homelabarr-ce/' \` |
 | `README.md` | 1 x | `  <a href="https://github.com/imogenlabs/homelabarr-ce">` |
 | `README.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:latest` |
-| `README.md` | 1 x | `**[Live demo](https://demo.homelabarr.com)** · **[Docs](https://wiki.homelabarr.com)** · **[Install](https://wiki.home` |
+| `README.md` | 1 x | `**[Live demo](https://demo.homelabarr.com)** · **[Compare](https://homelabarr.com/compare)** · **[Docs](https://wiki.h` |
 | `README.md` | 1 x | `- **After changing '.env':** run 'sudo docker compose -f homelabarr.yml up -d' again.` |
 | `README.md` | 1 x | `All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/).` |
 | `README.md` | 1 x | `Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setu` |
 | `README.md` | 1 x | `Details: [architecture](https://wiki.homelabarr.com/guides/architecture/).` |
 | `README.md` | 1 x | `More options and building from source: [install guide](https://wiki.homelabarr.com/guides/quick-start/).` |
+| `README.md` | 1 x | `The demo signs you in by itself and resets every 30 minutes. Choosing between systems? See how HomelabARR [compares with` |
 | `README.md` | 1 x | `[![Discord](https://img.shields.io/discord/1334411584927301682?style=flat-square&label=discord&color=18181b)](https://di` |
 | `README.md` | 1 x | `[![Release](https://img.shields.io/github/v/release/imogenlabs/homelabarr-ce?style=flat-square&label=release&color=18181` |
 | `README.md` | 1 x | `cd /opt/homelabarr` |
@@ -543,7 +547,7 @@
 | `wiki/docs/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.17, 0.115, 'homelabarr-data', fontsize=8,` |
 | `wiki/docs/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.5, 0.97, 'HOMELABARR CE  --  SYSTEM ARCHITECTURE',` |
 | `wiki/docs/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.99, 0.015, 'homelabarr.com  \|  Imogen Labs',` |
-| `wiki/docs/index.md` | 1 x | `- [Demo](https://demo.homelabarr.com) — Try it live (login: admin/admin)` |
+| `wiki/docs/index.md` | 1 x | `- [Demo](https://demo.homelabarr.com) — Try it live, no sign-in needed` |
 | `wiki/docs/index.md` | 1 x | `- [Discord](https://discord.gg/Pc7mXX786x) — Get help, share your setup` |
 | `wiki/docs/index.md` | 1 x | `- [GitHub](https://github.com/imogenlabs/homelabarr-ce)` |
 | `wiki/docs/index.md` | 1 x | `- [HomelabARR](https://homelabarr.com) — Product home` |
@@ -899,7 +903,7 @@
 
 ## Other
 
-**946 references**
+**964 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -1725,6 +1729,24 @@
 | `docs/demo-reset.md` | 1 x | `\| Script \| '/usr/local/bin/homelabarr-demo-reset' \|` |
 | `docs/demo-reset.md` | 1 x | `\| Timer \| '/etc/systemd/system/homelabarr-demo-reset.timer', at ':07' and ':37' \|` |
 | `docs/demo-reset.md` | 1 x | `\| Unit \| '/etc/systemd/system/homelabarr-demo-reset.service' \|` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `**[Try the live demo](https://demo.homelabarr.com)** · [Website](https://homelabarr.com) · [Docs](https://wiki.homelab` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Choosing between systems?** [Compare HomelabARR with CasaOS, Umbrel and Unraid](https://homelabarr.com/compare).` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Help:** [Discord](https://discord.gg/Pc7mXX786x) or [r/homelabarr](https://www.reddit.com/r/homelabarr/).` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Security:** [how to report a problem](https://github.com/imogenlabs/homelabarr-ce/blob/main/SECURITY.md).` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Usage data:** HomelabARR sends anonymous usage data unless you set 'ANALYTICS=off'. [See exactly what is sent](https` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- The same images are on GitHub: 'ghcr.io/imogenlabs/homelabarr-backend'.` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `This is the server behind the dashboard. It reads the app catalog, deploys and manages your apps, and handles sign-in. I` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `Want to do each step yourself? Follow the [install guide](https://wiki.homelabarr.com/guides/quick-start/).` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh \| sudo bash` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `**[Try the live demo](https://demo.homelabarr.com)** · [Website](https://homelabarr.com) · [Docs](https://wiki.homelab` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Choosing between systems?** [Compare HomelabARR with CasaOS, Umbrel and Unraid](https://homelabarr.com/compare).` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Help:** [Discord](https://discord.gg/Pc7mXX786x) or [r/homelabarr](https://www.reddit.com/r/homelabarr/).` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Security:** [how to report a problem](https://github.com/imogenlabs/homelabarr-ce/blob/main/SECURITY.md).` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Usage data:** HomelabARR sends anonymous usage data unless you set 'ANALYTICS=off'. [See exactly what is sent](https` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- The same images are on GitHub: 'ghcr.io/imogenlabs/homelabarr-frontend'.` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `This is the dashboard you open in your browser. It needs [homelabarr-backend](https://hub.docker.com/r/smashingtags/home` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `Want to do each step yourself? Follow the [install guide](https://wiki.homelabarr.com/guides/quick-start/).` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh \| sudo bash` |
 | `docs/dr-drill.sh` | 1 x | `  echo "Usage: $0 <path/to/homelabarr.STAMP.db> <path/to/secrets.STAMP.tar.zst>"` |
 | `docs/dr-drill.sh` | 1 x | `docker cp "$BACKUP_DB" homelabarr-backend:/app/data/homelabarr.db` |
 | `docs/fail2ban/homelabarr-jail.conf` | 1 x | `           /var/lib/docker/volumes/*homelabarr-activity*/_data/audit.jsonl` |
