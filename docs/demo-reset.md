@@ -2,8 +2,8 @@
 
 Keeps `demo.homelabarr.com` usable by strangers.
 
-The demo is deliberately open. `DEFAULT_ADMIN_PASSWORD` is `admin` and the login screen
-tells visitors so (`src/components/LoginModal.tsx`). That is the point — it is the front
+The demo is deliberately open. It signs visitors in by itself (`POST /auth/demo`, which
+exists only when `DEMO_MODE` is on), and `DEFAULT_ADMIN_PASSWORD` is `admin`. That is the point — it is the front
 door for the Unraid Community Apps listing (~34k pulls) and looking around should cost
 nothing.
 

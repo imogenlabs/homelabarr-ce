@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch, apiFetchRaw } from '../lib/api';
 import { track } from '../lib/analytics';
+import { demoSignIn, rememberDemoSignOut } from '../lib/demo';
 import { AuthContext, type User } from './AuthContext';
 
 // What /auth/me said: signed in, signed out, or "too many requests, ask again later".
@@ -36,9 +37,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { status: 'wait', retryAfterMs: retryAfterMs(res) };
       }
     } catch { /* network error: treat as signed out, as before */ }
-    setUser(null);
+    const visitor = await demoSignIn();
+    setUser(visitor);
     setLoading(false);
-    return { status: 'out' };
+    return { status: visitor ? 'in' : 'out' };
   }, []);
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         retryTimer = setTimeout(run, 1500);
       }
     });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- async session bootstrap: checkAuth sets user/loading on resolve, with a 1500ms cold-load retry and a Retry-After wait on 429. This is the documented "subscribe to an external system" effect shape; no cleaner idiom without a data-fetching library.
+    // Async session bootstrap: checkAuth sets user/loading on resolve, with a 1500ms cold-load retry and a Retry-After wait on 429.
     run();
     return () => {
       cancelled = true;
@@ -66,7 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [checkAuth]);
 
   useEffect(() => {
-    const handler = () => setUser(null);
+    // The demo resets every 30 minutes, which ends every session. Sign the visitor
+    // back in there; everywhere else this shows the sign-in page.
+    const handler = () => {
+      setUser(null);
+      demoSignIn().then(visitor => { if (visitor) setUser(visitor); });
+    };
     window.addEventListener('hl-session-dead', handler);
     return () => window.removeEventListener('hl-session-dead', handler);
   }, []);
@@ -96,6 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
     } catch { /* ignore */ }
+    rememberDemoSignOut();
     setUser(null);
   };
 

@@ -14,7 +14,9 @@
 // behaves exactly as it did before this file existed. Only the literal strings
 // "true" and "1" turn it on.
 //
-// IT ONLY EVER ADDS A REFUSAL. It never relaxes an existing check. Mount it
+// THE GUARD ONLY EVER ADDS A REFUSAL. It never relaxes an existing check. (The one
+// thing demo mode opens is POST /auth/demo, which signs a visitor in to the demo's
+// public account and answers 404 when demo mode is off.) Mount it
 // AFTER requireAuth / requireRole on protected routes, so an unauthenticated
 // caller still gets the 401 it has always got, and the refusal only ever
 // replaces a would-be success.
