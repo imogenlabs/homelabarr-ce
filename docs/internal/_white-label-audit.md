@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1809
+**Total brand references found:** 1811
 
 ---
 
@@ -41,7 +41,7 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**30 references**
+**31 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -65,6 +65,7 @@
 | `server/progress-stream.test.js` | 1 x | `      .mockReturnValue({ corsOrigin: ['https://demo.homelabarr.com'] });` |
 | `server/progress-stream.test.js` | 1 x | `    expect(ok.headers['Access-Control-Allow-Origin']).toBe('https://demo.homelabarr.com');` |
 | `server/progress-stream.test.js` | 1 x | `    mgr.addClient('ok', ok, fakeReq({ origin: 'https://demo.homelabarr.com' }));` |
+| `server/regression/install-download-retry.regression.test.js` | 1 x | `  expect(read('homelabarr.yml')).toMatch(/image: ghcr\.io\/linuxserver\/socket-proxy:[\d.]+@sha256:[0-9a-f]{64}/);` |
 | `server/regression/plain-http-switch.regression.test.js` | 1 x | `    const compose = fs.readFileSync(path.join(root, 'homelabarr.yml'), 'utf8');` |
 | `server/regression/root-start.regression.test.js` | 1 x | `    const mounted = [...read('homelabarr.yml').matchAll(/^\s+- homelabarr-[a-z]+:(\/app\/[^\s:]+)/gm)]` |
 | `server/regression/root-start.regression.test.js` | 1 x | `  it('fixes ownership of every data volume homelabarr.yml mounts into the backend', () => {` |
@@ -228,7 +229,7 @@
 
 ## Install & utility scripts
 
-**95 references**
+**96 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -237,9 +238,10 @@
 | `install-remote.sh` | 1 x | `      done < <(docker inspect -f '{{range .Mounts}}{{println .Destination .Source}}{{end}}' homelabarr-backend 2>/dev/nu` |
 | `install-remote.sh` | 1 x | `      fail "it was downloaded but did not start. The messages above say why. Help: https://discord.gg/Pc7mXX786x"` |
 | `install-remote.sh` | 1 x | `    [[ $(docker inspect -f '{{.State.Health.Status}}' homelabarr-backend 2>/dev/null) == healthy ]]; do` |
+| `install-remote.sh` | 1 x | `    docker compose -f homelabarr.yml pull -q && return` |
 | `install-remote.sh` | 1 x | `    port=${port:-$(docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{if and .HostIp (ne .HostIp ` |
 | `install-remote.sh` | 1 x | `    running=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' homelabarr-backend 2>/dev/null \|\| true)` |
-| `install-remote.sh` | 1 x | `  docker compose -f homelabarr.yml pull -q` |
+| `install-remote.sh` | 1 x | `  docker compose -f homelabarr.yml pull -q \|\|` |
 | `install-remote.sh` | 1 x | `  docker compose -f homelabarr.yml up -d --quiet-pull` |
 | `install-remote.sh` | 1 x | `  if [[ -z $(docker ps -q --filter name=homelabarr-frontend) ]] && (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; then` |
 | `install-remote.sh` | 1 x | `  install -m 755 .installer/homelabber /usr/local/bin/homelabarr-cli` |
