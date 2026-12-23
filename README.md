@@ -52,34 +52,47 @@ flowchart LR
 
 ## Quick start
 
-You need a Linux machine with Docker and `setfacl` (the `acl` package). No Docker yet? Run `curl -fsSL https://get.docker.com | sh` first.
+On a Linux server (Ubuntu, Debian or Fedora), run:
 
 ```bash
-# 1. Clone
-git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
+```
+
+It installs Docker if you don't have it, starts HomelabARR, and prints the address to open and your first password. It asks nothing. [Read the script](install-remote.sh) first if you like. To update later, run the same command again.
+
+### Install by hand
+
+The same steps, one at a time, on Ubuntu or Debian:
+
+```bash
+# 1. Install Docker and the two tools the setup needs
+curl -fsSL https://get.docker.com | sudo sh
+sudo apt-get install -y git acl
+
+# 2. Download HomelabARR
+sudo git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
+sudo chown -R "$USER": /opt/homelabarr
 cd /opt/homelabarr
 
-# 2. Create the secrets (the initial admin password is printed)
+# 3. Create the secrets (the first admin password is printed)
 bash scripts/init-secrets.sh
 
-# 3. Create the shared media folder that Sonarr, Radarr and similar apps save to
+# 4. Create the shared media folder that Sonarr, Radarr and similar apps save to
 sudo install -d -o 1000 -g 1000 /mnt/data
 
-# 4. Set the dashboard address. It opens at plain http://<ip>:8084, so also
-#    allow plain HTTP (skip that line if an HTTPS reverse proxy sits in front)
-export CORS_ORIGIN=http://$(hostname -I | awk '{print $1}'):8084
-export ALLOW_PLAIN_HTTP=true
+# 5. Save the address you will open. Plain http:// also needs ALLOW_PLAIN_HTTP
+echo "CORS_ORIGIN=http://$(hostname -I | awk '{print $1}'):8084" > .env
+echo "ALLOW_PLAIN_HTTP=true" >> .env
 
-# 5. Install the AppArmor profiles (AppArmor hosts only), then start
+# 6. Install the AppArmor profiles (does nothing without AppArmor), then start
 sudo bash scripts/install-apparmor.sh
-docker compose -f homelabarr.yml up -d
+sudo docker compose -f homelabarr.yml up -d
 ```
 
 Open `http://your-server-ip:8084`. Log in as `admin` with the password printed by `scripts/init-secrets.sh` (also saved in `./secrets/default_admin_password`), then change it.
 
-- **HTTPS:** behind Traefik, Caddy or another HTTPS proxy, leave out `ALLOW_PLAIN_HTTP` and set `CORS_ORIGIN` to your `https://` address. Only use `ALLOW_PLAIN_HTTP=true` on a network you trust.
-- **Keep the settings:** put `CORS_ORIGIN` (and `ALLOW_PLAIN_HTTP`) in a `.env` file next to `homelabarr.yml`.
-- **Update:** from the HomelabARR folder, `git pull && sudo bash scripts/install-apparmor.sh`, then `docker compose -f homelabarr.yml pull && docker compose -f homelabarr.yml up -d`. Re-running the AppArmor script picks up profile changes; on hosts without AppArmor it does nothing.
+- **HTTPS:** behind Traefik, Caddy or another HTTPS proxy, set `CORS_ORIGIN` in `.env` to your `https://` address and remove the `ALLOW_PLAIN_HTTP` line. Only use `ALLOW_PLAIN_HTTP=true` on a network you trust.
+- **After changing `.env`:** run `sudo docker compose -f homelabarr.yml up -d` again.
 
 More options and building from source: [install guide](https://wiki.homelabarr.com/guides/quick-start/).
 

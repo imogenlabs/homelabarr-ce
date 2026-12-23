@@ -37,7 +37,7 @@ Set it up once — every new app you deploy in Traefik mode gets its own URL aut
 Traefik and your apps need to share a network:
 
 ```bash
-docker network create proxy
+sudo docker network create proxy
 ```
 
 One command, one time only.
@@ -60,24 +60,26 @@ For DNS records, wildcard is easiest — one record covers all subdomains:
 Create the config directory:
 
 ```bash
-mkdir -p /opt/appdata/traefik
-touch /opt/appdata/traefik/acme.json
-chmod 600 /opt/appdata/traefik/acme.json
+sudo mkdir -p /opt/appdata/traefik
+sudo touch /opt/appdata/traefik/acme.json
+sudo chmod 600 /opt/appdata/traefik/acme.json
 ```
 
-Create `traefik-compose.yml` — store your Cloudflare credentials as environment variables, not hardcoded in the file:
+Go to that folder and save your Cloudflare details in a `.env` file. Put your own email address and token in it:
 
 ```bash
-# Set these in your shell or .env file — don't put real values in the YAML
-export CF_API_EMAIL=your@email.com
-export CF_DNS_API_TOKEN=your-cloudflare-api-token
+cd /opt/appdata/traefik
+printf 'CF_API_EMAIL=your@email.com\nCF_DNS_API_TOKEN=your-cloudflare-api-token\n' | sudo tee .env > /dev/null
+sudo chmod 600 .env
 ```
+
+Create `traefik-compose.yml` in the same folder (`sudo nano traefik-compose.yml`) with this in it:
 
 ```yaml
 # traefik-compose.yml
 services:
   traefik:
-    image: traefik:v3.0
+    image: traefik:v3.6
     container_name: traefik
     restart: unless-stopped
     security_opt:
@@ -97,10 +99,12 @@ services:
       - --entrypoints.web.address=:80
       - --entrypoints.https.address=:443
       - --entrypoints.web.http.redirections.entrypoint.to=https
-      - --certificatesresolvers.dns-cloudflare.acme.dnschallenge=true
-      - --certificatesresolvers.dns-cloudflare.acme.dnschallenge.provider=cloudflare
-      - --certificatesresolvers.dns-cloudflare.acme.email=${CF_API_EMAIL}
-      - --certificatesresolvers.dns-cloudflare.acme.storage=/acme.json
+      - --providers.docker.network=proxy
+      # The apps in the catalog ask for this certificate resolver by name. Keep it as "cloudflare".
+      - --certificatesresolvers.cloudflare.acme.dnschallenge=true
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.cloudflare.acme.email=${CF_API_EMAIL}
+      - --certificatesresolvers.cloudflare.acme.storage=/acme.json
     networks:
       - proxy
 
@@ -110,12 +114,12 @@ networks:
 ```
 
 !!! warning "Keep secrets out of version control"
-    Use environment variables or a `.env` file for `CF_API_EMAIL` and `CF_DNS_API_TOKEN`. Never paste real credentials directly into a YAML file you might commit to git.
+    The `.env` file holds your Cloudflare token. Never paste the token into the YAML file or share the `.env` file.
 
 Start Traefik:
 
 ```bash
-docker compose -f traefik-compose.yml up -d
+sudo docker compose -f traefik-compose.yml up -d
 ```
 
 ## Step 4: Deploy Apps with Traefik Mode
@@ -137,7 +141,7 @@ Authelia puts a login page in front of your apps. Instead of anyone being able t
 
 ### Quick setup
 
-Add Authelia to your `traefik-compose.yml` as a separate service:
+Add two lines to the `.env` file, `DOMAIN=yourdomain.com` and `TZ=America/New_York`, with your own values. Then add Authelia to your `traefik-compose.yml` as a separate service:
 
 ```yaml
   authelia:
@@ -152,7 +156,7 @@ Add Authelia to your `traefik-compose.yml` as a separate service:
       - traefik.enable=true
       - traefik.http.routers.authelia.rule=Host(`auth.${DOMAIN}`)
       - traefik.http.routers.authelia.entrypoints=https
-      - traefik.http.routers.authelia.tls.certresolver=dns-cloudflare
+      - traefik.http.routers.authelia.tls.certresolver=cloudflare
       - traefik.http.middlewares.chain-authelia.forwardauth.address=http://authelia:9091/api/verify?rd=https://auth.${DOMAIN}
       - traefik.http.middlewares.chain-authelia.forwardauth.trustForwardHeader=true
       - traefik.http.middlewares.chain-authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Name,Remote-Email
@@ -178,7 +182,7 @@ to the container's labels. No manual config per app — HomelabARR handles it.
 
 ## CF Companion (Auto DNS)
 
-Manually adding Cloudflare DNS records every time you deploy gets old fast. Deploy **CF Companion** from the **System & Utilities** category — it watches for new containers with Traefik labels and automatically creates the DNS records. Set it once and forget it.
+Manually adding Cloudflare DNS records every time you deploy gets old fast. Search for **CF Companion** in the dashboard and deploy it — it watches for new containers with Traefik labels and automatically creates the DNS records. Set it once and forget it.
 
 ---
 

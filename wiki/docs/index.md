@@ -16,34 +16,20 @@ You shouldn't need to wrestle with Docker Compose files and YAML syntax just to 
 Whether you just bought your first server or you've been running a homelab for years, HomelabARR meets you where you are. Start with the GUI, grow into the CLI and API when you're ready.
 
 !!! info "What you need to get started"
-    A Linux server with Docker installed. That's it. If you don't have Docker yet, the [Quick Start guide](guides/quick-start.md) covers it in the first step.
+    A Linux server. That's it. The installer sets up Docker for you.
 
 !!! danger "Change the admin password"
-    `scripts/init-secrets.sh` prints a random password for `admin` (also saved in `secrets/default_admin_password`). Change it right after your first login.
+    The installer prints a random password for `admin`. Change it right after your first login.
 
 ## Quick Start
 
+On a Linux server (Ubuntu, Debian or Fedora), run:
+
 ```bash
-# 1. Clone the repo
-git clone https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
-cd /opt/homelabarr
-
-# 2. Create the secrets (prints the initial admin password)
-bash scripts/init-secrets.sh
-
-# 3. Create the shared media folder
-sudo install -d -o 1000 -g 1000 /mnt/data
-
-# 4. Set the dashboard address (plain http:// needs ALLOW_PLAIN_HTTP=true)
-export CORS_ORIGIN=http://YOUR-SERVER-IP:8084
-export ALLOW_PLAIN_HTTP=true
-
-# 5. Start HomelabARR
-sudo bash scripts/install-apparmor.sh   # AppArmor hosts only
-docker compose -f homelabarr.yml up -d
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
 ```
 
-Open **http://YOUR-SERVER-IP:8084** and log in as `admin` with the password `scripts/init-secrets.sh` printed. Then **change your password right away**.
+It installs Docker if you don't have it, starts HomelabARR, and prints the address to open and your first password. Sign in as `admin`, then **change your password right away**.
 
 → [Full Quick Start Guide](guides/quick-start.md){ .md-button .md-button--primary }
 
@@ -56,7 +42,7 @@ Open **http://YOUR-SERVER-IP:8084** and log in as `admin` with the password `scr
 - **Port Manager** — see what ports are in use, find available ones
 - **Dark mode** — automatic or manual toggle
 - **API key authentication** — generate `hlr_` prefixed keys for programmatic access
-- **Mobile app** — optional iOS/Android companion for quick monitoring on the go
+- **Mobile app** — optional iPhone and iPad companion (Android is coming soon) for quick monitoring on the go
 - **Mobile-responsive** — works on phones and tablets without the app
 
 ## App Categories

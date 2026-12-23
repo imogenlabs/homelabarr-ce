@@ -65,7 +65,7 @@ Use the **search bar** at the top to find apps by name, description, category, s
 ## Deploying an App
 
 1. Find the app you want — browse by category or search
-2. Click the blue **Deploy** button on the app card
+2. Click the **Deploy** button on the app card
 3. Pick a deployment mode:
     - **Standard** — the simple one. The app gets a port number, you access it at `http://your-server:PORT`. No extra setup needed. **Start here if you're not sure.** Apps that use your domain in their own settings, such as CF Companion, ask for it here too.
     - **Traefik** — gives the app its own URL like `https://plex.yourdomain.com` with free SSL. Requires a domain name and Traefik running on your server. ([Traefik setup guide](traefik-setup.md))
@@ -109,14 +109,14 @@ The sign-in page is the first thing you see when you open the dashboard.
 
 ![Login Modal](../img/screenshots/dark-login-modal.png)
 
-First login: **admin**, with the password `scripts/init-secrets.sh` printed during setup (also saved in `./secrets/default_admin_password`).
+First login: **admin**, with the password the installer printed (also saved in `/opt/homelabarr/secrets/default_admin_password`).
 
 !!! danger "Change this before anything else"
     Click your username in the top right after signing in and set a new password.
 
 ### API Keys
 
-For scripts, automation, or the mobile app — JWT tokens expire after a short time. API keys don't.
+For scripts, automation, or the mobile app. A key works until you delete it.
 
 1. Sign in to the dashboard
 2. Click your username → **API Keys**
@@ -129,13 +129,8 @@ For scripts, automation, or the mobile app — JWT tokens expire after a short t
 Use it in API calls:
 
 ```bash
-curl -H "Authorization: Bearer hlr_your_key_here" http://your-server:8092/applications
+curl -H "Authorization: Bearer hlr_your_key_here" http://your-server:8084/api/auth/me
 ```
-
-**When to use JWT vs API key:**
-
-- **JWT token** (from `/auth/login`) — expires, good for short-lived scripts or testing
-- **API key** (`hlr_`) — permanent until revoked, better for long-running scripts, the mobile app, and any automation that runs regularly
 
 ---
 
@@ -145,7 +140,6 @@ Got a Docker app that's not in the catalog? Drop it in `apps/myapps/`:
 
 ```yaml
 # apps/myapps/my-app.yml
-version: "3"
 services:
   my-app:
     image: my-image:latest
@@ -159,7 +153,7 @@ services:
       - ${APPFOLDER}/my-app:/config
 ```
 
-Refresh the dashboard — your app shows up in the **My Apps** tab. You can use the same variables (`${TZ}`, `${APPFOLDER}`, etc.) that built-in apps use. See the [CLI Bridge guide](cli-bridge.md) for the full variable list.
+Restart HomelabARR (`sudo docker restart homelabarr-backend`) and refresh the dashboard. Your app shows up in the **My Apps** tab. You can use the same variables (`${TZ}`, `${APPFOLDER}`, etc.) that built-in apps use. See the [CLI Bridge guide](cli-bridge.md) for the full variable list.
 
 ---
 

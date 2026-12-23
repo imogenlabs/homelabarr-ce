@@ -2,13 +2,10 @@
 
 HomelabARR has a REST API for scripting, automation, and building integrations. Everything the dashboard does, the API can do too.
 
-**Base URL:** `https://homelabarr.YOUR-DOMAIN/api/` (behind Traefik — recommended)
-or `http://YOUR-SERVER-IP:8092` (LAN-only, development)
+**Base URL:** your dashboard's address plus `/api`, for example `http://YOUR-SERVER-IP:8084/api` or `https://homelabarr.YOUR-DOMAIN/api`
 
-> **TLS required for any non-loopback use.** Examples below show LAN-only http for local
-> testing. For any deployment reachable from outside the host, put HomelabARR behind
-> Traefik (or another TLS-terminating proxy) and use https. Never transmit bearer tokens
-> over plaintext on a non-loopback network.
+!!! warning "Use HTTPS outside your home network"
+    The examples use plain `http://` for a server on your own network. If yours can be reached from outside, put it behind an HTTPS proxy such as [Traefik](traefik-setup.md) and use its `https://` address. An API key sent over plain HTTP can be read by others.
 
 ![API Request Lifecycle](../img/diagrams/request-lifecycle.png)
 
@@ -16,72 +13,36 @@ or `http://YOUR-SERVER-IP:8092` (LAN-only, development)
 
 ## Authentication
 
-Most endpoints require a valid token or API key.
+Send an API key with every request. It works until you delete it.
 
-!!! info "Auth is required by default"
-    When `AUTH_ENABLED=true` (the default), endpoints marked with * in the table below require authentication. Disabling auth removes login protection from the entire API — don't do this on a networked server. See the [Configuration guide](configuration.md) for details.
-
-### Get a Token
-
-```bash
-curl -X POST http://YOUR-SERVER-IP:8092/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "admin"}'
-```
-
-Response:
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIs...",
-  "user": { "username": "admin", "role": "admin" }
-}
-```
-
-!!! info "Token expiry"
-    JWT tokens expire after a short time (controlled by your `JWT_SECRET` setup). For long-running scripts or automation, use API keys instead — they don't expire until you revoke them.
-
-Use the token in all subsequent requests:
+1. Sign in to the dashboard
+2. Click your username, then **API Keys**, then **Generate New Key**
+3. Copy the key. It starts with `hlr_` and is shown only once
 
 ```bash
-curl -H "Authorization: Bearer YOUR_TOKEN_HERE" http://YOUR-SERVER-IP:8092/applications
+export HLR_KEY=hlr_your_key_here
+curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/me
 ```
 
-### API Keys (Better for Scripts)
+It answers with your username and role. The examples below use the same `HLR_KEY`.
 
-```bash
-# Create an API key
-curl -X POST http://YOUR-SERVER-IP:8092/auth/api-keys \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "my-script"}'
-```
-
-Response:
-```json
-{
-  "key": "hlr_a1b2c3d4...",
-  "name": "my-script",
-  "id": "abc123"
-}
-```
-
-!!! warning "Save your API key"
-    The full key is only shown once. If you lose it, delete it and create a new one.
-
-Use it exactly like a token:
-
-```bash
-curl -H "Authorization: Bearer hlr_your_key_here" http://YOUR-SERVER-IP:8092/applications
-```
+!!! info "Signing in with a password"
+    `/auth/login` sets browser cookies for the dashboard. It does not give scripts a token to use. Use an API key.
 
 **Manage your keys:**
 
 ```bash
-# List keys (names only — keys themselves are not re-displayed)
-curl -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-SERVER-IP:8092/auth/api-keys
+# Create another key
+curl -X POST http://YOUR-SERVER-IP:8084/api/auth/api-keys \
+  -H "Authorization: Bearer $HLR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "my-script"}'
+
+# List keys (the keys themselves are not shown again)
+curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/api-keys
 
 # Delete a key
-curl -X DELETE -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-SERVER-IP:8092/auth/api-keys/KEY_ID
+curl -X DELETE -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/api-keys/KEY_ID
 ```
 
 ---
@@ -90,7 +51,7 @@ curl -X DELETE -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-SERVER-IP:8092/
 
 ```bash
 # Get all available apps
-curl http://YOUR-SERVER-IP:8092/applications
+curl http://YOUR-SERVER-IP:8084/api/applications
 ```
 
 Sample response:
@@ -132,7 +93,7 @@ Sample response:
 Fetch a catalog app's icon directly:
 
 ```bash
-curl http://YOUR-SERVER-IP:8092/applications/plex/icon
+curl http://YOUR-SERVER-IP:8084/api/applications/plex/icon
 ```
 
 ---
@@ -140,8 +101,8 @@ curl http://YOUR-SERVER-IP:8092/applications/plex/icon
 ## Deploy an App
 
 ```bash
-curl -X POST http://YOUR-SERVER-IP:8092/deploy \
-  -H "Authorization: Bearer YOUR_TOKEN" \
+curl -X POST http://YOUR-SERVER-IP:8084/api/deploy \
+  -H "Authorization: Bearer $HLR_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "appId": "plex",
@@ -159,7 +120,7 @@ curl -X POST http://YOUR-SERVER-IP:8092/deploy \
 Returns a `deploymentId`. Watch progress via SSE:
 
 ```bash
-curl http://YOUR-SERVER-IP:8092/stream/progress?deploymentId=YOUR_ID
+curl -N "http://YOUR-SERVER-IP:8084/api/stream/progress?deploymentId=YOUR_ID"
 ```
 
 ---
@@ -168,30 +129,30 @@ curl http://YOUR-SERVER-IP:8092/stream/progress?deploymentId=YOUR_ID
 
 ```bash
 # List all containers
-curl -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-SERVER-IP:8092/containers
+curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/containers
 
 # With CPU/memory stats
-curl -H "Authorization: Bearer YOUR_TOKEN" "http://YOUR-SERVER-IP:8092/containers?stats=true"
+curl -H "Authorization: Bearer $HLR_KEY" "http://YOUR-SERVER-IP:8084/api/containers?stats=true"
 
 # Start a container
-curl -X POST -H "Authorization: Bearer YOUR_TOKEN" \
-  http://YOUR-SERVER-IP:8092/containers/CONTAINER_ID/start
+curl -X POST -H "Authorization: Bearer $HLR_KEY" \
+  http://YOUR-SERVER-IP:8084/api/containers/CONTAINER_ID/start
 
 # Stop a container
-curl -X POST -H "Authorization: Bearer YOUR_TOKEN" \
-  http://YOUR-SERVER-IP:8092/containers/CONTAINER_ID/stop
+curl -X POST -H "Authorization: Bearer $HLR_KEY" \
+  http://YOUR-SERVER-IP:8084/api/containers/CONTAINER_ID/stop
 
 # Restart a container
-curl -X POST -H "Authorization: Bearer YOUR_TOKEN" \
-  http://YOUR-SERVER-IP:8092/containers/CONTAINER_ID/restart
+curl -X POST -H "Authorization: Bearer $HLR_KEY" \
+  http://YOUR-SERVER-IP:8084/api/containers/CONTAINER_ID/restart
 
 # Remove a container
-curl -X DELETE -H "Authorization: Bearer YOUR_TOKEN" \
-  http://YOUR-SERVER-IP:8092/containers/CONTAINER_ID
+curl -X DELETE -H "Authorization: Bearer $HLR_KEY" \
+  http://YOUR-SERVER-IP:8084/api/containers/CONTAINER_ID
 
 # View container logs
-curl -H "Authorization: Bearer YOUR_TOKEN" \
-  http://YOUR-SERVER-IP:8092/containers/CONTAINER_ID/logs
+curl -H "Authorization: Bearer $HLR_KEY" \
+  http://YOUR-SERVER-IP:8084/api/containers/CONTAINER_ID/logs
 ```
 
 ---
@@ -200,10 +161,10 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 
 ```bash
 # All ports currently in use
-curl http://YOUR-SERVER-IP:8092/ports/check
+curl http://YOUR-SERVER-IP:8084/api/ports/check
 
 # Find next available port in a range
-curl "http://YOUR-SERVER-IP:8092/ports/available?start=8000&end=9000"
+curl "http://YOUR-SERVER-IP:8084/api/ports/available?start=8000&end=9000"
 ```
 
 ---
@@ -211,7 +172,7 @@ curl "http://YOUR-SERVER-IP:8092/ports/available?start=8000&end=9000"
 ## Health Check
 
 ```bash
-curl http://YOUR-SERVER-IP:8092/health
+curl http://YOUR-SERVER-IP:8084/api/health
 ```
 
 Returns `200` with `{"status": "healthy"}` when everything is running. Returns `503` if Docker isn't accessible (catalog-only mode).
@@ -222,13 +183,13 @@ Returns `200` with `{"status": "healthy"}` when everything is running. Returns `
 
 ```bash
 # Create a new user
-curl -X POST http://YOUR-SERVER-IP:8092/auth/users \
-  -H "Authorization: Bearer YOUR_TOKEN" \
+curl -X POST http://YOUR-SERVER-IP:8084/api/auth/users \
+  -H "Authorization: Bearer $HLR_KEY" \
   -H "Content-Type: application/json" \
   -d '{"username": "viewer", "password": "a-strong-password", "role": "user"}'
 
 # List all users
-curl -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-SERVER-IP:8092/auth/users
+curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/users
 ```
 
 ---
@@ -240,7 +201,7 @@ Endpoints grouped by function:
 ### Auth
 | Method | Endpoint | Auth required | What it does |
 |--------|----------|:---:|-------------|
-| `POST` | `/auth/login` | No | Log in, get JWT token |
+| `POST` | `/auth/login` | No | Sign in to the dashboard (sets cookies) |
 | `POST` | `/auth/logout` | Yes | Log out |
 | `GET` | `/auth/me` | Yes | Get your profile |
 | `POST` | `/auth/change-password` | Yes | Change password |

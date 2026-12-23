@@ -1,57 +1,28 @@
-# CLI Installation
+# Command-Line Install
 
-Prefer the terminal over a web browser? The CLI installer sets everything up interactively.
-
----
-
-## One-Line Install
+One command installs HomelabARR on Ubuntu, Debian or Fedora. It works over SSH and asks nothing, so you can use it in your own scripts too.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
 ```
 
-!!! info "What this script does"
-    You can [review the full script](https://github.com/imogenlabs/homelabarr-ce/blob/main/install-remote.sh) before running it — it's on GitHub and open source. It will ask you interactively for your timezone, user ID, and data paths before making any changes.
-
-The installer will:
-
-1. Check that Docker is installed (and tell you if it's not)
-2. Download the HomelabARR repo to `/opt/homelabarr`
-3. Prompt you for your timezone, user ID (`PUID`/`PGID`), and data directory
-4. Configure Docker networks
-5. Give you an interactive menu to start deploying apps
+You can [review the script](https://github.com/imogenlabs/homelabarr-ce/blob/main/install-remote.sh) first. When it finishes, it prints the address to open, the username, and the first password. The [Quick Start](quick-start.md) lists what it does and how to choose another port or an HTTPS address.
 
 ---
 
-## CLI vs Web Dashboard
+## Useful Commands
 
-They're two ways to do the same thing — use whichever you prefer, or both:
+Run these on your server:
 
-| | CLI | Web Dashboard |
-|--|-----|---------------|
-| **Browse apps** | Text menu | Visual catalog with icons |
-| **Deploy** | Terminal commands | One-click with real-time progress |
-| **Manage containers** | `docker ps`, `docker stop` | Start/stop/restart/logs buttons |
-| **Best for** | SSH-only servers, scripting, automation | Visual management, new users |
+| To do this | Run |
+|---|---|
+| Update HomelabARR | the install command above, again |
+| See what is running | `sudo docker ps` |
+| Read HomelabARR's log | `sudo docker logs homelabarr-backend` |
+| Show the first password again | `sudo cat /opt/homelabarr/secrets/default_admin_password` |
+| Apply a change to `/opt/homelabarr/.env` | `cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d` |
+| Stop HomelabARR (your apps keep running) | `cd /opt/homelabarr && sudo docker compose -f homelabarr.yml stop` |
 
-An app deployed via CLI shows up in the web dashboard, and vice versa — they share the same Docker host and data paths.
+Containers you start yourself with Docker show up in the dashboard's **Deployed Apps** tab, next to the ones it deployed.
 
----
-
-## Adding the Web Dashboard After CLI Install
-
-Already installed via CLI and want the dashboard too?
-
-```bash
-cd /opt/homelabarr
-
-bash scripts/init-secrets.sh            # prints the initial admin password
-
-export CORS_ORIGIN=http://YOUR-SERVER-IP:8084
-export ALLOW_PLAIN_HTTP=true            # only for a plain http:// address
-
-sudo bash scripts/install-apparmor.sh   # AppArmor hosts only
-docker compose -f homelabarr.yml up -d
-```
-
-Open `http://YOUR-SERVER-IP:8084` — any containers you deployed via CLI will already show up in the **Deployed Apps** tab.
+To deploy apps from a script, use the [API](api-reference.md).
