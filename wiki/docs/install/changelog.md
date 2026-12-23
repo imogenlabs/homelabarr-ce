@@ -15,6 +15,18 @@ Latest releases and what changed in each.
 
 ---
 
+## [v2.8.0] - 2026-12-23
+
+### 🚀 Features
+
+- show popular apps first when the dashboard opens by @smashingtags in #784
+- make the one-line install and every instruction work by @smashingtags in #785
+
+### 📚 Documentation
+
+- changelog for v2.7.1 by @github-actions[bot] in #780
+- changelog for v2.7.2 by @github-actions[bot] in #783
+
 ## [v2.7.2] - 2026-12-23
 
 ### 🐛 Bug Fixes
