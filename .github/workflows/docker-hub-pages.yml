@@ -13,6 +13,11 @@ on:
     paths: *paths
   workflow_dispatch:
 
+# One publish at a time, so an older run cannot overwrite newer text.
+concurrency:
+  group: docker-hub-pages-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 

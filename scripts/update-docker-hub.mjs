@@ -14,7 +14,7 @@ const pages = Object.entries(PAGES).map(([name, description]) => {
   if (description.length > 100) throw new Error(`${name}: the short description is over Docker Hub's 100 characters`);
   if (Buffer.byteLength(full) > 25_000) throw new Error(`${name}: the page is over Docker Hub's 25,000 bytes`);
   // The catalog changes daily, and new installs make their own first password.
-  if (/\b\d[\d,]*\+? (apps|templates)\b/i.test(full)) throw new Error(`${name}: write "thousands of apps", not a count`);
+  if (/\b\d[\d,]*\+?\s+(?:[\w-]+\s+){0,4}(apps|templates)\b/i.test(full)) throw new Error(`${name}: write "thousands of apps", not a count`);
   if (/admin\s*\/\s*admin/i.test(full)) throw new Error(`${name}: do not give a default password`);
   return { name, description, full };
 });
