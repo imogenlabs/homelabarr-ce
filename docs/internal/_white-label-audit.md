@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1700
+**Total brand references found:** 1704
 
 ---
 
@@ -407,7 +407,7 @@
 
 ## Wiki content
 
-**432 references**
+**436 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -618,6 +618,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- make the white-label audit identical on Mac and Linux by @smashingtags in #554` |
 | `wiki/docs/install/changelog.md` | 1 x | `- mandatory CSRF token + route hardening (health path, dockerode stats) by @smashingtags in #341` |
 | `wiki/docs/install/changelog.md` | 1 x | `- manualChunks function form for Vite 8/rolldown (unblocks #227) by @smashingtags in #231` |
+| `wiki/docs/install/changelog.md` | 1 x | `- match App Store category names and sorting to Eight.ly OS by @smashingtags in #777` |
 | `wiki/docs/install/changelog.md` | 1 x | `- measure demo drift against the latest release, not main by @smashingtags in #544` |
 | `wiki/docs/install/changelog.md` | 1 x | `- merge routine dependency updates without a human touching them by @smashingtags in #474` |
 | `wiki/docs/install/changelog.md` | 1 x | `- migrate GHCR namespace + deploy wiring smashingtags → imogenlabs by @smashingtags in #285` |
@@ -642,6 +643,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- pin keen to v1.9.3 by @smashingtags in #762` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pin the current keen release for release sync by @smashingtags in #625` |
 | `wiki/docs/install/changelog.md` | 1 x | `- point every catalog app at an image that exists by @smashingtags in #690` |
+| `wiki/docs/install/changelog.md` | 1 x | `- prepare the App Store patch release v2.7.1 by @smashingtags in #779` |
 | `wiki/docs/install/changelog.md` | 1 x | `- probe the Docker daemon instead of hardcoding healthy by @smashingtags in #314` |
 | `wiki/docs/install/changelog.md` | 1 x | `- publish apps on the port chosen in the deploy dialog by @smashingtags in #672` |
 | `wiki/docs/install/changelog.md` | 1 x | `- raise the qs override to 6.16.0 by @smashingtags in #545` |
@@ -650,6 +652,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- record Docker Hub pull counts every day by @smashingtags in #707` |
 | `wiki/docs/install/changelog.md` | 1 x | `- record each published release in Jira by @smashingtags in #577` |
 | `wiki/docs/install/changelog.md` | 1 x | `- record releases with keen v1.7.0 by @smashingtags in #609` |
+| `wiki/docs/install/changelog.md` | 1 x | `- refresh App Store screenshots and dashboard guidance by @smashingtags in #778` |
 | `wiki/docs/install/changelog.md` | 1 x | `- refresh CE UI screenshots (dark + light) by @smashingtags in #161` |
 | `wiki/docs/install/changelog.md` | 1 x | `- refuse a deploy that leaves an app's settings empty by @smashingtags in #668` |
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.3.0 by @smashingtags in #456` |
@@ -666,6 +669,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- remove npm from the backend image instead of patching its deps by @smashingtags in #438` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove stale octopus favicons by @smashingtags in #153` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove stale tracked files by @smashingtags in #150` |
+| `wiki/docs/install/changelog.md` | 1 x | `- remove the OS promotion from deployment settings by @smashingtags in #776` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove unused react-query, bump shadcn (kills all npm deprecation warnings) by @smashingtags in #158` |
 | `wiki/docs/install/changelog.md` | 1 x | `- report the crash before trying to record it by @smashingtags in #479` |
 | `wiki/docs/install/changelog.md` | 1 x | `- reset the public demo on a timer so a visitor cannot break it for good by @smashingtags in #471` |
@@ -1647,7 +1651,7 @@
 | `docs/demo-reset.md` | 1 x | `  sudo chmod 600 /etc/homelabarr/demo-reset.env` |
 | `docs/demo-reset.md` | 1 x | `  sudo install -d -m 755 /etc/homelabarr` |
 | `docs/demo-reset.md` | 1 x | `2. Removes the three volumes by name: 'compose_homelabarr-demo-{config,data,activity}'.` |
-| `docs/demo-reset.md` | 1 x | `7. Waits for 'https://demo.homelabarr.com/api/applications' to return 'totalApps: 117'.` |
+| `docs/demo-reset.md` | 1 x | `7. Waits for 'https://demo.homelabarr.com/api/applications' to serve the catalog:` |
 | `docs/demo-reset.md` | 1 x | `Keeps 'demo.homelabarr.com' usable by strangers.` |
 | `docs/demo-reset.md` | 1 x | `container homelabarr-demo-backend is unhealthy"* — which failed the reset on its very` |
 | `docs/demo-reset.md` | 1 x | `journalctl -u homelabarr-demo-reset.service -n 50` |

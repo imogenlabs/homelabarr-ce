@@ -23,7 +23,23 @@ Latest releases and what changed in each.
 
 ### 📦 Other
 
-- release: HLCE-417 HLCE-416 prepare v2.7.2 and fix the demo reset check by @smashingtags in #782
+- prepare v2.7.2 and fix the demo reset check by @smashingtags in #782
+
+## [v2.7.1] - 2026-12-22
+
+### 🐛 Bug Fixes
+
+- remove the OS promotion from deployment settings by @smashingtags in #776
+- match App Store category names and sorting to Eight.ly OS by @smashingtags in #777
+
+### 📚 Documentation
+
+- changelog for v2.7.0 by @github-actions[bot] in #775
+- refresh App Store screenshots and dashboard guidance by @smashingtags in #778
+
+### 🔧 Maintenance
+
+- prepare the App Store patch release v2.7.1 by @smashingtags in #779
 
 ## [v2.7.0] - 2026-12-22
 
