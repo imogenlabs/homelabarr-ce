@@ -216,6 +216,8 @@ export default function App() {
           app.name.toLowerCase().includes(q) ||
           cliApp.id.toLowerCase().includes(q) ||
           app.description.toLowerCase().includes(q) ||
+          // A popular app shows our description; the catalog's own words still find it.
+          cliApp.description?.toLowerCase().includes(q) ||
           app.categoryLabel?.toLowerCase().includes(q) ||
           app.subcategoryLabel?.toLowerCase().includes(q) ||
           cliApp.category.toLowerCase().includes(q) ||

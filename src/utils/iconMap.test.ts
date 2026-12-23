@@ -37,6 +37,10 @@ describe('getCdnFallbackUrl', () => {
     expect(getCdnFallbackUrl('whatever')).toBe(`${CDN}whatever.png`);
   });
 
+  it('uses the spelling the CDN has for Pi-hole', () => {
+    expect(getCdnFallbackUrl('Pi-hole')).toBe(`${CDN}pi-hole.png`);
+  });
+
   it('normalizes the name before building the url', () => {
     expect(getCdnFallbackUrl('Home Assistant')).toBe(`${CDN}homeassistant.png`);
   });

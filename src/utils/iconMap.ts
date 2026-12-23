@@ -44,6 +44,8 @@ export function getAppIconPath(appName: string, theme: 'light' | 'dark'): string
  */
 export function getCdnFallbackUrl(appName: string): string {
   const normalized = normalizeAppName(appName);
+  // The CDN spells this one differently from the bundled file.
+  if (normalized === 'pihole') return 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/pi-hole.png';
   return `https://cdn.jsdelivr.net/gh/selfhst/icons/png/${normalized}.png`;
 }
 

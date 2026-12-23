@@ -65,6 +65,14 @@ describe('popular apps', () => {
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });
 
+  it('are still found by the words in the catalog description', async () => {
+    serve({ ...app('sonarr', 'Sonarr'), description: 'Smart PVR for TV shows.' }, app('mine', 'Mine'));
+    render(<App />);
+    await screen.findByRole('region', { name: 'Popular' });
+    await userEvent.type(screen.getByPlaceholderText(/search apps/i), 'pvr');
+    expect(screen.getAllByRole('article').map(card => card.textContent)).toEqual(['Sonarr: Organize and track your TV series.']);
+  });
+
   it('add no headings to a catalog that has none of them', async () => {
     serve(app('mine', 'Mine'));
     render(<App />);
