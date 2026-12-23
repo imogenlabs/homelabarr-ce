@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### ✨ Improvements
+- **The dashboard opens on apps you know**: Plex, Jellyfin, Home Assistant, Sonarr and eight more now come first, with proper names and descriptions. The full list from A to Z follows.
+
 ## [v2.7.2] - December 22, 2026
 
 ### 🐛 Fixes

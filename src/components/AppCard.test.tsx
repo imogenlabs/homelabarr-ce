@@ -20,6 +20,13 @@ function makeApp(cli: Partial<CLIApplication> = {}): AppTemplate {
 }
 
 describe('AppCard icon', () => {
+  it('keeps a light tile behind a popular app whose logo is black', () => {
+    const { rerender } = render(<AppCard app={makeApp()} onDeploy={vi.fn()} />);
+    expect(screen.getByAltText('Sonarr icon').parentElement).toHaveClass('bg-zinc-100');
+    rerender(<AppCard app={{ ...makeApp(), id: 'plex', name: 'Plex' }} onDeploy={vi.fn()} />);
+    expect(screen.getByAltText('Plex icon').parentElement).toHaveClass('bg-secondary');
+  });
+
   it('loads a catalog app icon from the API, lazily', () => {
     render(<AppCard app={makeApp({ iconUrl: '/applications/sonarr/icon' })} onDeploy={vi.fn()} />);
     const img = screen.getByAltText('Sonarr icon');

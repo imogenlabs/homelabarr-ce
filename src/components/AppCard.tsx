@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { getAppIconPath, getCdnFallbackUrl } from '../utils/iconMap';
 import { apiUrl } from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
+import { POPULAR } from '../data/popular';
 
 interface AppCardProps {
   app: AppTemplate;
@@ -48,7 +49,7 @@ export function AppCard({ app, onDeploy, starred = false, onToggleStar }: AppCar
       )}
 
       <CardHeader className="flex flex-row items-center gap-4 pt-5 pb-3">
-        <div className="p-2.5 bg-secondary rounded-lg border border-border">
+        <div className={`p-2.5 rounded-lg border border-border ${POPULAR[app.id]?.darkIcon ? 'bg-zinc-100' : 'bg-secondary'}`}>
           <img
             // A catalogue app brings its own icon; the bundled set and the CDN are the fallbacks.
             src={cliApp?.iconUrl ? apiUrl(cliApp.iconUrl) : getAppIconPath(app.name, theme)}
