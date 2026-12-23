@@ -6,13 +6,13 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1706
+**Total brand references found:** 1707
 
 ---
 
 ## User-facing UI (`src/`, `index.html`)
 
-**20 references**
+**21 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -31,6 +31,7 @@
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "Wiki & Docs", href: "https://wiki.homelabarr.com", desc: "Full documentation" },` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-uploader': Zap,` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-web-interface': LayoutDashboard,` |
+| `src/data/popular.ts` | 1 x | `// lead the public App Store on homelabarr.com, and every one is installed for real by` |
 | `src/lib/analytics.test.ts` | 1 x | `      expect.objectContaining({ product: 'homelabarr', install_id: 'install-1', demo: false, $geoip_disable: true }),` |
 | `src/lib/analytics.ts` | 1 x | `    posthog.register({ product: 'homelabarr', app_version: __APP_VERSION__, install_id: install, demo, $geoip_disable: t` |
 | `src/lib/analytics.ts` | 1 x | `const PRIVACY_URL = 'https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md';` |
