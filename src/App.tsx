@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { deployApp, getContainers, getApplicationCatalog, getDeploymentModes, getStars, starApp, unstarApp } from './lib/api';
 import { buildConfigFields } from './lib/config-fields';
+import { POPULAR, popularApps } from './data/popular';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -56,8 +57,8 @@ function cliAppToTemplate(app: CLIApplication, group?: CatalogGroup): AppTemplat
 
   return {
     id: app.id, // "category-name" format from CLI
-    name: app.displayName,
-    description: app.description,
+    name: POPULAR[app.id]?.name ?? app.displayName,
+    description: POPULAR[app.id]?.description ?? app.description,
     category: displayCatId as AppCategory,
     categoryLabel: group?.label,
     subcategoryLabel: group?.subcategories.find(sub => sub.id === app.subcategory)?.label,
@@ -215,6 +216,8 @@ export default function App() {
           app.name.toLowerCase().includes(q) ||
           cliApp.id.toLowerCase().includes(q) ||
           app.description.toLowerCase().includes(q) ||
+          // A popular app shows our description; the catalog's own words still find it.
+          cliApp.description?.toLowerCase().includes(q) ||
           app.categoryLabel?.toLowerCase().includes(q) ||
           app.subcategoryLabel?.toLowerCase().includes(q) ||
           cliApp.category.toLowerCase().includes(q) ||
@@ -578,11 +581,15 @@ export default function App() {
       : [...filteredApps].sort((a, b) => (q ? rank(a) - rank(b) : 0) || byName(a, b));
     const shown = ordered.slice(0, visibleCards);
     const sections: { id: string; label: string | null; apps: AppTemplate[] }[] = [];
+    // Open on apps people know. They stay in the full list below as well.
+    const popular = activeCategory === 'all-apps' && !q ? popularApps(filteredApps) : [];
+    if (popular.length > 0) sections.push({ id: 'popular', label: 'Popular', apps: popular });
     for (const app of shown) {
       const id = grouped ? subOf(app) : '';
       let section = sections[sections.length - 1];
       if (!section || section.id !== id) {
-        section = { id, label: grouped ? activeGroup.subcategories.find(sc => sc.id === id)?.label ?? null : null, apps: [] };
+        const label = grouped ? activeGroup.subcategories.find(sc => sc.id === id)?.label ?? null : popular.length > 0 ? 'All apps' : null;
+        section = { id, label, apps: [] };
         sections.push(section);
       }
       section.apps.push(app);

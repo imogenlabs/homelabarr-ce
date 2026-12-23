@@ -20,6 +20,7 @@ describe('getAppIconPath', () => {
   it('applies the nameToIconFile alias map', () => {
     // "home-assistant" maps to "homeassistant"
     expect(getAppIconPath('home-assistant', 'light')).toBe('/icons/apps/light/homeassistant.webp?v=2');
+    expect(getAppIconPath('Pi-hole', 'light')).toBe('/icons/apps/light/pihole.webp?v=2');
   });
 
   it('falls back to the CDN url for an unknown icon', () => {
@@ -34,6 +35,10 @@ describe('getCdnFallbackUrl', () => {
 
   it('returns a CDN url for an unknown app', () => {
     expect(getCdnFallbackUrl('whatever')).toBe(`${CDN}whatever.png`);
+  });
+
+  it('uses the spelling the CDN has for Pi-hole', () => {
+    expect(getCdnFallbackUrl('Pi-hole')).toBe(`${CDN}pi-hole.png`);
   });
 
   it('normalizes the name before building the url', () => {

@@ -24,6 +24,8 @@ The dashboard header has four controls:
 
 Below the header: a row of **category tabs** to filter the catalog, a **search bar** to find apps by name, and the **app cards** — one per app, showing the app name, deployment badges, and a Deploy button.
 
+The dashboard opens on **Popular**: twelve apps most people come for, such as Plex, Jellyfin and Home Assistant. Every app follows from A to Z.
+
 Below each app card: a **category tag** such as **Movies & TV** or **AI** and any capability badges — **Traefik** (supports reverse proxy + SSL) and **Auth** (supports Authelia authentication). Apps without these badges work in Standard mode only.
 
 ---
