@@ -6,13 +6,13 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1786
+**Total brand references found:** 1787
 
 ---
 
 ## User-facing UI (`src/`, `index.html`)
 
-**21 references**
+**22 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -29,6 +29,7 @@
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "GitHub", href: "https://github.com/imogenlabs/homelabarr-ce", desc: "Source code & issues" }` |
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "Reddit", href: "https://reddit.com/r/homelabarr", desc: "r/homelabarr" },` |
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "Wiki & Docs", href: "https://wiki.homelabarr.com", desc: "Full documentation" },` |
+| `src/components/LoginScreen.tsx` | 1 x | `          <a className="underline underline-offset-4 hover:text-foreground" href="https://github.com/imogenlabs/homelaba` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-uploader': Zap,` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-web-interface': LayoutDashboard,` |
 | `src/data/popular.ts` | 1 x | `// lead the public App Store on homelabarr.com, and every one is installed for real by` |

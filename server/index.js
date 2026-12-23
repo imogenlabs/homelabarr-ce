@@ -172,7 +172,7 @@ app.use(globalRateLimit);
 app.get('/applications/:appId/icon', iconRateLimit);
 
 app.use((req, res, next) => {
-  const csrfExempt = ['/auth/login', '/auth/login/mfa', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/auth/cli-mint', '/csp-report', '/internal/audit'];
+  const csrfExempt = ['/auth/login', '/auth/demo', '/auth/login/mfa', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/auth/cli-mint', '/csp-report', '/internal/audit'];
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !csrfExempt.includes(req.path)) {
     const hasAuth = req.cookies?.hl_session || req.headers.authorization?.startsWith('Bearer ');
     if (!hasAuth) {

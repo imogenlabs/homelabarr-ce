@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock, User, Eye, EyeOff, Loader2, ShieldCheck, Rocket, Globe, Layout, Smartphone, GitFork, Terminal } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
 import { apiFetch } from '../lib/api';
+import { forgetDemoSignOut, isDemo } from '../lib/demo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,20 @@ export function LoginScreen() {
   const [mfaTicket, setMfaTicket] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [useBackupCode, setUseBackupCode] = useState(false);
+  const [demo, setDemo] = useState(false);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let mounted = true;
+    // Null means the server is not answering, as when the demo resets. Ask again.
+    const ask = (triesLeft: number) => isDemo().then(answer => {
+      if (!mounted) return;
+      if (answer !== null) setDemo(answer);
+      else if (triesLeft > 0) timer = setTimeout(() => ask(triesLeft - 1), 2000);
+    });
+    ask(15);
+    return () => { mounted = false; clearTimeout(timer); };
+  }, []);
 
   const { login } = useAuth();
   const { success, error } = useNotifications();
@@ -78,7 +93,7 @@ export function LoginScreen() {
           <img src="/mascot.webp" srcSet="/mascot.webp 1x, /mascot-2x.webp 2x" alt="" className="h-12 w-12 object-contain" />
           <h1 className="text-3xl font-bold text-foreground">HomelabARR</h1>
         </div>
-        <p className="text-muted-foreground mb-8">Your homelab, one dashboard.</p>
+        <p className="text-muted-foreground mb-8">Your homelab, one App Store.</p>
 
         <div className="w-full max-w-sm bg-card border border-border rounded-xl p-6 shadow-xs">
           <div className="flex justify-center mb-4">
@@ -137,6 +152,13 @@ export function LoginScreen() {
               {loading ? 'Verifying...' : mfaRequired ? 'Verify' : 'Sign In'}
             </Button>
           </form>
+
+          {demo && (
+            <Button type="button" variant="outline" className="w-full mt-3"
+              onClick={() => { forgetDemoSignOut(); window.location.reload(); }}>
+              Open the demo
+            </Button>
+          )}
         </div>
 
         <a href="#features" className="mt-6 text-sm text-muted-foreground hover:text-foreground transition-colors">
@@ -169,7 +191,8 @@ export function LoginScreen() {
         </div>
 
         <div className="text-center pb-8 text-xs text-muted-foreground">
-          No telemetry. No account required. No cloud.
+          Sends anonymous usage data unless you turn it off.{' '}
+          <a className="underline underline-offset-4 hover:text-foreground" href="https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">What is sent</a>
         </div>
       </div>
     </div>
