@@ -1,13 +1,13 @@
 # DAST Trend Report
 
-Generated: 2026-12-20T11:34:31Z
+Generated: 2026-12-27T12:36:15Z
 
 | Date | Workflow | Status | Findings |
 |------|---------|--------|----------|
-| 2026-12-20T10:17:56Z | dast-active | success | - |
-| 2026-12-19T10:13:44Z | dast-active | success | - |
-| 2026-12-18T10:42:19Z | dast-active | success | - |
-| 2026-12-17T11:09:44Z | dast-active | success | - |
-| 2026-12-16T15:32:20Z | dast-active | success | - |
-| 2026-12-16T00:36:39Z | dast-active | success | - |
-| 2026-12-14T21:22:30Z | dast-active | success | - |
+| 2026-12-27T11:20:30Z | dast-active | success | - |
+| 2026-12-26T11:11:52Z | dast-active | success | - |
+| 2026-12-25T11:42:31Z | dast-active | success | - |
+| 2026-12-24T11:48:44Z | dast-active | success | - |
+| 2026-12-23T11:43:18Z | dast-active | success | - |
+| 2026-12-22T11:56:20Z | dast-active | success | - |
+| 2026-12-21T12:09:42Z | dast-active | success | - |
