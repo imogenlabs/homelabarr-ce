@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [v2.9.0] - December 31, 2026
+
+### ✨ New
+- **Two-factor sign-in, in the dashboard**: open Settings, then Two-Factor, and scan the code with an app such as 2FAS, Aegis or Google Authenticator. Signing in then takes your password and a code from your phone. It's optional, and you get 10 backup codes in case you lose the phone.
+- **A way back in**: if you lose your phone and your backup codes, one command on your server turns two-factor off for you. It's in the [dashboard guide](https://wiki.homelabarr.com/guides/web-dashboard/#two-factor-sign-in).
+
+### 🐛 Fixes
+- **Backup codes work only once**: two sign-ins at the same moment could both use the same code.
+
+### 🔒 Security
+- Turning two-factor on or off is now recorded in the audit log.
+- Updated a library inside the bundled Docker Compose that had three known medium-severity problems.
+
 ## [v2.8.1] - December 30, 2026
 
 ### ✨ Improvements
