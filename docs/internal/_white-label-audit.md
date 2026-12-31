@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1785
+**Total brand references found:** 1677
 
 ---
 
@@ -449,7 +449,7 @@
 
 ## Wiki content
 
-**474 references**
+**366 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -816,111 +816,6 @@
 | `wiki/mkdocs.yml` | 1 x | `edit_uri: https://github.com/imogenlabs/homelabarr-ce/edit/main/wiki/docs/` |
 | `wiki/mkdocs.yml` | 1 x | `repo_url: https://github.com/imogenlabs/homelabarr-ce` |
 | `wiki/mkdocs.yml` | 1 x | `site_url: "https://wiki.homelabarr.com"` |
-| `wiki/site/404.html` | 1 x | `  </style><link rel=preconnect href=https://fonts.gstatic.com crossorigin><link rel=stylesheet href="https://fonts.googl` |
-| `wiki/site/CNAME` | 1 x | `wiki.homelabarr.com` |
-| `wiki/site/guides/_white-label-audit/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/_white-label-audit/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/api-reference/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/api-reference/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/api-reference/index.html` | 1 x | `</code></pre></div> <p>Common codes: <code>400</code> bad request, <code>401</code> not authenticated, <code>403</code> ` |
-| `wiki/site/guides/architecture/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/architecture/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/architecture/index.html` | 1 x | `</code></pre></div> <p>When code merges to <code>main</code>, GitHub Actions: 1. Builds multi-arch Docker images (amd64 ` |
-| `wiki/site/guides/architecture/index.html` | 1 x | `homelabarr-data/        # Docker volume — HomelabARR settings (users, sessions)` |
-| `wiki/site/guides/cli-bridge/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/cli-bridge/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/cli-bridge/index.html` | 1 x | `</code></pre></div> <h3 id=available-variables>Available Variables<a class=headerlink href=#available-variables title="P` |
-| `wiki/site/guides/cli-installation/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/cli-installation/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/cli-installation/index.html` | 1 x | `</code></pre></div> <div class="admonition info"> <p class=admonition-title>What this script does</p> <p>You can <a href` |
-| `wiki/site/guides/cli-installation/index.html` | 1 x | `</code></pre></div> <p>Open <code>http://YOUR-SERVER-IP:8084</code> — any containers you deployed via CLI will already` |
-| `wiki/site/guides/cli-installation/index.html` | 1 x | `docker<span class=w> </span>compose<span class=w> </span>-f<span class=w> </span>homelabarr.yml<span class=w> </span>up<` |
-| `wiki/site/guides/configuration/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/configuration/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/configuration/index.html` | 1 x | `</code></pre></div> </div> <p>Start HomelabARR with your .env file:</p> <div class=highlight><pre><span></span><code>doc` |
-| `wiki/site/guides/configuration/index.html` | 1 x | `</code></pre></div> <p>Each app gets its own folder. <strong>This is what you back up.</strong></p> <p><strong>HomelabAR` |
-| `wiki/site/guides/configuration/index.html` | 1 x | `</code></pre></div> <p>See the <a href=../traefik-setup/ >Traefik &amp; Domain Setup</a> guide for the full walkthrough.` |
-| `wiki/site/guides/contributing/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/contributing/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/contributing/index.html` | 1 x | `</code></pre></div><p></p> </li> <li> <p><strong>Submit Pull Request</strong></p> </li> <li>Use descriptive title</li> <` |
-| `wiki/site/guides/contributing/index.html` | 1 x | `<span class=nb>cd</span><span class=w> </span>homelabarr-ce` |
-| `wiki/site/guides/contributing/index.html` | 1 x | `git<span class=w> </span>clone<span class=w> </span>https://github.com/YOUR_USERNAME/homelabarr-ce.git` |
-| `wiki/site/guides/contributing/index.html` | 1 x | `git<span class=w> </span>remote<span class=w> </span>add<span class=w> </span>upstream<span class=w> </span>https://gith` |
-| `wiki/site/guides/faq/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/faq/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/faq/index.html` | 1 x | `</code></pre></div> <h3 id=how-do-i-update-to-the-latest-version>How do I update to the latest version?<a class=headerli` |
-| `wiki/site/guides/faq/index.html` | 1 x | `</code></pre></div> <hr> <h2 id=security>Security<a class=headerlink href=#security title="Permanent link">¶</a></h2> <` |
-| `wiki/site/guides/faq/index.html` | 1 x | `</code></pre></div> <p>Refresh the dashboard and your app shows up in <strong>My Apps</strong>. See <a href=../cli-bridg` |
-| `wiki/site/guides/faq/index.html` | 3 x | `docker<span class=w> </span>compose<span class=w> </span>-f<span class=w> </span>homelabarr.yml<span class=w> </span>up<` |
-| `wiki/site/guides/history/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/history/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/migration/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/migration/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/migration/index.html` | 1 x | `</code></pre></div> <div class="admonition tip"> <p class=admonition-title>Keep your rclone config</p> <p>Even if you mo` |
-| `wiki/site/guides/migration/index.html` | 1 x | `</code></pre></div> <p>Verify the backup completed before continuing: </p><div class=highlight><pre><span></span><code>l` |
-| `wiki/site/guides/migration/index.html` | 1 x | `</code></pre></div><p></p> </div> <hr> <h2 id=step-1-install-homelabarr-ce>Step 1: Install HomelabARR CE<a class=headerl` |
-| `wiki/site/guides/migration/index.html` | 1 x | `<span class=nb>cd</span><span class=w> </span>/opt/homelabarr` |
-| `wiki/site/guides/migration/index.html` | 1 x | `docker<span class=w> </span>compose<span class=w> </span>-f<span class=w> </span>homelabarr.yml<span class=w> </span>up<` |
-| `wiki/site/guides/migration/index.html` | 1 x | `git<span class=w> </span>clone<span class=w> </span>https://github.com/imogenlabs/homelabarr-ce.git<span class=w> </span` |
-| `wiki/site/guides/migration/index.html` | 1 x | `sudo<span class=w> </span>tar<span class=w> </span>czf<span class=w> </span>/opt/homelabarr-backup-<span class=k>$(</spa` |
-| `wiki/site/guides/mobile-app/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/mobile-app/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `</code></pre></div> <div class="admonition info"> <p class=admonition-title>What this script does</p> <p>You can <a href` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `</code></pre></div> <div class="admonition warning"> <p class=admonition-title>Replace YOUR-SERVER-IP — both times</p>` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `</code></pre></div> <p>If both commands print a version number, you're good. If not, check the <a href=https://docs.dock` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `</code></pre></div> <p>Replace <code>YOUR-VMID</code> with your container's ID number (like <code>100</code> or <code>99` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `</code></pre></div> <p>This downloads the entire repo — including all 100+ app templates — to <code>/opt/homelabarr<` |
-| `wiki/site/guides/quick-start/index.html` | 1 x | `</code></pre></div> <p>You should see the HomelabARR dashboard with 100+ apps ready to deploy.</p> <h3 id=step-6-log-in-` |
-| `wiki/site/guides/quick-start/index.html` | 2 x | `docker<span class=w> </span>compose<span class=w> </span>-f<span class=w> </span>homelabarr.yml<span class=w> </span>up<` |
-| `wiki/site/guides/traefik-setup/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/traefik-setup/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/traefik-setup/index.html` | 1 x | `</code></pre></div> <p>The key piece is the <code>chain-authelia</code> middleware definition. HomelabARR's <strong>Trae` |
-| `wiki/site/guides/traefik-setup/index.html` | 1 x | `</code></pre></div> <p>to the container's labels. No manual config per app — HomelabARR handles it.</p> <hr> <h2 id=cf` |
-| `wiki/site/guides/web-dashboard/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/web-dashboard/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/web-dashboard/index.html` | 1 x | `</code></pre></div> <p>Refresh the dashboard — your app shows up in the <strong>My Apps</strong> tab. You can use the ` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `</code></pre></div> <hr> <h2 id=building-your-own-container-images>Building your own container images<a class=headerlink` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `</code></pre></div> <p>The final grep should mostly return hits in <code>wiki/docs/guides/history.md</code>, <code>LICEN` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `<span class=nv>OLD_DOMAIN</span><span class=o>=</span><span class=s2>"homelabarr.com"</span>` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `<span class=nv>OLD_NAME</span><span class=o>=</span><span class=s2>"homelabarr"</span><span class=w>         </span><spa` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `<span class=nv>OLD_REPO</span><span class=o>=</span><span class=s2>"smashingtags/homelabarr-ce"</span>` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `<span class=nv>OLD_WIKI</span><span class=o>=</span><span class=s2>"wiki.homelabarr.com"</span>` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `docker<span class=w> </span>compose<span class=w> </span>-f<span class=w> </span>homelabarr.yml<span class=w> </span>up<` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `grep<span class=w> </span>-ri<span class=w> </span><span class=s2>"homelabarr"</span><span class=w> </span>--exclude-dir` |
-| `wiki/site/guides/white-label/index.html` | 1 x | `grep<span class=w> </span>-ri<span class=w> </span><span class=s2>"homelabarr"</span><span class=w> </span>dist/<span cl` |
-| `wiki/site/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.17, 0.115, 'homelabarr-data', fontsize=8,` |
-| `wiki/site/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.5, 0.97, 'HOMELABARR CE  --  SYSTEM ARCHITECTURE',` |
-| `wiki/site/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.99, 0.015, 'homelabarr.com  \|  Imogen Labs',` |
-| `wiki/site/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/index.html` | 1 x | `</code></pre></div> <p>Open <strong>http://YOUR-SERVER-IP:8084</strong> and log in with <code>admin</code> / <code>admin` |
-| `wiki/site/index.html` | 1 x | `<span class=nb>cd</span><span class=w> </span>/opt/homelabarr` |
-| `wiki/site/index.html` | 1 x | `docker<span class=w> </span>compose<span class=w> </span>-f<span class=w> </span>homelabarr.yml<span class=w> </span>up<` |
-| `wiki/site/index.html` | 1 x | `git<span class=w> </span>clone<span class=w> </span>https://github.com/imogenlabs/homelabarr-ce.git<span class=w> </span` |
-| `wiki/site/install/changelog/index.html` | 1 x | `        </style></head> <body dir=ltr data-md-color-scheme=slate data-md-color-primary=black data-md-color-accent=blue> ` |
-| `wiki/site/install/changelog/index.html` | 1 x | `<!DOCTYPE html><html lang=en class=no-js><head><meta charset=utf-8><meta name=viewport content="width=device-width,initi` |
-| `wiki/site/search/search_index.json` | 1 x | `{"config":{"lang":["en"],"separator":"[\\s\\-]+","pipeline":["stopWordFilter"],"fields":{"title":{"boost":1000.0},"text"` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/_white-label-audit/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/api-reference/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/architecture/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/cli-bridge/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/cli-installation/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/configuration/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/contributing/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/faq/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/history/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/migration/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/mobile-app/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/quick-start/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/traefik-setup/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/web-dashboard/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/guides/white-label/</loc>` |
-| `wiki/site/sitemap.xml` | 1 x | `         <loc>https://wiki.homelabarr.com/install/changelog/</loc>` |
 
 ## Other
 
