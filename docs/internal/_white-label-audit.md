@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1811
+**Total brand references found:** 1769
 
 ---
 
@@ -41,7 +41,7 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**31 references**
+**37 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -75,6 +75,12 @@
 | `server/retired-defaults.test.js` | 1 x | `      { name: 'aria', env: ['RPC_SECRET=homelabarr2'] },` |
 | `server/retired-defaults.test.js` | 1 x | `    expect(JSON.stringify(found)).not.toMatch(/changeme\|homelabarr/);` |
 | `server/routes/auth-admin.js` | 1 x | `        from: process.env.SMTP_FROM \|\| 'homelabarr@localhost',` |
+| `server/test-fixtures/apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.category=addons"` |
+| `server/test-fixtures/apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.description=Auto-create Cloudflare DNS records for containers with Traefik labels"` |
+| `server/test-fixtures/apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.icon=cloudflare"` |
+| `server/test-fixtures/apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.name=CF Companion"` |
+| `server/test-fixtures/apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.url=https://github.com/imogenlabs/cf-companion"` |
+| `server/test-fixtures/apps/system/cf-companion.yml` | 1 x | `    image: "smashingtags/cf-companion:latest"` |
 
 ## Docker (`Dockerfile*`, `homelabarr.yml`)
 
@@ -229,7 +235,7 @@
 
 ## Install & utility scripts
 
-**96 references**
+**94 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -316,8 +322,6 @@
 | `scripts/restore-drill.sh` | 1 x | `LATEST_DB="$(ls -1t "$BACKUP_DIR"/homelabarr.*.db 2>/dev/null \| head -1)"` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `            echo "  • Web Interface: https://homelabarr.$domain"` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `        "/opt/appdata/homelabarr"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `        "apps/system/homelabarr-uploader.yml"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `        "apps/system/homelabarr-web-interface.yml"` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `        "homelabarr_backend_data:/opt/appdata/homelabarr/backend/data"` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `        test_service_connectivity "homelabarr_backend" "homelabarr-uploader" "9999"` |
 | `scripts/test/test-ecosystem.sh` | 1 x | `        test_service_connectivity "homelabarr_backend" "mount-enhanced" "8080"` |
@@ -905,7 +909,7 @@
 
 ## Other
 
-**964 references**
+**918 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -959,52 +963,6 @@
 | `apps/.installer/ubuntu.sh` | 1 x | `appfolder="/opt/homelabarr/apps"` |
 | `apps/.installer/ubuntu.sh` | 1 x | `buildshow=$(ls -1p /opt/homelabarr/apps/ \| grep '/$' \| $(command -v sed) 's/\/$//')` |
 | `apps/.installer/ubuntu.sh` | 1 x | `buildshow=$(ls -1p /opt/homelabarr/apps/${section}/ \| sed -e 's/.yml//g' )` |
-| `apps/downloads/nzbget.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:nzbget\|ghcr.io/imogenlabs/homelabarr-mod-nzbget:v1.0.0"` |
-| `apps/downloads/qbittorrent.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:qbittorrent\|ghcr.io/imogenlabs/homelabarr-mod-qbittorrent:v1.0.0"` |
-| `apps/downloads/sabnzbd.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:sabnzbd\|ghcr.io/imogenlabs/homelabarr-mod-sabnzbd:v1.0.0"` |
-| `apps/media-management/bazarr.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:bazarr\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-management/lidarr.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:lidarr\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-management/movviz.yml` | 1 x | `      - "com.homelabarr.description=Self-hosted media command centre: discovery, requests, movie and TV automation, a bu` |
-| `apps/media-management/radarr.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:radarr\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-management/readarr.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:readarr\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-management/sonarr.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:sonarr\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-management/tautulli.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:tautulli\|ghcr.io/imogenlabs/homelabarr-mod-tautulli:v1.0.0"` |
-| `apps/media-servers/emby.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:emby\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-servers/jellyfin.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:jellyfin\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-servers/plex-gluetun.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:plex\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/media-servers/plex.yml` | 1 x | `      - "DOCKER_MODS=ghcr.io/themepark-dev/theme.park:plex\|ghcr.io/imogenlabs/homelabarr-mod-healthcheck:v1.0.0"` |
-| `apps/monitoring/dashboards/cadvisor-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/coder-platform-dashboard.json` | 1 x | `    "homelabarr"` |
-| `apps/monitoring/dashboards/dozzle-logs-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/dozzle-logs-dashboard.json` | 1 x | `  "uid": "homelabarr-dozzle",` |
-| `apps/monitoring/dashboards/homelabarr-overview.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/homelabarr-overview.json` | 1 x | `  "uid": "homelabarr-overview",` |
-| `apps/monitoring/dashboards/jellyfin-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/media-server-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/media-server-dashboard.json` | 1 x | `  "uid": "homelabarr-media",` |
-| `apps/monitoring/dashboards/node-exporter-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/nzbget-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/promtail-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/qbittorrent-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/radarr-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/sonarr-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/traefik-authelia-dashboard.json` | 1 x | `    "homelabarr",` |
-| `apps/monitoring/dashboards/traefik-authelia-dashboard.json` | 1 x | `  "uid": "homelabarr-traefik",` |
-| `apps/monitoring/prometheus.yml` | 1 x | `    cluster: 'homelabarr-cli'` |
-| `apps/monitoring/prometheus.yml` | 1 x | `  - job_name: 'homelabarr-exporters'` |
-| `apps/monitoring/promtail-config.yml` | 1 x | `          host: homelabarr-cli` |
-| `apps/monitoring/provisioning/dashboards/dashboard.yml` | 1 x | `  - name: 'homelabarr-dashboards'` |
-| `apps/monitoring/scripts/auto-dashboard-generator.py` | 1 x | `            "tags": ["homelabarr", "auto-generated", app_type, name],` |
-| `apps/monitoring/scripts/auto-dashboard-generator.py` | 1 x | `            "uid": f"homelabarr-{name}",` |
-| `apps/monitoring/scripts/auto-dashboard-generator.py` | 1 x | `        for container in homelabarr_containers:` |
-| `apps/monitoring/scripts/auto-dashboard-generator.py` | 1 x | `        homelabarr_containers = [` |
-| `apps/monitoring/scripts/auto-dashboard-generator.py` | 1 x | `        print(f"📊 Found {len(homelabarr_containers)} HomelabARR CLI applications")` |
-| `apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.category=addons"` |
-| `apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.description=Auto-create Cloudflare DNS records for containers with Traefik labels"` |
-| `apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.icon=cloudflare"` |
-| `apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.name=CF Companion"` |
-| `apps/system/cf-companion.yml` | 1 x | `      - "com.homelabarr.url=https://github.com/imogenlabs/cf-companion"` |
-| `apps/system/cf-companion.yml` | 1 x | `    image: "smashingtags/cf-companion:latest"` |
 | `chaos/experiments/01-pod-kill-backend.md` | 1 x | `1. 'curl -s https://dev.homelabarr.com/api/health' returns '{"ok":true}'` |
 | `chaos/experiments/01-pod-kill-backend.md` | 1 x | `3. Honey probe 'curl -s https://dev.homelabarr.com/wp-login.php' returns 9-byte "Not Found"` |
 | `chaos/experiments/01-pod-kill-backend.md` | 1 x | `docker kill homelabarr-demo-backend` |
