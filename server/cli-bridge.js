@@ -218,14 +218,20 @@ export class CLIBridge {
 
   /**
    * The compose file behind an app id: a catalogue app by its folder name, otherwise a
-   * template under apps/<category>/ (the user's own apps/myapps). Throws on an id that
-   * could leave those folders.
+   * template under apps/<category>/ (the user's own apps/myapps). An id from CE's older
+   * bundled templates ("media-servers-plex") leads to the catalogue app of the same name, so
+   * apps installed before the catalogue can still be managed. Throws on an id that could
+   * leave those folders.
    */
   resolveAppPath(appId) {
     const entry = typeof appId === 'string' ? this.catalog?.apps.get(appId) : undefined;
     if (entry) return entry.composePath;
     const { category, appName } = parseAppId(appId);
-    return safeJoin(this.appsPath, category, appName + '.yml');
+    const file = safeJoin(this.appsPath, category, appName + '.yml');
+    if (APP_CATEGORIES.includes(category) && !USER_TEMPLATE_CATEGORIES.includes(category) && !fs.existsSync(file)) {
+      return this.catalog?.apps.get(appName)?.composePath || file;
+    }
+    return file;
   }
 
   /** A catalogue app's icon file, or null. */

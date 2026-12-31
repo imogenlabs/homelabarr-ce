@@ -104,6 +104,16 @@ describe('CLIBridge with the app catalogue', () => {
     expect(bridge.getCatalogGroups(apps).map(g => g.id)).not.toContain('crypto');
   });
 
+  it('leads an id from the older bundled templates to the catalogue app of the same name', () => {
+    expect(bridge.resolveAppPath('media-management-sonarr')).toBe(bridge.resolveAppPath('sonarr'));
+    expect(bridge.resolveAppPath('media-management-readarr')).toBe(bridge.resolveAppPath('readarr'));
+    // A file that is there still wins, a name nobody has stays missing, and the user's own
+    // folder never falls through to the catalogue.
+    expect(bridge.resolveAppPath('media-servers-plex')).toBe(path.join(root, 'apps/media-servers/plex.yml'));
+    expect(bridge.resolveAppPath('ai-nope')).toBe(path.join(root, 'apps/ai/nope.yml'));
+    expect(bridge.resolveAppPath('myapps-sonarr')).toBe(path.join(root, 'apps/myapps/sonarr.yml'));
+  });
+
   it('still finds a retired app someone already runs, so it can be stopped, removed and read', () => {
     expect(bridge.resolveAppPath('readarr')).toBe(path.join(root, 'catalog/media-video/mv-pvr/readarr/docker-compose.yml'));
   });
