@@ -78,8 +78,9 @@ function ok(res) { return res.status >= 200 && res.status < 300; }
 export async function announce({ tag, message, repo, env, check = false, channels = CHANNELS, fetchFn = fetch, api = 'https://api.github.com', log = console.log }) {
   const gh = { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
   const release = await request(fetchFn, `${api}/repos/${repo}/releases/tags/${tag}`, { headers: gh });
-  if (!ok(release)) return [`${tag} was NOT announced: GitHub has no published release for it (answer ${release.status}).`];
-  if (release.body.prerelease || release.body.draft) return [`${tag} was NOT announced: it is a draft or a prerelease.`];
+  // A check may run before the release is published; posting may not.
+  if (!ok(release) && !check) return [`${tag} was NOT announced: GitHub has no published release for it (answer ${release.status}).`];
+  if ((release.body.prerelease || release.body.draft) && !check) return [`${tag} was NOT announced: it is a draft or a prerelease.`];
   let body = release.body.body || '';
   const problems = [];
 
@@ -91,12 +92,15 @@ export async function announce({ tag, message, repo, env, check = false, channel
     if (done && !check) { log(`${channel.name}: already announced (message ${done}).`); continue; }
 
     // Reading a webhook posts nothing, and says which server it belongs to.
+    if (!URL.canParse(url)) { problems.push(`${not} the ${channel.secret} secret is not a web address.`); continue; }
     const hook = await request(fetchFn, url, {});
     if (!ok(hook)) { problems.push(`${not} the ${channel.secret} webhook does not answer (${hook.status || hook.error}). It may have been deleted.`); continue; }
     if (hook.body.guild_id !== channel.guild) { problems.push(`${not} the ${channel.secret} webhook belongs to another server (${hook.body.guild_id}).`); continue; }
     if (check) { log(`${channel.name}: webhook "${hook.body.name}" works, channel ${hook.body.channel_id}.${done ? ` Already announced (message ${done}).` : ''}`); continue; }
 
-    const post = await request(fetchFn, `${url}?wait=true`, {
+    const postUrl = new URL(url);
+    postUrl.searchParams.set('wait', 'true');
+    const post = await request(fetchFn, postUrl.href, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: message, flags: NO_EMBEDS, allowed_mentions: { parse: [] } }),

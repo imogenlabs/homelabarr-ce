@@ -61,8 +61,8 @@ jobs:
           fi
           # The notes as they were released, not as main reads now.
           export CHANGELOG_FILE="$RUNNER_TEMP/CHANGELOG.md"
-          git fetch --no-tags --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
-          git show "$TAG:CHANGELOG.md" > "$CHANGELOG_FILE"
+          curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=refs/tags/$TAG" > "$CHANGELOG_FILE"
           if [ "$CHECK_ONLY" = true ]; then
             node scripts/announce-release.mjs --tag "$TAG" --check
           else

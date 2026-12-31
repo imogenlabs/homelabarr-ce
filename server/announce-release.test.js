@@ -93,6 +93,20 @@ describe('announcing', () => {
     expect(w.logs.join()).not.toContain('token-');
   });
 
+  it('checks the webhooks before the release is published', async () => {
+    const w = world({ over: { 'GET https://api.github.com': { status: 404 } } });
+    expect(await w.run({ check: true })).toEqual([]);
+    expect(w.logs).toHaveLength(2);
+    expect(w.posts()).toEqual([]);
+  });
+
+  it('keeps what a webhook address already asks for, and refuses one that is not an address', async () => {
+    const w = world();
+    const problems = await w.run({ env: { ...env, [CE.secret]: `${HOOKS[CE.secret]}?thread_id=123`, [IL.secret]: 'oops' } });
+    expect(w.posts().map(p => p.url)).toEqual([`${HOOKS[CE.secret]}?thread_id=123&wait=true`]);
+    expect(problems).toEqual([expect.stringMatching(/NOT announced in Imogen Labs announcements.*not a web address/)]);
+  });
+
   it('reports a missing secret and still posts in the other channel', async () => {
     const w = world();
     const problems = await w.run({ env: { ...env, [CE.secret]: ' ' } });
