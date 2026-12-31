@@ -15,6 +15,38 @@ Latest releases and what changed in each.
 
 ---
 
+## [v2.8.1] - 2026-12-31
+
+### 🚀 Features
+
+- open the public demo signed in and correct the sign-in page by @smashingtags in #788
+- announce each release in Discord with what changed by @smashingtags in #804
+
+### 🐛 Bug Fixes
+
+- keep installs working when an image download fails by @smashingtags in #789
+- offer only current App Store apps by @smashingtags in #802
+
+### 📚 Documentation
+
+- changelog for v2.8.0 by @github-actions[bot] in #786
+- bring the README and Docker Hub pages up to date by @smashingtags in #787
+
+### ⬆️ Dependencies
+
+- bump google/osv-scanner-action/osv-scanner-action from 2.8.0 to 2.8.1 in the actions group by @dependabot[bot] in #790
+- bump the production group with 14 updates by @dependabot[bot] in #791
+- bump the development group with 19 updates by @dependabot[bot] in #792
+- bump @inquirer/expand from 5.2.1 to 5.2.2 by @dependabot[bot] in #793
+- bump @babel/helper-compilation-targets from 7.29.13 to 7.29.17 by @dependabot[bot] in #795
+- bump @inquirer/rawlist from 5.4.1 to 5.4.2 by @dependabot[bot] in #794
+- bump @inquirer/confirm from 6.4.1 to 6.4.2 by @dependabot[bot] in #796
+- bump @inquirer/select from 5.3.1 to 5.3.2 by @dependabot[bot] in #798
+- bump @babel/generator from 7.29.20 to 7.29.21 by @dependabot[bot] in #799
+- bump @inquirer/external-editor from 3.1.1 to 3.1.2 by @dependabot[bot] in #800
+- bump @inquirer/number from 4.3.1 to 4.3.2 by @dependabot[bot] in #801
+- bump nodemailer from 10.6.7 to 11.2.0 by @dependabot[bot] in #797
+
 ## [v2.8.0] - 2026-12-23
 
 ### 🚀 Features
