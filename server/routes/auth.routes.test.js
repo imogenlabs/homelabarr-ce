@@ -421,6 +421,51 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     expect(mfaMod.getMfaForUser(userId)).toBeNull();
   });
 
+  it('still hands over the backup codes when the audit log cannot be written, and keeps a recovery on record', async () => {
+    const { db } = await import('../db.js');
+    const { TOTP, Secret } = await import('otpauth');
+    await auth.createUser({ username: 'mfaaudit', email: 'ma@x.com', password: 'mfaauditpass', role: 'user' });
+    const { agent, csrf } = await login('mfaaudit', 'mfaauditpass');
+    const userId = auth.findUserByUsername('mfaaudit').id;
+    const turnOn = async (token) => {
+      const hdrs = (r) => r.set('x-csrf-token', token).set('x-requested-with', 'XMLHttpRequest');
+      await hdrs(agent.post('/auth/mfa/setup'));
+      const code = new TOTP({ secret: Secret.fromBase32(mfaMod.getPendingMfa(userId).secret) }).generate();
+      return hdrs(agent.post('/auth/mfa/verify')).send({ code });
+    };
+    db.exec("CREATE TRIGGER audit_full BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'full'); END");
+    let first;
+    try { first = await turnOn(csrf); } finally { db.exec('DROP TRIGGER audit_full'); }
+    expect(first.status).toBe(200);
+    expect(first.body.backup_codes).toHaveLength(10);
+
+    // Recovered on the server, then turned on again without signing in: the recovery is still logged.
+    mfaMod.recoverMfaForUser(userId);
+    expect((await turnOn(parseCookie(first.headers['set-cookie'], 'hl_csrf').value)).status).toBe(200);
+    const events = db.prepare("SELECT event FROM audit_events WHERE actor = 'mfaaudit' AND event LIKE 'mfa.%' ORDER BY id").all();
+    expect(events.map(e => e.event)).toEqual(['mfa.disabled', 'mfa.enabled']);
+  });
+
+  it('a backup code being checked cannot undo a recovery, or work twice', async () => {
+    await auth.createUser({ username: 'mfarace', email: 'mr@x.com', password: 'mfaracepass1', role: 'user' });
+    const userId = auth.findUserByUsername('mfarace').id;
+    const [code] = mfaMod.makeBackupCodes(1);
+    const on = async () => mfaMod.saveMfaForUser(userId, { secret: 'JBSWY3DPEHPK3PXP', backupHashes: await mfaMod.hashBackupCodes([code]) });
+    const ticket = async () => (await request(app).post('/auth/login').send({ username: 'mfarace', password: 'mfaracepass1' })).body.ticket;
+    const use = (t) => request(app).post('/auth/login/mfa').send({ ticket: t, backup_code: code });
+
+    await on();
+    const both = await Promise.all([await ticket(), await ticket()].map(use));
+    expect(both.map(r => r.status).sort()).toEqual([200, 401]);
+
+    await on();
+    const waiting = await ticket();
+    const bcrypt = (await import('bcryptjs')).default;
+    const compare = vi.spyOn(bcrypt, 'compare').mockImplementationOnce(async () => { mfaMod.recoverMfaForUser(userId); return true; });
+    try { expect((await use(waiting)).status).toBe(401); } finally { compare.mockRestore(); }
+    expect(mfaMod.getMfaForUser(userId)).toEqual({ recoveredAt: expect.any(String) });
+  });
+
   it('MFA enroll is session-gated while disable additionally requires the password (HLCE-285)', async () => {
     // Documents the intentional asymmetry: setup/verify only need a live session
     // (you are already authenticated, so adding a second factor is low-risk),

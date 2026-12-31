@@ -62,7 +62,7 @@ describe("turning it on", () => {
     expect(field).toHaveValue("1234");
     expect(button("Turn on")).toBeDisabled();
     await user.click(button("Cancel"));
-    expect(screen.getByText("Two-factor sign-in is off")).toBeInTheDocument();
+    expect(await screen.findByText("Two-factor sign-in is off")).toBeInTheDocument();
   });
 
   it("sends the code, shows every backup code, and only finishes once they are saved", async () => {
@@ -100,6 +100,19 @@ describe("turning it on", () => {
     expect(error).toHaveBeenCalledWith("Could not turn on two-factor", "Invalid code");
     expect(onCodesShowing).toHaveBeenLastCalledWith(false);
     expect(screen.getByAltText(/QR code/)).toBeInTheDocument();
+  });
+
+  it("asks the server on Cancel, in case it turned on but the answer was lost", async () => {
+    answers["/auth/mfa/verify"] = { status: 502 };
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: "Turn on" }));
+    await user.type(await screen.findByLabelText("6-digit code from the app"), "123456");
+    await user.click(button("Turn on"));
+    answers["/auth/mfa"] = { body: { enabled: true, backup_codes_left: 10 } };
+    await user.click(button("Cancel"));
+    expect(await screen.findByText("Two-factor sign-in is on")).toBeInTheDocument();
+    expect(screen.getByText(/To get new ones/)).toBeInTheDocument();
   });
 
   it("copies the codes, offers a file, and says so when the browser refuses to copy", async () => {

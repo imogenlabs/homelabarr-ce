@@ -59,6 +59,11 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
     load();
   }, [load]);
 
+  const reload = () => {
+    setView({ step: 'loading' });
+    load();
+  };
+
   const showing = confirming || view.step === 'codes';
   useEffect(() => {
     onCodesShowing(showing);
@@ -112,7 +117,7 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
     return (
       <div className="space-y-4">
         <p className="text-sm">Could not read your two-factor settings.</p>
-        <Button variant="outline" onClick={load}>Try again</Button>
+        <Button variant="outline" onClick={reload}>Try again</Button>
       </div>
     );
   }
@@ -161,7 +166,7 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
         </div>
         <div className="flex gap-2">
           <Button type="submit" disabled={busy || code.length !== 6}>{spinner}Turn on</Button>
-          <Button type="button" variant="outline" onClick={() => setView({ step: 'off' })} disabled={busy}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={reload} disabled={busy}>Cancel</Button>
         </div>
       </form>
     );
@@ -212,8 +217,8 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); turnOff(); }}>
       <h3 className="text-lg font-medium">Two-factor sign-in is on</h3>
       <p className="text-sm text-muted-foreground">
-        {view.codesLeft === 1 ? '1 backup code' : `${view.codesLeft} backup codes`} left.
-        {view.codesLeft < 3 && ' To get new ones, turn two-factor off and on again.'}
+        {view.codesLeft === 1 ? '1 backup code' : `${view.codesLeft} backup codes`} left. To get new ones, turn
+        two-factor off and on again.
       </p>
       <div className="space-y-2">
         <Label className="block" htmlFor="two-factor-password">Your password, to turn it off</Label>

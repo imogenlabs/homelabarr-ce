@@ -25,8 +25,8 @@
 | Threat | Description | Likelihood | Impact | Controls | Residual |
 |--------|-------------|-----------|--------|----------|----------|
 | **S**poofing | Forged JWT / alg:none | Low | Critical | R3 strict HS256, R7 key rotation | Low |
-| **S**poofing | Second factor removed to get in with a stolen password | Low | High | `/auth/mfa/disable` needs a session and the password, and is audited; `server/disable-mfa.js` has no web route, needs command access to the container (which already means control of the host), and is audited at the user's next sign-in | Low |
-| **I**nfo Disclosure | `GET /auth/mfa` tells an attacker who has a second factor | Low | Low | Session required, answers only for the signed-in user, returns on/off and a count, never the secret or the codes | Low |
+| **S**poofing | Second factor removed to get in with a stolen password | Low | High | `/auth/mfa/disable` needs a session or the user's API key, plus the password, and is audited; `server/disable-mfa.js` has no web route, needs command access to the container (which already means control of the host), and is audited at the user's next sign-in | Low |
+| **I**nfo Disclosure | `GET /auth/mfa` tells an attacker who has a second factor | Low | Low | Session or API key required, answers only for that user, returns on/off and a count, never the secret or the codes | Low |
 | **T**ampering | Audit log modification | Low | High | R6 hash chain, R12 validator | Low |
 | **R**epudiation | Admin denies container action | Low | Medium | R6 audit + R10 attackTag | Low |
 | **I**nfo Disclosure | /api/health leaks internals | Resolved | Medium | R9.6 route gating (401) | Low |
