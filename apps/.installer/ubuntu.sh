@@ -72,6 +72,9 @@ buildshow=$(ls -1p /opt/homelabarr/apps/ | grep '/$' | $(command -v sed) 's/\/$/
 printf "
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     🚀  Applications Category Menu
+
+    New apps install from the HomelabARR dashboard in your browser.
+    This menu lists only your own apps, in myapps.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 $buildshow
@@ -389,6 +392,14 @@ printf "
    for i in "${files[@]}";do
        section=$(dirname "${i}" | sed "s#${appfolder}##g" | sed 's/\/$//')
    done
+   if [[ ${#files[@]} -eq 0 ]];then
+      # Not one of the user's own apps: leave its container alone, only restart it on the restored data.
+      $(command -v docker) restart ${typed} 1>/dev/null 2>&1
+      echo "    The data of ${typed} is restored. If ${typed} is not running, install it from the HomelabARR dashboard."
+      read -erp "Confirm Info | PRESS [ENTER]" confirm </dev/tty
+      clear && restoredocker
+      return
+   fi
    section=${section}
    typed=${typed}
    restorebackup=${restorebackup}

@@ -196,7 +196,7 @@ The detection logic supports multiple installation types:
 After successful preinstall:
 
 1. **Deploy Traefik** - `sudo ./traefik/install.sh`
-2. **Install Applications** - `sudo ./apps/install.sh`
+2. **Install Applications** - from the HomelabARR dashboard in your browser
 3. **Configure Services** - Follow application-specific setup guides
 
 ## Environment Variables

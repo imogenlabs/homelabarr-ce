@@ -13,7 +13,7 @@ vi.mock('child_process', () => ({ spawn: vi.fn(), execSync: vi.fn() }));
 import { spawn } from 'child_process';
 import { CLIBridge } from './cli-bridge.js';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fixtureRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'test-fixtures');
 
 function succeedingChild() {
   return {
@@ -29,7 +29,7 @@ let bridge;
 let StreamingCLIBridge;
 beforeAll(async () => {
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-key-that-is-definitely-32-plus-chars-long';
-  process.env.CLI_BRIDGE_HOST_PATH = repoRoot;
+  process.env.CLI_BRIDGE_HOST_PATH = fixtureRoot;
   process.env.DATA_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hlce-373-')), 'data');
   bridge = new CLIBridge();
   ({ StreamingCLIBridge } = await import('./progress-stream.js'));
@@ -126,7 +126,7 @@ describe('deploy dialog values reach compose', () => {
 
 describe('the catalog lists each app\'s variables', () => {
   it('lists CF Companion\'s token and zone as required, and not DOMAIN (a default)', async () => {
-    const app = await bridge.parseApplicationConfig(path.join(repoRoot, 'apps/system/cf-companion.yml'), 'system');
+    const app = await bridge.parseApplicationConfig(path.join(fixtureRoot, 'apps/system/cf-companion.yml'), 'system');
     expect(app.variables).toEqual([
       { name: 'CF_TOKEN', required: true },
       { name: 'CF_ZONE_ID', required: true },
@@ -136,8 +136,8 @@ describe('the catalog lists each app\'s variables', () => {
 
 describe('the catalog says which apps use the domain themselves (HLCE-378)', () => {
   it('CF Companion does, FlareSolverr does not', async () => {
-    const cf = await bridge.parseApplicationConfig(path.join(repoRoot, 'apps/system/cf-companion.yml'), 'system');
-    const fs2 = await bridge.parseApplicationConfig(path.join(repoRoot, 'apps/downloads/flaresolverr.yml'), 'downloads');
+    const cf = await bridge.parseApplicationConfig(path.join(fixtureRoot, 'apps/system/cf-companion.yml'), 'system');
+    const fs2 = await bridge.parseApplicationConfig(path.join(fixtureRoot, 'apps/downloads/flaresolverr.yml'), 'downloads');
     expect(cf.usesDomain).toBe(true);
     expect(fs2.usesDomain).toBe(false);
   });
@@ -150,7 +150,7 @@ describe('the catalog says which apps use the domain themselves (HLCE-378)', () 
 
 describe('the catalog lists each app\'s own container names (HLCE-384)', () => {
   it('uses container_name when the template sets one', async () => {
-    const app = await bridge.parseApplicationConfig(path.join(repoRoot, 'apps/self-hosted/it-tools.yml'), 'self-hosted');
+    const app = await bridge.parseApplicationConfig(path.join(fixtureRoot, 'apps/self-hosted/it-tools.yml'), 'self-hosted');
     expect(app.containerNames).toEqual(['it-tools']);
   });
 
