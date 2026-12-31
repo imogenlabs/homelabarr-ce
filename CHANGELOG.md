@@ -9,7 +9,7 @@
 - **The sign-in page is clearer**: it now says plainly what anonymous usage data HomelabARR sends.
 
 ### 🐛 Fixes
-- **Installing survives a failed download**: the one-line installer waits and tries again. If it still cannot finish, it tells you so, and running it again is safe.
+- **Installing survives a failed image download**: when HomelabARR's images do not download, the one-line installer waits and tries again. If they still cannot be downloaded, it tells you so, and running it again is safe.
 
 ### 🔧 Good to know
 - **Password reset emails**: if you set your own sender with `SMTP_FROM`, write it as `noreply@example.com` or `HomelabARR <noreply@example.com>`. Other formats used to be corrected for you and are now refused.
