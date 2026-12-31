@@ -1,0 +1,70 @@
+name: Announce release
+
+# Posts each release in Discord with what changed: the HomelabARR server's release channel
+# and the Imogen Labs announcements channel (scripts/announce-release.mjs).
+#
+# Its own workflow, never a step in the image build: a Discord outage must not fail a
+# release, and a failed announcement must be seen. It runs when the tag's image build ends
+# green, and only from the copy of this file on main.
+on:
+  workflow_run:
+    workflows: ["Build and Push Docker Images"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release to announce, e.g. v2.8.1. A channel that already has it is left alone.'
+        required: true
+        type: string
+      check_only:
+        description: 'Test both webhooks and show the message, post nothing.'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One at a time, so a second run sees the first one's receipt.
+concurrency:
+  group: announce-release
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    name: Announce in Discord
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # the receipt in the release body
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Announce
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_RLS: ${{ secrets.DISCORD_RLS }}
+          DISCORD_IMOGENLABS_WEBHOOK: ${{ secrets.DISCORD_IMOGENLABS_WEBHOOK }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v2.8.1. Nothing was announced."
+            exit 1
+          fi
+          # The notes as they were released, not as main reads now.
+          export CHANGELOG_FILE="$RUNNER_TEMP/CHANGELOG.md"
+          curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=refs/tags/$TAG" > "$CHANGELOG_FILE"
+          if [ "$CHECK_ONLY" = true ]; then
+            node scripts/announce-release.mjs --tag "$TAG" --check
+          else
+            node scripts/announce-release.mjs --tag "$TAG"
+          fi
