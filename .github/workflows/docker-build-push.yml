@@ -497,25 +497,3 @@ jobs:
           echo "docker-compose -f homelabarr.yml up -d"
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
-
-    - name: Notify Discord (HomelabARR CE release)
-      # Only send pretty Discord card for tagged releases (e.g. v1.2.3)
-      if: success() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-      env:
-        DISCORD_WEBHOOK: ${{ secrets.DISCORD_RLS }}
-      run: |
-        if [ -z "${DISCORD_WEBHOOK}" ]; then
-          echo "DISCORD_RLS not set; skipping Discord notification"
-          exit 0
-        fi
-
-        TAG="${GITHUB_REF_NAME}"
-        SHORT_SHA="$(echo "${GITHUB_SHA}" | cut -c1-7)"
-
-
-        payload="{\"embeds\":[{\"title\":\"HomelabARR CE $TAG Released\",\"author\":{\"name\":\"Imogen Labs\"},\"color\":5814783,\"fields\":[{\"name\":\"Version\",\"value\":\"$TAG ($SHORT_SHA)\"},{\"name\":\"Changelog\",\"value\":\"[View on GitHub](https://github.com/imogenlabs/homelabarr-ce/releases/tag/$TAG)\"},{\"name\":\"Docker\",\"value\":\"\`docker pull ghcr.io/imogenlabs/homelabarr-frontend:$TAG\`\"}],\"footer\":{\"text\":\"GitHub Actions\"}}]}"
-
-        curl -sS \
-          -H "Content-Type: application/json" \
-          -d "${payload}" \
-          "${DISCORD_WEBHOOK}" || echo "Discord webhook failed"
