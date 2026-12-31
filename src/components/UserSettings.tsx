@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Key, Users, Shield, Loader2, Trash2, KeyRound, Plus, RefreshCw, ListRestart } from 'lucide-react';
+import { X, Key, Users, Shield, ShieldCheck, Loader2, Trash2, KeyRound, Plus, RefreshCw, ListRestart } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
+import { TwoFactorSettings } from './TwoFactorSettings';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -41,7 +42,9 @@ interface UserSettingsProps {
 }
 
 export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
-  const [activeTab, setActiveTab] = useState<'password' | 'users' | 'activity'>('password');
+  const [activeTab, setActiveTab] = useState<'password' | 'two-factor' | 'users' | 'activity'>('password');
+  // Backup codes are shown once, so nothing closes or leaves them until the user says they are saved.
+  const [codesShowing, setCodesShowing] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -271,16 +274,18 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">User Settings</h2>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+            disabled={codesShowing}
+            aria-label="Close"
+            className="disabled:opacity-40 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex border-b border-gray-200 dark:border-gray-700">
+        <fieldset disabled={codesShowing} className="flex overflow-x-auto border-b border-gray-200 dark:border-gray-700 disabled:opacity-40">
           <button
             onClick={() => setActiveTab('password')}
-            className={`px-6 py-3 text-sm font-medium border-b-2 ${
+            className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
               activeTab === 'password'
                 ? 'border-foreground text-foreground'
                 : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
@@ -289,10 +294,21 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
             <Key className="w-4 h-4 inline mr-2" />
             Change Password
           </button>
+          <button
+            onClick={() => setActiveTab('two-factor')}
+            className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
+              activeTab === 'two-factor'
+                ? 'border-foreground text-foreground'
+                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 inline mr-2" />
+            Two-Factor
+          </button>
           {isAdmin && (
             <button
               onClick={() => setActiveTab('users')}
-              className={`px-6 py-3 text-sm font-medium border-b-2 ${
+              className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
                 activeTab === 'users'
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
@@ -305,7 +321,7 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
           {isAdmin && (
             <button
               onClick={() => setActiveTab('activity')}
-              className={`px-6 py-3 text-sm font-medium border-b-2 ${
+              className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
                 activeTab === 'activity'
                   ? 'border-foreground text-foreground'
                   : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
@@ -315,7 +331,7 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
               Activity Log
             </button>
           )}
-        </div>
+        </fieldset>
 
         <div className="p-6 max-h-[60vh] overflow-y-auto">
           {activeTab === 'password' && (
@@ -374,6 +390,8 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
               </div>
             </form>
           )}
+
+          {activeTab === 'two-factor' && <TwoFactorSettings onCodesShowing={setCodesShowing} />}
 
           {activeTab === 'users' && isAdmin && (
             <div className="space-y-4">

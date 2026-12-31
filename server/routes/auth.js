@@ -367,6 +367,12 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
     res.json({ success: true });
   });
 
+  // Whether the signed-in user has two-factor on, and how many backup codes are unused.
+  router.get('/auth/mfa', requireAuth, (req, res) => {
+    const mfa = getMfaForUser(req.user.sub || req.user.id);
+    res.json({ enabled: !!mfa?.secret, backup_codes_left: mfa?.backupHashes?.filter(Boolean).length ?? 0 });
+  });
+
   // R3: MFA setup — generate TOTP secret + QR code
   router.post('/auth/mfa/setup', requireAuth, demoGuard, async (req, res) => {
     try {
@@ -398,6 +404,7 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       const backupHashes = await hashBackupCodes(backup);
       saveMfaForUser(userId, { secret: pending.secret, backupHashes, enabledAt: Date.now() });
       clearPendingMfa(userId);
+      audit({ actor: req.user?.username, ip: req.ip, event: 'mfa.enabled', result: 'ok', meta: {} });
       const csrfToken = crypto.randomBytes(32).toString('hex');
       res.cookie('hl_csrf', csrfToken, { httpOnly: false, secure: useSecureCookies(), sameSite: 'strict', path: '/', maxAge: 14 * 24 * 60 * 60 * 1000 });
       res.json({ enabled: true, backup_codes: backup });
@@ -419,6 +426,7 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       const valid = await bcrypt.compare(password, user.password);
       if (!valid) return res.status(401).json({ error: 'Invalid password' });
       disableMfaForUser(userId);
+      audit({ actor: req.user?.username, ip: req.ip, event: 'mfa.disabled', result: 'ok', meta: {} });
       res.json({ disabled: true });
     } catch (error) {
       sendError(res, 500, 'MFA disable failed', error);

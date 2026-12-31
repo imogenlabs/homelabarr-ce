@@ -149,7 +149,7 @@ Details: [architecture](https://wiki.homelabarr.com/guides/architecture/).
 
 ## Security
 
-- Rate limiting, account lockout and [optional two-factor sign-in](https://wiki.homelabarr.com/guides/api-reference/#turn-on-two-factor-sign-in).
+- Rate limiting, account lockout and [optional two-factor sign-in](https://wiki.homelabarr.com/guides/web-dashboard/#two-factor-sign-in).
 - An encrypted database, and a tamper-evident audit log.
 - Hardened containers: read-only, no extra privileges, AppArmor profiles.
 - Signed images with an SBOM, scanned for vulnerabilities on every build.

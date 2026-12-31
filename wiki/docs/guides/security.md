@@ -7,7 +7,7 @@ HomelabARR CE ships with a production-grade security envelope by default. This p
 ## What ships by default
 
 - **Authentication:** JWT access tokens (15-min TTL) + refresh tokens (14-day TTL), both in HttpOnly/Secure/SameSite=Strict cookies. No localStorage tokens.
-- **Two-factor sign-in:** optional, with an authenticator app (TOTP) and 10 single-use backup codes. You turn it on [through the API](api-reference.md#turn-on-two-factor-sign-in); the dashboard has no button for it yet.
+- **Two-factor sign-in:** optional, with an authenticator app (TOTP) and 10 single-use backup codes. Each user turns it on in [their settings](web-dashboard.md#two-factor-sign-in).
 - **Password hashing:** bcrypt cost 12 with automatic rehash on login.
 - **Rate limiting:** 25 failed sign-ins per 15 minutes from one address. 15 failed sign-ins lock that username for 30 minutes.
 - **CSRF protection:** double-submit cookie pattern with constant-time compare.

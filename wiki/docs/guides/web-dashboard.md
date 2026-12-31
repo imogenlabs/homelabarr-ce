@@ -117,6 +117,24 @@ First login: **admin**, with the password the installer printed (also saved in `
 !!! danger "Change this before anything else"
     Click your username in the top right after signing in and set a new password.
 
+### Two-Factor Sign-In
+
+Optional. Signing in then also takes a 6-digit code from an app on your phone, such as 2FAS, Aegis or Google Authenticator.
+
+1. Click your username → **Settings** → **Two-Factor**
+2. Click **Turn on**, scan the QR code with the app, and type the code it shows
+3. Save the 10 backup codes. Each one signs you in once if you lose your phone, and they are not shown again
+
+To turn it off, open the same tab and type your password.
+
+Lost your phone and your backup codes? Turn it off from your server, then sign in with your password:
+
+```bash
+sudo docker exec homelabarr-backend node server/disable-mfa.js admin
+```
+
+Replace `admin` with the username, if it is not yours.
+
 ### API Keys
 
 For scripts, automation, or the mobile app. A key works until you delete it.

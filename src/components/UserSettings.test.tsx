@@ -8,6 +8,14 @@ import { useNotifications } from "../contexts/NotificationContext";
 
 vi.mock("../contexts/AuthContext", () => ({ useAuth: vi.fn() }));
 vi.mock("../contexts/NotificationContext", () => ({ useNotifications: vi.fn() }));
+vi.mock("./TwoFactorSettings", () => ({
+  TwoFactorSettings: ({ onCodesShowing }: { onCodesShowing: (showing: boolean) => void }) => (
+    <>
+      <button onClick={() => onCodesShowing(true)}>show codes</button>
+      <button onClick={() => onCodesShowing(false)}>codes saved</button>
+    </>
+  ),
+}));
 
 const success = vi.fn();
 const error = vi.fn();
@@ -320,6 +328,20 @@ describe("UserSettings", () => {
     );
     const row = screen.getByText("admin").closest("tr");
     expect(within(row!).getByText("10.0.0.1")).toBeInTheDocument();
+  });
+
+  it("cannot be closed or left while backup codes are on screen", async () => {
+    mockAuth(false);
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<UserSettings isOpen onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Two-Factor" }));
+    await user.click(screen.getByText("show codes"));
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Change Password" })).toBeDisabled();
+    await user.click(screen.getByText("codes saved"));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("invokes onClose when the header close button is clicked", async () => {

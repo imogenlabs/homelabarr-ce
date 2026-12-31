@@ -358,6 +358,10 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     const userId = auth.findUserByUsername('mfaflow').id;
     const hdrs = (r) => r.set('x-csrf-token', csrf).set('x-requested-with', 'XMLHttpRequest');
 
+    // The settings screen asks for the state: off, and nobody else may ask.
+    expect((await request(app).get('/auth/mfa')).status).toBe(401);
+    expect((await agent.get('/auth/mfa')).body).toEqual({ enabled: false, backup_codes_left: 0 });
+
     // Setup returns a provisioning URI + QR and stashes a pending secret.
     const setup = await hdrs(agent.post('/auth/mfa/setup'));
     expect(setup.status).toBe(200);
@@ -377,6 +381,12 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     expect(verify.body.enabled).toBe(true);
     expect(verify.body.backup_codes).toHaveLength(10);
 
+    // Now on, with a used code no longer counted, and no secret in the answer.
+    const stored = mfaMod.getMfaForUser(userId);
+    stored.backupHashes[3] = null;
+    mfaMod.saveMfaForUser(userId, stored);
+    expect((await agent.get('/auth/mfa')).body).toEqual({ enabled: true, backup_codes_left: 9 });
+
     // verify rotates hl_csrf, so subsequent calls must use the refreshed value.
     const csrf2 = parseCookie(verify.headers['set-cookie'], 'hl_csrf')?.value || csrf;
     const hdrs2 = (r) => r.set('x-csrf-token', csrf2).set('x-requested-with', 'XMLHttpRequest');
@@ -389,6 +399,7 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     const disabled = await hdrs2(agent.post('/auth/mfa/disable')).send({ password: 'mfaflowpass' });
     expect(disabled.status).toBe(200);
     expect(disabled.body.disabled).toBe(true);
+    expect((await agent.get('/auth/mfa')).body.enabled).toBe(false);
   });
 
   it('MFA enroll is session-gated while disable additionally requires the password (HLCE-285)', async () => {

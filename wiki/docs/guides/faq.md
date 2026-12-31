@@ -181,6 +181,10 @@ You can also deploy through the [API](api-reference.md).
 
 Username `admin`, with the random password `scripts/init-secrets.sh` printed during setup (it's also in `./secrets/default_admin_password`). Change it right after your first login: click your username in the top right. Only the public demo has a known password, and it signs you in by itself.
 
+### I lost my phone and cannot sign in
+
+Use one of your backup codes. No codes either? [Turn two-factor off from your server](web-dashboard.md#two-factor-sign-in).
+
 ### Should I expose HomelabARR to the internet?
 
 Only with authentication in front of it. Use Traefik + Authelia mode for any app you expose publicly. Never put an unauthenticated dashboard on the public internet.

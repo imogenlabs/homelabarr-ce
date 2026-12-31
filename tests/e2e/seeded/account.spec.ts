@@ -1,4 +1,5 @@
 import { test, expect, request as apiRequest, type APIRequestContext } from '@playwright/test';
+import { TOTP, Secret } from 'otpauth';
 import {
   fillLogin,
   expectLandedOnApp,
@@ -125,4 +126,55 @@ test('logout returns to the login wall', async ({ page }) => {
   await loginAdmin(page);
   await logout(page);
   await expect(page.locator('#login-username')).toBeVisible();
+});
+
+test('two-factor: turn it on in settings, sign in with a code, turn it off', async ({ page, baseURL }) => {
+  const username = 'twofactoruser';
+  const password = 'twofactorpass123';
+  const { ctx, csrf } = await adminApi(baseURL!);
+  try {
+    await deleteUserIfExists(ctx, csrf, username);
+    const create = await ctx.post('/api/auth/users', {
+      data: { username, email: 'twofactor@e2e.local', password, role: 'user' },
+      headers: xhr(csrf),
+    });
+    expect(create.ok(), `create ${username} (${create.status()})`).toBeTruthy();
+
+    await fillLogin(page, username, password);
+    await expectLandedOnApp(page);
+    await openSettings(page);
+    await page.getByRole('button', { name: 'Two-Factor' }).click();
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await expect(page.getByAltText(/QR code/)).toBeVisible();
+    const secret = Secret.fromBase32((await page.locator('form code').innerText()).trim());
+    const codeNow = () => new TOTP({ secret }).generate();
+    await page.getByLabel('6-digit code from the app').fill(codeNow());
+    await page.getByRole('button', { name: 'Turn on' }).click();
+
+    // The codes are shown once: nothing closes until they are marked as saved.
+    await expect(page.getByRole('list', { name: 'Backup codes' }).getByRole('listitem')).toHaveCount(10);
+    await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeDisabled();
+    await page.getByLabel('I have saved these codes').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByText('Two-factor sign-in is on')).toBeVisible();
+    await closeSettings(page);
+    await logout(page);
+
+    // The password alone is no longer enough.
+    await fillLogin(page, username, password);
+    await page.getByLabel(/code/i).first().fill(codeNow());
+    await page.getByRole('button', { name: /verify|sign in/i }).first().click();
+    await expectLandedOnApp(page);
+
+    await openSettings(page);
+    await page.getByRole('button', { name: 'Two-Factor' }).click();
+    await page.getByLabel(/Your password/).fill(password);
+    await page.getByRole('button', { name: 'Turn off' }).click();
+    await expect(page.getByText('Two-factor sign-in is off')).toBeVisible();
+  } finally {
+    const cleanup = await adminApi(baseURL!);
+    await deleteUserIfExists(cleanup.ctx, cleanup.csrf, username);
+    await cleanup.ctx.dispose();
+    await ctx.dispose();
+  }
 });
