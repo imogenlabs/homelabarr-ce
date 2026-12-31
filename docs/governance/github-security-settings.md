@@ -9,7 +9,7 @@ These settings must be enabled at `Settings → Code security and analysis` for 
 | Private vulnerability reporting | ON | Lets researchers file private advisories via GitHub UI | Re-enable immediately; complements SECURITY.md mailto |
 | Dependabot alerts | ON | Surfaces known CVEs in dependencies | Re-enable; R15 dependency policy depends on this |
 | Dependabot security updates | ON | Auto-PRs for security-flagged vulnerabilities | Re-enable; staleness workflow monitors these PRs |
-| Secret scanning | ON | Detects committed secrets in pushes | Re-enable; see [PB-06](../ir/playbooks/PB-06-secret-leak.md) |
+| Secret scanning | ON | Detects committed secrets in pushes | Re-enable; see [PB-09](../ir/playbooks/PB-09-credential-leak.md) |
 | Secret scanning push protection | ON | Blocks pushes containing secrets | Re-enable immediately |
 
 ## Recommended settings
@@ -35,4 +35,4 @@ Enabling these settings requires repository admin access (owner-only).
 If any required setting is found disabled:
 1. Re-enable immediately via Settings UI
 2. Audit recent commits for any secrets that may have been pushed while protection was off
-3. File as P2 incident per [PB-06](../ir/playbooks/PB-06-secret-leak.md) if secret scanning was disabled
+3. File as P2 incident per [PB-09](../ir/playbooks/PB-09-credential-leak.md) if secret scanning was disabled

@@ -4,10 +4,10 @@ This is your home base. Everything you need to deploy and manage apps lives here
 
 **How to get there:** Open `http://YOUR-SERVER-IP:8084` in any browser.
 
-**Default login:** Username `admin`, Password `admin`.
+**First login:** Username `admin`, with the password the installer printed. It is also saved on your server: `sudo cat /opt/homelabarr/secrets/default_admin_password`.
 
 !!! danger "Change your password immediately"
-    The default credentials are well-known. Before deploying any apps, sign in and update your password from the user menu in the top right.
+    The first password sits in a file on your server. Before deploying any apps, click your username in the top right and set your own.
 
 ![Dashboard Overview — header bar shows the app count, then Port Manager, Help, theme toggle and your account on the right; category tabs run left to right below the header; search bar is below the tabs; app cards fill the rest of the page with app name, deployment badges (Traefik/Auth), category label, and a Deploy button.](../img/screenshots/dark-dashboard.png)
 
@@ -37,7 +37,7 @@ The catalog's groups show up as tabs across the top. Tap any tab to see its apps
 | Tab | What's in it |
 |-----|-------------|
 | **AI** | Ollama, Open WebUI, ComfyUI |
-| **Backup** | Duplicati, Restic |
+| **Backup** | Duplicati, Kopia |
 | **Cloud** | Nextcloud, Syncthing |
 | **Crypto** | Bitcoin Knots, Monero GUI |
 | **Downloaders** | qBittorrent, SABnzbd, Deluge |
@@ -61,6 +61,9 @@ Special views:
 Use the **search bar** at the top to find apps by name, description, category, subcategory, or image across the whole catalog.
 
 ---
+
+!!! info "An app is not in the list any more?"
+    The catalog retires apps whose project has ended or that no longer work. HomelabARR does not offer those. One you already run keeps running, and you manage it under **Deployed Apps** as before.
 
 ## Deploying an App
 

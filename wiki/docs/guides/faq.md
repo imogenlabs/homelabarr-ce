@@ -132,6 +132,10 @@ Replace `YOUR-VMID` with your container's ID (like `100`). Restart the LXC from 
 
 ## Deploying Apps
 
+### An app I use is no longer in the list
+
+The catalog retires apps whose project has ended or that no longer work, and HomelabARR stops offering them. Yours keeps running. Manage it under **Deployed Apps**: start, stop, restart, remove and logs all still work.
+
 ### What are the three deployment modes?
 
 1. **Standard** — simplest. App gets a port, access it at `http://your-server:PORT`. No extra setup. **Choose this if you're not sure.**
@@ -175,7 +179,7 @@ You can also deploy through the [API](api-reference.md).
 
 ### What's the first login?
 
-Username `admin`, with the random password `scripts/init-secrets.sh` printed during setup (it's also in `./secrets/default_admin_password`). Change it right after your first login: click your username in the top right. The public demo is the only place that uses `admin` / `admin`.
+Username `admin`, with the random password `scripts/init-secrets.sh` printed during setup (it's also in `./secrets/default_admin_password`). Change it right after your first login: click your username in the top right. Only the public demo has a known password, and it signs you in by itself.
 
 ### Should I expose HomelabARR to the internet?
 
@@ -281,7 +285,7 @@ The dashboard signs you in with cookies that renew while you use it. Scripts, au
 
 ### Can I disable the login screen?
 
-Yes, set `AUTH_ENABLED=false` in your `.env` file. **Only do this on an isolated local network** — disabling auth exposes all API endpoints including container management and user administration to anyone who can reach your server.
+No. HomelabARR controls Docker on your server, so anyone who could open it could run anything. If you set `AUTH_ENABLED=false` in a standard install, the backend refuses to start and says so in `sudo docker logs homelabarr-backend`. Take the line out of `/opt/homelabarr/.env` and start it again.
 
 ---
 

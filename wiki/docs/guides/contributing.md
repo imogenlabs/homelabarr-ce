@@ -28,22 +28,17 @@ We welcome contributions from the community! This guide will help you get starte
 - Fixes merged there reach HomelabARR CE and Eight.ly OS alike
 
 ### 5. 🔧 Core Development
-- CLI improvements and modernization
-- Installation script enhancements
-- Infrastructure automation
-- Performance optimizations
+- Dashboard and backend fixes
+- Installer improvements
+- Performance
 
 ## Development Setup
 
 ### Prerequisites
-```bash
-# Required tools
-sudo apt update
-sudo apt install -y git docker.io docker-compose-plugin
 
-# Optional: Development tools
-sudo apt install -y python3 python3-pip nodejs npm
-```
+- [Node.js 24](https://nodejs.org) (the version in `.nvmrc`)
+- [Docker](https://docs.docker.com/engine/install/) with Compose, to deploy apps while you work
+- Python 3, only to preview this wiki
 
 ### Fork and Clone
 ```bash
@@ -95,19 +90,21 @@ For a private or one-off Compose file that belongs only on your own server, drop
 
 ### Testing a Local Compose Template
 
+Put the values your template uses in a file, here `my-test.env`: `TZ=UTC`, `APPFOLDER=/tmp/appdata` and any others.
+
 ```bash
 # Validate YAML syntax
-docker compose -f apps/myapps/my-app.yml --env-file .env.test config
+docker compose -f apps/myapps/my-app.yml --env-file my-test.env config
 
 # Test deployment
-docker compose -f apps/myapps/my-app.yml --env-file .env.test up -d
+docker compose -f apps/myapps/my-app.yml --env-file my-test.env up -d
 
 # Verify functionality
 docker ps --filter "name=my-app"
 docker logs my-app
 
 # Clean up
-docker compose -f apps/myapps/my-app.yml --env-file .env.test down
+docker compose -f apps/myapps/my-app.yml --env-file my-test.env down
 ```
 
 ## Documentation Development
@@ -128,11 +125,9 @@ mkdocs serve
 #### File Structure
 ```
 wiki/docs/
-├── apps/           # Application documentation
 ├── guides/         # User guides
-├── install/        # Installation guides
-├── commands/       # CLI commands
-└── releases/       # Release notes
+├── install/        # Changelog
+└── img/            # Pictures and diagrams
 ```
 
 #### Writing Guidelines
@@ -156,7 +151,7 @@ wiki/docs/
 
 ```bash
 # Code blocks with syntax highlighting
-sudo ./install.sh
+sudo docker ps
 ```
 
 !!! note "Information Box"
@@ -195,19 +190,18 @@ fi
 ### Commit Standards
 ```bash
 # Conventional Commits format
-feat: add new application support
-fix: resolve container startup issue
-docs: update installation guide
-refactor: simplify installer script
-test: add container validation tests
+feat: add a search filter
+fix: keep the port you typed in the deploy dialog
+docs: update the installation guide
+test: cover a failed deploy
 ```
 
 ## Testing Guidelines
 
 ### Manual Testing
 1. **Fresh Installation Test**
-   - Test on clean Ubuntu 22.04 system
-   - Verify both Local and Full modes
+   - Test on a clean Ubuntu 22.04 or newer system
+   - Deploy an app in Standard mode, and in Traefik mode if you changed it
    - Document any issues encountered
 
 2. **Application Testing**
@@ -224,6 +218,7 @@ test: add container validation tests
 ### Automated Testing
 ```bash
 # Lint, type-check, and unit tests with coverage
+# (run node scripts/fetch-catalog.mjs once first)
 npm run lint
 npx tsc --project tsconfig.app.json --noEmit
 npm run test:coverage
@@ -254,7 +249,7 @@ git checkout -b docs/update-guide
 3. **Update Local Branch**
 ```bash
 git fetch upstream
-git rebase upstream/master
+git rebase upstream/main
 ```
 
 4. **Submit Pull Request**
@@ -269,9 +264,6 @@ git rebase upstream/master
 - [ ] Testing completed
 - [ ] No breaking changes (or clearly documented)
 - [ ] Commit messages follow convention
-- [ ] Used appropriate maintenance tools from `.claude/scripts/`
-- [ ] Updated `.claude/MODERNIZATION_CHECKLIST.md` if applicable
-- [ ] Created backups in `.claude/backups/` for significant changes
 
 ## Community Guidelines
 
@@ -302,20 +294,6 @@ Active contributors may be invited to join the maintainer team with:
 - Commit access
 - Review responsibilities
 - Community leadership opportunities
-
-## Development Roadmap
-
-### Current Sprint Focus
-1. **CLI Modernization** (Go/Bubble Tea)
-2. **GitHub Organization Migration**
-3. **Documentation Consolidation**
-4. **Container Infrastructure Maturity**
-
-### Future Priorities
-- Kubernetes support
-- API development
-- Enhanced monitoring
-- Multi-architecture support
 
 ## Resources
 

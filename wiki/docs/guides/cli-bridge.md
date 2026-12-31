@@ -77,6 +77,10 @@ Every app has an id the API and the CLI use:
 | The catalog | The app's folder name | `sonarr`, `plex` |
 | `apps/myapps/` | `myapps-` plus the file name without `.yml` | `apps/myapps/my-app.yml` → `myapps-my-app` |
 
+An id from before the catalog, such as `media-servers-plex`, leads to the catalog app of the same name.
+
+An app with `"deprecated": true` in its `metadata.json` has been retired. It is left out of the list, but its id still works, so one you already run can be stopped, removed and have its logs read.
+
 ---
 
 ## Template Format
@@ -157,7 +161,7 @@ The bridge transforms the template differently depending on which mode you pick:
 2. Use the template format above — standard Docker Compose with `${VARIABLE}` placeholders
 3. Restart the backend and refresh the dashboard — your app shows up in the **My Apps** tab, with the id `myapps-my-app`
 
-Only `apps/myapps/` is read. HomelabARR's older bundled categories under `apps/<category>/` are no longer used; every one of those apps is in the catalog.
+Only `apps/myapps/` is read.
 
 !!! tip "Test in Standard mode first"
     Get your custom app working in Standard mode before adding Traefik labels. Easier to debug one thing at a time.
