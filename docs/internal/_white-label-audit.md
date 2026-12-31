@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1777
+**Total brand references found:** 1785
 
 ---
 
@@ -235,7 +235,7 @@
 
 ## Install & utility scripts
 
-**97 references**
+**99 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -257,8 +257,10 @@
 | `install-remote.sh` | 1 x | `# The setting in homelabarr.yml that says where a secret file is.` |
 | `install-remote.sh` | 1 x | `INSTALL_DIR="/opt/homelabarr"` |
 | `install-remote.sh` | 1 x | `REPO="https://github.com/imogenlabs/homelabarr-ce.git"` |
-| `preinstall/README.md` | 1 x | `Image: ghcr.io/imogenlabs/homelabarr-cli/docker-local-persist:latest` |
-| `preinstall/README.md` | 1 x | `cd /path/to/homelabarr-cli` |
+| `preinstall/README.md` | 1 x | `**To install HomelabARR, use the [one-line install](https://wiki.homelabarr.com/guides/quick-start/). You do not need an` |
+| `preinstall/README.md` | 1 x | `After it, 'sudo bash install.sh' in '/opt/homelabarr' opens the menu. The menu sets up Traefik with Authelia, and can re` |
+| `preinstall/README.md` | 1 x | `It installs Docker, the older 'docker-compose' command and a few system packages, then creates '/opt/appdata' and gives ` |
+| `preinstall/README.md` | 1 x | `cd /opt/homelabarr/preinstall` |
 | `preinstall/installer/subinstall/lxc.sh` | 1 x | `    $(command -v ansible-playbook) /opt/homelabarr/preinstall/installer/subinstall/lxc.yml 1>/dev/null 2>&1` |
 | `preinstall/installer/subinstall/lxc.sh` | 1 x | `  if [[ ! -f "/home/.lxcstart.sh" ]]; then $(command -v rsync) -aqhv /opt/homelabarr/preinstall/installer/subinstall/lxc` |
 | `preinstall/installer/subinstall/lxc.sh` | 1 x | `  if [[ -f "/home/.lxcstart.sh" ]]; then $(command -v ansible-playbook) /opt/homelabarr/preinstall/installer/subinstall/` |
@@ -339,7 +341,7 @@
 
 ## Root documentation
 
-**98 references**
+**101 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -414,6 +416,7 @@
 | `README.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:latest` |
 | `README.md` | 1 x | `**[Live demo](https://demo.homelabarr.com)** · **[Compare](https://homelabarr.com/compare)** · **[Docs](https://wiki.h` |
 | `README.md` | 1 x | `- **After changing '.env':** run 'sudo docker compose -f homelabarr.yml up -d' again.` |
+| `README.md` | 1 x | `- Rate limiting, account lockout and [optional two-factor sign-in](https://wiki.homelabarr.com/guides/api-reference/#tur` |
 | `README.md` | 1 x | `All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/).` |
 | `README.md` | 1 x | `Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setu` |
 | `README.md` | 1 x | `Details: [architecture](https://wiki.homelabarr.com/guides/architecture/).` |
@@ -430,21 +433,23 @@
 | `SECURITY.md` | 1 x | `  --certificate-identity-regexp '^https://github.com/imogenlabs/homelabarr-ce/' \` |
 | `SECURITY.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:<tag>` |
 | `SECURITY.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:<tag> \` |
-| `SECURITY.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:v2.3.0` |
-| `SECURITY.md` | 1 x | `- Backend container runs as non-root user ('homelabarr:1001')` |
+| `SECURITY.md` | 1 x | `- **MFA:** TOTP ('otpauth', 30s window, ±1 step skew); 10 single-use backup codes (bcrypt-hashed at rest). Optional for` |
+| `SECURITY.md` | 1 x | `- **Or on GitHub:** open a [Security Advisory](https://github.com/imogenlabs/homelabarr-ce/security/advisories/new)` |
+| `SECURITY.md` | 1 x | `- **Password reset:** 30-minute single-use 256-bit token, SHA-256 hashed at rest, all sessions revoked on success. The e` |
+| `SECURITY.md` | 1 x | `- **Refresh token:** opaque 256-bit base64url string, SHA-256 hashed at rest in the encrypted database ('homelabarr.db')` |
+| `SECURITY.md` | 1 x | `- Backend container runs as non-root user ('homelabarr:1001'), with no sudo` |
+| `SECURITY.md` | 1 x | `- Update by running the [install command](https://wiki.homelabarr.com/guides/quick-start/) again. By hand, in '/opt/home` |
 | `SECURITY.md` | 1 x | `- 'docker inspect homelabarr-backend' shows 'ReadonlyRootfs: true' and 'CapDrop: [ALL]'` |
 | `SECURITY.md` | 1 x | `- https://demo.homelabarr.com/.well-known/security.txt (RFC 9116)` |
-| `SECURITY.md` | 1 x | `Email **michael@mjashley.com** or open a [GitHub Security Advisory](https://github.com/imogenlabs/homelabarr-ce/security` |
 | `SECURITY.md` | 1 x | `Traefik, frontend, backend, and socket-proxy all on the same Docker host. The 'homelabarr-internal' bridge network is th` |
+| `SECURITY.md` | 1 x | `Use the wiki's [backup](https://wiki.homelabarr.com/guides/faq/#how-do-i-back-up-everything). It holds everything a new ` |
 | `SECURITY.md` | 1 x | `We will not pursue legal action against good-faith security research that limits testing to demo.homelabarr.com or your ` |
-| `SECURITY.md` | 1 x | `cosign verify --certificate-identity-regexp '^https://github.com/imogenlabs/homelabarr-ce/' \` |
-| `SECURITY.md` | 1 x | `docker cp <backup.db> homelabarr-backend:/app/data/homelabarr.db` |
-| `SECURITY.md` | 1 x | `git clone https://github.com/imogenlabs/homelabarr-ce && cd homelabarr-ce` |
+| `SECURITY.md` | 1 x | `[Restore the wiki's backup onto a new server](https://wiki.homelabarr.com/guides/faq/#how-do-i-restore-a-backup). Those ` |
 | `SECURITY.md` | 1 x | `\| Latest release \| Yes — see [Releases](https://github.com/imogenlabs/homelabarr-ce/releases/latest) \|` |
 
 ## Wiki content
 
-**472 references**
+**474 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -490,6 +495,7 @@
 | `wiki/docs/guides/faq.md` | 1 x | `It holds your apps' settings and data, your HomelabARR accounts and keys, and your own app files. Your media in '/mnt/da` |
 | `wiki/docs/guides/faq.md` | 1 x | `It updates HomelabARR in '/opt/homelabarr' and restarts it. Your settings, apps and data are untouched. It also works if` |
 | `wiki/docs/guides/faq.md` | 1 x | `Maybe not. Before v2.6.5, leaving the password empty gave n8n and Flowise the password 'changeme' and aria2 the secret '` |
+| `wiki/docs/guides/faq.md` | 1 x | `No. HomelabARR controls Docker on your server, so anyone who could open it could run anything. If you set 'AUTH_ENABLED=` |
 | `wiki/docs/guides/faq.md` | 1 x | `Or pick another port for HomelabARR. Change both lines in '/opt/homelabarr/.env':` |
 | `wiki/docs/guides/faq.md` | 1 x | `Restart HomelabARR ('sudo docker restart homelabarr-backend'), refresh the dashboard, and your app shows up in **My Apps` |
 | `wiki/docs/guides/faq.md` | 1 x | `Restore onto a new server, before you add any apps to it. Install HomelabARR first and put the backup at '/root/homelaba` |
@@ -549,6 +555,7 @@
 | `wiki/docs/guides/security.md` | 1 x | `- **Threat model:** [docs/threat-model/](https://github.com/imogenlabs/homelabarr-ce/tree/main/docs/threat-model) — as` |
 | `wiki/docs/guides/security.md` | 1 x | `HomelabARR CE ships with a production-grade security envelope by default. This page summarizes the controls that are act` |
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `# /opt/homelabarr/apps/myapps/my-app.yml` |
+| `wiki/docs/guides/web-dashboard.md` | 1 x | `**First login:** Username 'admin', with the password the installer printed. It is also saved on your server: 'sudo cat /` |
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `First login: **admin**, with the password the installer printed (also saved in '/opt/homelabarr/secrets/default_admin_pa` |
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `Got a Docker app that's not in the catalog? Drop it in '/opt/homelabarr/apps/myapps/':` |
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `Restart HomelabARR ('sudo docker restart homelabarr-backend') and refresh the dashboard. Your app shows up in the **My A` |
@@ -917,7 +924,7 @@
 
 ## Other
 
-**918 references**
+**919 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -1768,6 +1775,7 @@
 | `tests/e2e/README.md` | 1 x | `TEST_BASE_URL=https://ce-dev.homelabarr.com npx playwright test --project=smoke` |
 | `tests/featured/install.sh` | 1 x | `docker logs --tail=60 homelabarr-backend 2>&1 \| grep -iE "$app\|error\|failed" \| cut -c1-900 \| tail -25` |
 | `tests/walkthrough/api.sh` | 1 x | `    *DELETE*CONTAINER_ID) sudo docker create --name spare ghcr.io/imogenlabs/homelabarr-frontend:latest >/dev/null; line` |
+| `tests/walkthrough/api.sh` | 1 x | `    *mfa/disable*) pass=$(sudo cat /opt/homelabarr/secrets/default_admin_password); line=${line/YOUR-PASSWORD/\'\"\$pass` |
 | `tests/walkthrough/api.sh` | 1 x | `printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" \|` |
 | `tests/walkthrough/backup.sh` | 1 x | `  printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" \|` |
 | `tests/walkthrough/backup.sh` | 1 x | `[[ $(sudo sha256sum /opt/homelabarr/secrets/sqlcipher_key) == "$before" ]] \|\| { echo "CHECK FAILED: the keys are not b` |
