@@ -170,8 +170,11 @@ export function loadCatalog({ catalogRoot, warn = () => {} }) {
             description: listingText(meta.description),
             projectUrl: typeof meta.projectUrl === 'string' && /^https?:\/\//.test(meta.projectUrl) ? meta.projectUrl : null,
             sourcePath: `${group}/${sub}/${name}`,
+            // Retired by the catalogue: not offered, but kept here so an app someone already
+            // runs can still be stopped, removed and have its logs read.
+            retired: meta.deprecated === true,
           });
-          count++;
+          if (meta.deprecated !== true) count++;
         } catch (error) {
           warn('Skipped an unreadable catalogue folder', { folder, error: error.message });
         }

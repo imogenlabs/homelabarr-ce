@@ -29,6 +29,7 @@ out
 coverage
 .nyc_output
 *.test.js
+server/test-fixtures
 *.spec.js
 __tests__
 cypress

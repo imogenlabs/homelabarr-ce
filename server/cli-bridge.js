@@ -218,14 +218,20 @@ export class CLIBridge {
 
   /**
    * The compose file behind an app id: a catalogue app by its folder name, otherwise a
-   * template under apps/<category>/ (the user's own apps/myapps). Throws on an id that
-   * could leave those folders.
+   * template under apps/<category>/ (the user's own apps/myapps). An id from CE's older
+   * bundled templates ("media-servers-plex") leads to the catalogue app of the same name, so
+   * apps installed before the catalogue can still be managed. Throws on an id that could
+   * leave those folders.
    */
   resolveAppPath(appId) {
     const entry = typeof appId === 'string' ? this.catalog?.apps.get(appId) : undefined;
     if (entry) return entry.composePath;
     const { category, appName } = parseAppId(appId);
-    return safeJoin(this.appsPath, category, appName + '.yml');
+    const file = safeJoin(this.appsPath, category, appName + '.yml');
+    if (APP_CATEGORIES.includes(category) && !USER_TEMPLATE_CATEGORIES.includes(category) && !fs.existsSync(file)) {
+      return this.catalog?.apps.get(appName)?.composePath || file;
+    }
+    return file;
   }
 
   /** A catalogue app's icon file, or null. */
@@ -249,11 +255,12 @@ export class CLIBridge {
     return groups;
   }
 
-  /** The catalogue's apps, parsed once and kept. */
+  /** The apps the catalogue offers (not the retired ones), parsed once and kept. */
   async getCatalogApplications() {
     if (this.catalogConfigs) return this.catalogConfigs;
     const byGroup = {};
     for (const entry of this.catalog.apps.values()) {
+      if (entry.retired) continue;
       const config = await this.parseApplicationConfig(entry.composePath, entry.group);
       if (!config) continue;
       (byGroup[entry.group] ||= []).push({
@@ -286,8 +293,7 @@ export class CLIBridge {
         applications[group] = [...apps];
       }
 
-      // The user's own templates. CE's older bundled categories under apps/ are no
-      // longer listed: the catalogue carries every one of those apps.
+      // The user's own templates.
       for (const category of USER_TEMPLATE_CATEGORIES) {
         const categoryPath = path.join(this.appsPath, category);
         

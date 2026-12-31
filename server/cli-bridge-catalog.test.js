@@ -50,6 +50,11 @@ beforeAll(() => {
     '      RETRIES: 3',
     '',
   ].join('\n'));
+  // Retired by the catalogue: one beside Sonarr, and one alone in its group.
+  write('catalog/media-video/mv-pvr/readarr/docker-compose.yml', 'services:\n  readarr:\n    image: readarr:1\n');
+  write('catalog/media-video/mv-pvr/readarr/metadata.json', JSON.stringify({ name: 'readarr', deprecated: true }));
+  write('catalog/crypto/cr-wallets/oldwallet/docker-compose.yml', 'services:\n  oldwallet:\n    image: oldwallet:1\n');
+  write('catalog/crypto/cr-wallets/oldwallet/metadata.json', JSON.stringify({ name: 'oldwallet', deprecated: true }));
   write('catalog/.catalog-lock.json', JSON.stringify({ release: 'catalog-test', commit: 'c'.repeat(40) }));
   // The user's own template, and one of CE's older bundled categories.
   write('apps/myapps/mine.yml', 'services:\n  mine:\n    image: nginx:1\n');
@@ -71,7 +76,7 @@ afterAll(() => {
 describe('CLIBridge with the app catalogue', () => {
   it('loads the catalogue from <root>/catalog by default', () => {
     expect(bridge.catalogPath).toBe(path.join(root, 'catalog'));
-    expect(bridge.catalog.apps.size).toBe(2);
+    expect(bridge.catalog.apps.size).toBe(4);
     expect(bridge.catalog.release).toBe('catalog-test');
   });
 
@@ -91,6 +96,26 @@ describe('CLIBridge with the app catalogue', () => {
     expect(Object.keys(apps).sort()).toEqual(['home-automation', 'media-video', 'myapps']);
     expect(apps.myapps.map(a => a.id)).toEqual(['myapps-mine']);
     expect(Object.values(apps).flat().map(a => a.id)).not.toContain('media-servers-plex');
+  });
+
+  it('does not offer an app the catalogue has retired, nor a tab holding only retired apps', async () => {
+    const apps = await bridge.getAvailableApplications();
+    expect(Object.values(apps).flat().map(a => a.id).sort()).toEqual(['mosquitto', 'myapps-mine', 'sonarr']);
+    expect(bridge.getCatalogGroups(apps).map(g => g.id)).not.toContain('crypto');
+  });
+
+  it('leads an id from the older bundled templates to the catalogue app of the same name', () => {
+    expect(bridge.resolveAppPath('media-management-sonarr')).toBe(bridge.resolveAppPath('sonarr'));
+    expect(bridge.resolveAppPath('media-management-readarr')).toBe(bridge.resolveAppPath('readarr'));
+    // A file that is there still wins, a name nobody has stays missing, and the user's own
+    // folder never falls through to the catalogue.
+    expect(bridge.resolveAppPath('media-servers-plex')).toBe(path.join(root, 'apps/media-servers/plex.yml'));
+    expect(bridge.resolveAppPath('ai-nope')).toBe(path.join(root, 'apps/ai/nope.yml'));
+    expect(bridge.resolveAppPath('myapps-sonarr')).toBe(path.join(root, 'apps/myapps/sonarr.yml'));
+  });
+
+  it('still finds a retired app someone already runs, so it can be stopped, removed and read', () => {
+    expect(bridge.resolveAppPath('readarr')).toBe(path.join(root, 'catalog/media-video/mv-pvr/readarr/docker-compose.yml'));
   });
 
   it('describes a catalogue app from its metadata, with icon, project and source links', async () => {

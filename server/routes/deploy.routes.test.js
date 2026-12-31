@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 // docker-compose runs) and a spy for the streaming bridge.
 vi.mock('child_process', () => ({ spawn: vi.fn(), execSync: vi.fn() }));
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const fixtureRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../test-fixtures');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hlce-370-'));
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'x'.repeat(40);
@@ -19,7 +19,7 @@ process.env.CONFIG_DIR = tmp;
 process.env.DATA_DIR = tmp;
 process.env.AUDIT_DIR = path.join(tmp, 'audit');
 process.env.SECRET_ROOT = path.join(tmp, 'no-secrets');
-process.env.CLI_BRIDGE_HOST_PATH = repoRoot;
+process.env.CLI_BRIDGE_HOST_PATH = fixtureRoot;
 
 let request, express;
 let requireAuth, optionalAuth;

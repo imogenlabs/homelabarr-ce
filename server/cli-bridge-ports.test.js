@@ -14,13 +14,15 @@ vi.mock('child_process', () => ({ spawn: vi.fn(), execSync: vi.fn() }));
 import { spawn } from 'child_process';
 import { CLIBridge } from './cli-bridge.js';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fixtureRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'test-fixtures');
 
 let bridge;
 let composeSeen;
 beforeAll(() => {
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-key-that-is-definitely-32-plus-chars-long';
-  process.env.CLI_BRIDGE_HOST_PATH = repoRoot;
+  process.env.CLI_BRIDGE_HOST_PATH = fixtureRoot;
+  // The whole real catalogue, so every offered app is checked.
+  process.env.CATALOG_PATH = path.resolve(fixtureRoot, '../../catalog');
   process.env.DATA_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hlce-375-')), 'data');
   bridge = new CLIBridge();
 });
