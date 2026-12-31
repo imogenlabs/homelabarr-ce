@@ -47,10 +47,6 @@ Latest releases and what changed in each.
 - bump @inquirer/number from 4.3.1 to 4.3.2 by @dependabot[bot] in #801
 - bump nodemailer from 10.6.7 to 11.2.0 by @dependabot[bot] in #797
 
-### 📦 Other
-
-- release: HLCE-424 prepare v2.8.1 by @smashingtags in #803
-
 ## [v2.8.0] - 2026-12-23
 
 ### 🚀 Features
