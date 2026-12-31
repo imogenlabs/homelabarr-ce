@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1769
+**Total brand references found:** 1772
 
 ---
 
@@ -41,12 +41,13 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**37 references**
+**38 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
 | `server/alert.js` | 1 x | `  const body = JSON.stringify({ ...safe, source: 'homelabarr-ce', ts: new Date().toISOString() });` |
 | `server/alert.test.js` | 1 x | `    expect(body).toMatchObject({ event: 'login.locked', actor: 'bob', ip: '1.2.3.4', reason: 'too many', source: 'homela` |
+| `server/announce-release.test.js` | 1 x | `const REPO = 'imogenlabs/homelabarr-ce';` |
 | `server/auth.js` | 1 x | `  email: 'admin@homelabarr.local',` |
 | `server/auth.js` | 1 x | `  return Buffer.from(hkdfSync('sha256', current, Buffer.alloc(0), 'homelabarr-api-key-hmac/v1', 32)).toString('hex');` |
 | `server/auth.js` | 1 x | `const DUMMY_PASSWORD_HASH = bcrypt.hashSync('homelabarr-timing-equalizer', BCRYPT_COST);` |
@@ -151,7 +152,7 @@
 
 ## CI/CD workflows (`.github/workflows/`)
 
-**67 references**
+**66 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -168,7 +169,6 @@
 | `.github/workflows/docker-build-push.yml` | 1 x | `          echo "docker-compose -f homelabarr.yml up -d"` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `          echo "export CLI_BRIDGE_HOST_PATH=/path/to/your/homelabarr-cli"` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `        # Update homelabarr.yml with latest image tags` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `        payload="{\"embeds\":[{\"title\":\"HomelabARR CE $TAG Released\",\"author\":{\"name\":\"Imogen Labs\"},\"color\"` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `        sed -i 's\|ghcr.io/.*/homelabarr-backend:.*\|${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.BACKEND_IMAGE_NAME` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `        sed -i 's\|ghcr.io/.*/homelabarr-frontend:.*\|${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.FRONTEND_IMAGE_NA` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `  # Docker Hub namespace stays smashingtags: that's where the existing repos,` |
@@ -235,7 +235,7 @@
 
 ## Install & utility scripts
 
-**94 references**
+**97 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -267,6 +267,9 @@
 | `preinstall/templates/local/gpu.sh` | 1 x | `# Author(s):  homelabarr-cli                  #` |
 | `preinstall/templates/local/gpu.sh` | 1 x | `# Docker Maintainer homelabarr-cli            #` |
 | `preinstall/templates/local/gpu.sh` | 1 x | `# Docker owned homelabarr-cli                 #` |
+| `scripts/announce-release.mjs` | 1 x | `  const repo = process.env.GITHUB_REPOSITORY \|\| 'imogenlabs/homelabarr-ce';` |
+| `scripts/announce-release.mjs` | 1 x | `  const tail = '\n\nInstalled with the one-line command? Run it again to update. New here? <https://homelabarr.com>'` |
+| `scripts/announce-release.mjs` | 1 x | `  { id: 'homelabarr', name: 'HomelabARR releases', secret: 'DISCORD_RLS', guild: '1334411584927301682' },` |
 | `scripts/backup-cron.sh` | 1 x | `  rsync -av "$BACKUP_LOCAL/homelabarr.$STAMP.db" "$BACKUP_REMOTE/" 2>/dev/null \|\| true` |
 | `scripts/backup.sh` | 1 x | `      "${LOCAL_DIR}/homelabarr.${TS}.db.gpg.sha256" 2>/dev/null \|\| true` |
 | `scripts/backup.sh` | 1 x | `      --output "${LOCAL_DIR}/homelabarr.${TS}.db.gpg" "${LOCAL_DIR}/homelabarr.${TS}.db"` |
