@@ -47,7 +47,7 @@ curl -X DELETE -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/ap
 
 ### Turn on two-factor sign-in
 
-It is optional, and set per user. Use a key that belongs to the user you are setting it up for.
+It is optional, and set per user. Use a key that belongs to the user you are setting it up for. These requests carry your password and your setup secret, so use your `https://` address unless you are on a network you trust.
 
 ```bash
 # 1. Get the setup link. Add its "secret" value to your authenticator app

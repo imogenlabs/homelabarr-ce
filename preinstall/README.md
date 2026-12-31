@@ -11,4 +11,4 @@ sudo bash install.sh
 
 It installs Docker, the older `docker-compose` command and a few system packages, then creates `/opt/appdata` and gives it and `/opt/homelabarr` to user 1000.
 
-After it, `sudo bash install.sh` in `/opt/homelabarr` opens the menu. The menu sets up Traefik with Authelia, and can remove, back up and restore apps. New apps install from the dashboard.
+After it, `sudo bash install.sh` in `/opt/homelabarr` opens the menu. The menu sets up Traefik with Authelia, and can remove apps. New apps install from the dashboard. For backups, use the [steps in the wiki](https://wiki.homelabarr.com/guides/faq/#how-do-i-back-up-everything), not the menu.

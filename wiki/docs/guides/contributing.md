@@ -90,21 +90,21 @@ For a private or one-off Compose file that belongs only on your own server, drop
 
 ### Testing a Local Compose Template
 
-Put the values your template uses in a file, here `my-test.env`: `TZ=UTC`, `APPFOLDER=/tmp/appdata` and any others.
+Put the values your template uses in a file, here `.env.my-test`: `TZ=UTC`, `APPFOLDER=/tmp/appdata` and any others.
 
 ```bash
 # Validate YAML syntax
-docker compose -f apps/myapps/my-app.yml --env-file my-test.env config
+docker compose -f apps/myapps/my-app.yml --env-file .env.my-test config
 
 # Test deployment
-docker compose -f apps/myapps/my-app.yml --env-file my-test.env up -d
+docker compose -f apps/myapps/my-app.yml --env-file .env.my-test up -d
 
 # Verify functionality
 docker ps --filter "name=my-app"
 docker logs my-app
 
 # Clean up
-docker compose -f apps/myapps/my-app.yml --env-file my-test.env down
+docker compose -f apps/myapps/my-app.yml --env-file .env.my-test down
 ```
 
 ## Documentation Development

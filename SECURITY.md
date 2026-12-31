@@ -58,7 +58,7 @@ Instead, please report security issues privately:
 - **Password hashing:** bcrypt cost 12 via `bcryptjs` (pure-JS for portability). This is ~10x slower than native `bcrypt` but avoids native compilation requirements. The work factor of 12 meets OWASP 2025 ASVS L2 requirements.
 - **Password storage:** transparent rehash-on-login for legacy hashes
 - **Password reset:** 30-minute single-use 256-bit token, SHA-256 hashed at rest, all sessions revoked on success. The email needs a mail server (`SMTP_HOST` and related settings), which the shipped `homelabarr.yml` does not pass to the backend
-- **Account lockout:** 15 failed logins lock that username for 30 minutes (HTTP 423); a `login.locked` alert goes to an alert webhook when `ALERT_WEBHOOK_URL` is set on the backend, which the shipped `homelabarr.yml` does not do. Separately, each client address is limited to 25 login attempts per 15 minutes.
+- **Account lockout:** 15 failed logins lock that username for 30 minutes (HTTP 423); a `login.locked` alert goes to your alert webhook if you set `ALERT_WEBHOOK_URL` in `.env` (off by default). Separately, each client address is limited to 25 login attempts per 15 minutes.
 - **API keys:** HMAC-SHA256 hashed before storage (never stored in plaintext); `hlr_` prefix; validated via `Authorization: Bearer hlr_...` header (mobile/CLI)
 - `JWT_SECRET` is **required** (minimum 32 characters) — the server refuses to start without it
 - **JWT key rotation:** dual-key support — after rotation, tokens signed with the previous key are accepted for up to 24 hours (not configurable). Keys are read fresh on each request; no restart needed after rotation.
@@ -199,11 +199,11 @@ Any tool that materializes secrets to disk works with the `_FILE` indirection:
 
 ## Backup & Recovery
 
-Run `scripts/backup.sh` daily. It produces:
-- An encrypted DB snapshot (safe to store with normal backup tools)
-- A secrets archive (store in a SEPARATE trust zone -- password manager, encrypted USB, not alongside the DB)
+Use the wiki's [backup](https://wiki.homelabarr.com/guides/faq/#how-do-i-back-up-everything). It holds everything a new server needs: accounts, keys, settings and your apps' data. It contains your secrets, so keep it private, and keep a copy off the server.
 
-**WARNING:** Losing both the volume AND the secrets archive = unrecoverable data loss. This is the cost of at-rest encryption.
+`scripts/backup.sh` copies only the database (sessions and the audit log) and the secrets folder. Accounts, API keys and app data are not in it, so it is not enough to restore a server.
+
+**WARNING:** Losing both the data volumes AND the secrets = unrecoverable data loss. This is the cost of at-rest encryption.
 
 ## Safe Harbor
 
@@ -222,7 +222,7 @@ Traefik, frontend, backend, and socket-proxy all on the same Docker host. The `h
 
 ## Disaster Recovery
 
-The wiki has the steps, in order: [back up everything](https://wiki.homelabarr.com/guides/faq/#how-do-i-back-up-everything) and [restore a backup](https://wiki.homelabarr.com/guides/faq/#how-do-i-restore-a-backup) onto a new server. The backup holds your secrets as well as your data, so keep it private.
+[Restore the wiki's backup onto a new server](https://wiki.homelabarr.com/guides/faq/#how-do-i-restore-a-backup). Those steps are run on fresh machines whenever they change.
 
 To check the image before you start it, use the command under [Verifying Release Artifacts](#verifying-release-artifacts).
 

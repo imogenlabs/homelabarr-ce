@@ -35,4 +35,4 @@ Enabling these settings requires repository admin access (owner-only).
 If any required setting is found disabled:
 1. Re-enable immediately via Settings UI
 2. Audit recent commits for any secrets that may have been pushed while protection was off
-3. File as P2 incident per [PB-09](../ir/playbooks/PB-09-credential-leak.md) if secret scanning was disabled
+3. If secret scanning was disabled, file a P2 incident. If the audit finds a leaked secret, it is P1: follow [PB-09](../ir/playbooks/PB-09-credential-leak.md)
