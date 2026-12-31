@@ -6,13 +6,13 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1677
+**Total brand references found:** 1681
 
 ---
 
 ## User-facing UI (`src/`, `index.html`)
 
-**22 references**
+**23 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -30,6 +30,7 @@
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "Reddit", href: "https://reddit.com/r/homelabarr", desc: "r/homelabarr" },` |
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "Wiki & Docs", href: "https://wiki.homelabarr.com", desc: "Full documentation" },` |
 | `src/components/LoginScreen.tsx` | 1 x | `          <a className="underline underline-offset-4 hover:text-foreground" href="https://github.com/imogenlabs/homelaba` |
+| `src/components/TwoFactorSettings.tsx` | 1 x | `            <a href={'data:text/plain;charset=utf-8,${encodeURIComponent('HomelabARR backup codes\n\n${text}\n')}'} down` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-uploader': Zap,` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-web-interface': LayoutDashboard,` |
 | `src/data/popular.ts` | 1 x | `// lead the public App Store on homelabarr.com, and every one is installed for real by` |
@@ -41,7 +42,7 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**38 references**
+**39 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -54,6 +55,7 @@
 | `server/cli-bridge-exec.test.js` | 1 x | `// homelabarr.yml runs the backend read-only with only /app/data,` |
 | `server/cli-bridge.js` | 1 x | ` * homelabarr.yml runs the backend with a read-only root, /app/server/data` |
 | `server/db.js` | 1 x | `const DB_PATH = process.env.DB_PATH \|\| path.join(process.env.DATA_DIR \|\| path.join(process.cwd(), 'data'), 'homelaba` |
+| `server/disable-mfa.js` | 1 x | `//   sudo docker exec homelabarr-backend node server/disable-mfa.js USERNAME` |
 | `server/email.test.js` | 1 x | `      from: 'noreply@homelabarr.com',` |
 | `server/environment-manager.test.js` | 1 x | `// #621: with DOCKER_HOST=tcp://socket-proxy:2375 (homelabarr.yml) there is no` |
 | `server/log.js` | 1 x | `  defaultMeta: { service: 'homelabarr-backend' },` |
@@ -416,7 +418,7 @@
 | `README.md` | 1 x | `  ghcr.io/imogenlabs/homelabarr-backend:latest` |
 | `README.md` | 1 x | `**[Live demo](https://demo.homelabarr.com)** · **[Compare](https://homelabarr.com/compare)** · **[Docs](https://wiki.h` |
 | `README.md` | 1 x | `- **After changing '.env':** run 'sudo docker compose -f homelabarr.yml up -d' again.` |
-| `README.md` | 1 x | `- Rate limiting, account lockout and [optional two-factor sign-in](https://wiki.homelabarr.com/guides/api-reference/#tur` |
+| `README.md` | 1 x | `- Rate limiting, account lockout and [optional two-factor sign-in](https://wiki.homelabarr.com/guides/web-dashboard/#two` |
 | `README.md` | 1 x | `All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/).` |
 | `README.md` | 1 x | `Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setu` |
 | `README.md` | 1 x | `Details: [architecture](https://wiki.homelabarr.com/guides/architecture/).` |
@@ -449,7 +451,7 @@
 
 ## Wiki content
 
-**366 references**
+**367 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -559,6 +561,7 @@
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `First login: **admin**, with the password the installer printed (also saved in '/opt/homelabarr/secrets/default_admin_pa` |
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `Got a Docker app that's not in the catalog? Drop it in '/opt/homelabarr/apps/myapps/':` |
 | `wiki/docs/guides/web-dashboard.md` | 1 x | `Restart HomelabARR ('sudo docker restart homelabarr-backend') and refresh the dashboard. Your app shows up in the **My A` |
+| `wiki/docs/guides/web-dashboard.md` | 1 x | `sudo docker exec homelabarr-backend node server/disable-mfa.js admin` |
 | `wiki/docs/img/diagrams/generate_diagrams.py` | 1 x | `        'https://homelabarr.YOUR-DOMAIN', color=FLOW, fs=14, sub_fs=10, sub_gap=0.02)` |
 | `wiki/docs/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.17, 0.115, 'homelabarr-data', fontsize=8,` |
 | `wiki/docs/img/diagrams/generate_diagrams.py` | 1 x | `    ax.text(0.5, 0.97, 'HOMELABARR CE  --  SYSTEM ARCHITECTURE',` |
@@ -819,7 +822,7 @@
 
 ## Other
 
-**919 references**
+**920 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -1671,6 +1674,7 @@
 | `tests/featured/install.sh` | 1 x | `docker logs --tail=60 homelabarr-backend 2>&1 \| grep -iE "$app\|error\|failed" \| cut -c1-900 \| tail -25` |
 | `tests/walkthrough/api.sh` | 1 x | `    *DELETE*CONTAINER_ID) sudo docker create --name spare ghcr.io/imogenlabs/homelabarr-frontend:latest >/dev/null; line` |
 | `tests/walkthrough/api.sh` | 1 x | `    *mfa/disable*) pass=$(sudo cat /opt/homelabarr/secrets/default_admin_password); line=${line/YOUR-PASSWORD/\'\"\$pass` |
+| `tests/walkthrough/api.sh` | 1 x | `if sudo docker exec homelabarr-backend test -f server/disable-mfa.js; then` |
 | `tests/walkthrough/api.sh` | 1 x | `printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" \|` |
 | `tests/walkthrough/backup.sh` | 1 x | `  printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" \|` |
 | `tests/walkthrough/backup.sh` | 1 x | `[[ $(sudo sha256sum /opt/homelabarr/secrets/sqlcipher_key) == "$before" ]] \|\| { echo "CHECK FAILED: the keys are not b` |
