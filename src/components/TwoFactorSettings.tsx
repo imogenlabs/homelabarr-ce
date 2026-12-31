@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Check, Copy, Download, Loader2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { isDemo } from '../lib/demo';
@@ -17,7 +18,7 @@ type View =
   | { step: 'on'; codesLeft: number };
 
 interface TwoFactorSettingsProps {
-  /** True while the backup codes are on screen: they are never shown again, so nothing may close them by accident. */
+  /** True from confirming the code until the backup codes are saved: they are shown once, so nothing may close them by accident. */
   onCodesShowing: (showing: boolean) => void;
 }
 
@@ -38,6 +39,7 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const { success, error } = useNotifications();
 
   const load = useCallback(async () => {
@@ -57,7 +59,7 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
     load();
   }, [load]);
 
-  const showing = view.step === 'codes';
+  const showing = confirming || view.step === 'codes';
   useEffect(() => {
     onCodesShowing(showing);
     return () => onCodesShowing(false);
@@ -81,10 +83,16 @@ export function TwoFactorSettings({ onCodesShowing }: TwoFactorSettingsProps) {
   });
 
   const confirm = () => run('Could not turn on two-factor', async () => {
-    const { backup_codes } = await send('/auth/mfa/verify', { code });
-    setSaved(false);
-    setCopied(false);
-    setView({ step: 'codes', codes: backup_codes });
+    // The answer holds the only copy of the codes, so the window is locked before asking for it.
+    flushSync(() => setConfirming(true));
+    try {
+      const { backup_codes } = await send('/auth/mfa/verify', { code });
+      setSaved(false);
+      setCopied(false);
+      setView({ step: 'codes', codes: backup_codes });
+    } finally {
+      setConfirming(false);
+    }
   });
 
   const turnOff = () => run('Could not turn off two-factor', async () => {

@@ -3,11 +3,11 @@
 //
 //   sudo docker exec homelabarr-backend node server/disable-mfa.js USERNAME
 //
-// The password still applies. There is no web route for this on purpose.
+// The password still applies, and the user's next sign-in puts it in the audit log. There is no web route for this on purpose.
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
-import { getMfaForUser, disableMfaForUser } from './mfa.js';
+import { getMfaForUser, recoverMfaForUser } from './mfa.js';
 
 const CONFIG_DIR = process.env.CONFIG_DIR || path.join(process.cwd(), 'server', 'config');
 
@@ -22,8 +22,8 @@ export function disableMfaFor(username) {
   }
   const user = users.find(u => u.username === username);
   if (!user) return { ok: false, message: `There is no user called "${username}".` };
-  if (!getMfaForUser(user.id)) return { ok: true, message: `Two-factor sign-in is already off for ${username}.` };
-  disableMfaForUser(user.id);
+  if (!getMfaForUser(user.id)?.secret) return { ok: true, message: `Two-factor sign-in is already off for ${username}.` };
+  recoverMfaForUser(user.id);
   return { ok: true, message: `Two-factor sign-in is off for ${username}. They can sign in with their password.` };
 }
 

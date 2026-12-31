@@ -114,6 +114,10 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
         const ticket = createLoginTicket(result.user.id);
         return res.json({ success: true, mfa_required: true, ticket });
       }
+      if (mfa?.recoveredAt) {
+        audit({ actor: username, ip: req.ip, event: 'mfa.disabled', result: 'ok', meta: { how: 'disable-mfa.js on the server', at: mfa.recoveredAt } });
+        disableMfaForUser(result.user.id);
+      }
 
       // No MFA — issue session + refresh cookies
       const { password: _, ...safeUser } = result.user;

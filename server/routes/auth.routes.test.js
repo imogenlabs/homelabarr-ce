@@ -402,6 +402,25 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     expect((await agent.get('/auth/mfa')).body.enabled).toBe(false);
   });
 
+  it('records a recovery from the server terminal at the next sign-in, once', async () => {
+    const { db } = await import('../db.js');
+    await auth.createUser({ username: 'mfalost', email: 'ml@x.com', password: 'mfalostpass1', role: 'user' });
+    const userId = auth.findUserByUsername('mfalost').id;
+    mfaMod.saveMfaForUser(userId, { secret: 'JBSWY3DPEHPK3PXP', backupHashes: [] });
+    const signIn = () => request(app).post('/auth/login').send({ username: 'mfalost', password: 'mfalostpass1' });
+    expect((await signIn()).body.mfa_required).toBe(true);
+
+    mfaMod.recoverMfaForUser(userId);
+    const back = await signIn();
+    expect(back.status).toBe(200);
+    expect(back.body.mfa_required).toBeUndefined();
+    await signIn();
+    const rows = db.prepare("SELECT meta_json FROM audit_events WHERE event = 'mfa.disabled' AND actor = 'mfalost'").all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].meta_json).toMatch(/disable-mfa\.js/);
+    expect(mfaMod.getMfaForUser(userId)).toBeNull();
+  });
+
   it('MFA enroll is session-gated while disable additionally requires the password (HLCE-285)', async () => {
     // Documents the intentional asymmetry: setup/verify only need a live session
     // (you are already authenticated, so adding a second factor is low-risk),

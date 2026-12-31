@@ -80,6 +80,12 @@ export function disableMfaForUser(userId) {
   saveMfa(all);
 }
 
+// Turned off from the server's own terminal (disable-mfa.js). Only the running server writes
+// the audit log, so this leaves a note and the user's next sign-in records it.
+export function recoverMfaForUser(userId) {
+  saveMfaForUser(userId, { recoveredAt: new Date().toISOString() });
+}
+
 export function setPendingMfa(userId, data) {
   const all = loadPending();
   all[userId] = data;

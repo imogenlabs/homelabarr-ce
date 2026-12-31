@@ -78,6 +78,18 @@ describe("turning it on", () => {
     expect(onCodesShowing).toHaveBeenLastCalledWith(false);
   });
 
+  it("locks the window before the server is asked, so the codes cannot be lost", async () => {
+    let lockedWhenSent: unknown;
+    const answer = vi.mocked(apiFetch).getMockImplementation()!;
+    vi.mocked(apiFetch).mockImplementation((path, init) => {
+      if (path === "/auth/mfa/verify") lockedWhenSent = onCodesShowing.mock.lastCall?.[0];
+      return answer(path, init);
+    });
+    await reachCodes();
+    expect(lockedWhenSent).toBe(true);
+    expect(onCodesShowing).toHaveBeenLastCalledWith(true);
+  });
+
   it("stays on the QR code when the code is wrong", async () => {
     answers["/auth/mfa/verify"] = { status: 400, body: { error: "Invalid code" } };
     const user = userEvent.setup();
@@ -86,6 +98,7 @@ describe("turning it on", () => {
     await user.type(await screen.findByLabelText("6-digit code from the app"), "000000");
     await user.click(button("Turn on"));
     expect(error).toHaveBeenCalledWith("Could not turn on two-factor", "Invalid code");
+    expect(onCodesShowing).toHaveBeenLastCalledWith(false);
     expect(screen.getByAltText(/QR code/)).toBeInTheDocument();
   });
 

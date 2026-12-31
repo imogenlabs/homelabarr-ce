@@ -32,7 +32,7 @@ describe('disableMfaFor', () => {
   it('turns it off for that user only', async () => {
     const disableMfaFor = await load();
     expect(disableMfaFor('admin')).toMatchObject({ ok: true, message: expect.stringMatching(/is off for admin/) });
-    expect(mfa()).toEqual({ u2: { secret: 'B' } });
+    expect(mfa()).toEqual({ u1: { recoveredAt: expect.any(String) }, u2: { secret: 'B' } });
     expect(disableMfaFor('admin').message).toMatch(/already off/);
   });
 
