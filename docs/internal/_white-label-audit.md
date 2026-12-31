@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1682
+**Total brand references found:** 1685
 
 ---
 
@@ -452,7 +452,7 @@
 
 ## Wiki content
 
-**367 references**
+**370 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -625,6 +625,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- bump cross-spawn to 7.1.2 by @smashingtags in #732` |
 | `wiki/docs/install/changelog.md` | 1 x | `- check the webhook up front so a missing one is not silent by @smashingtags in #467` |
 | `wiki/docs/install/changelog.md` | 1 x | `- clear the dev-dependency audit findings by @smashingtags in #630` |
+| `wiki/docs/install/changelog.md` | 1 x | `- clear the open findings on the security page by @smashingtags in #807` |
 | `wiki/docs/install/changelog.md` | 1 x | `- cli-bridge — stop process.env pollution + deployStandard hardening by @smashingtags in #340` |
 | `wiki/docs/install/changelog.md` | 1 x | `- client port-conflict validation for text-typed catalog port fields by @smashingtags in #335` |
 | `wiki/docs/install/changelog.md` | 1 x | `- commit the white-label audit only when a brand mention changes by @smashingtags in #550` |
@@ -694,6 +695,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- make the README quick start actually start HomelabARR CE by @smashingtags in #551` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the app stop, remove and logs API routes find the deployed app by @smashingtags in #673` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the changelog generator actually categorise this repo's PRs by @smashingtags in #486` |
+| `wiki/docs/install/changelog.md` | 1 x | `- make the docs match v2.8.1 by @smashingtags in #806` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the icon smoke check say what it saw, and keep the report by @smashingtags in #576` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the one-line install and every instruction work by @smashingtags in #785` |
 | `wiki/docs/install/changelog.md` | 1 x | `- make the white-label audit identical on Mac and Linux by @smashingtags in #554` |
@@ -800,6 +802,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- test harness + Wave 1 unit tests (166 green) by @smashingtags in #294` |
 | `wiki/docs/install/changelog.md` | 1 x | `- tests for rate-limit & account lockout by @smashingtags in #299` |
 | `wiki/docs/install/changelog.md` | 1 x | `- track Docker/SSE timers, fix health lie, lock down SSE CORS + subscribe auth by @smashingtags in #343` |
+| `wiki/docs/install/changelog.md` | 1 x | `- turn two-factor sign-in on and off in the account settings by @smashingtags in #808` |
 | `wiki/docs/install/changelog.md` | 1 x | `- turn usage analytics off unless the install opts in by @smashingtags in #685` |
 | `wiki/docs/install/changelog.md` | 1 x | `- unify password minimum length to 12 by @smashingtags in #320` |
 | `wiki/docs/install/changelog.md` | 1 x | `- v2.5.2 by @smashingtags in #555` |
