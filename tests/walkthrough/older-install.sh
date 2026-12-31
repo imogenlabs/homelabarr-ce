@@ -2,8 +2,9 @@
 # A customer who followed the instructions before the installer worked: settings exported in a
 # terminal, no .env file, files marked executable, and a download that is some versions behind.
 set -e
-curl -fsSL https://get.docker.com | sudo sh >/dev/null 2>&1
-sudo apt-get install -y -qq git acl >/dev/null
+# Ubuntu's own Docker packages, which apt checks.
+sudo apt-get update -qq
+sudo apt-get install -y -qq docker.io docker-compose-v2 git acl >/dev/null
 sudo git clone -q https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr
 sudo chown -R "$USER": /opt/homelabarr
 cd /opt/homelabarr
