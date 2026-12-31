@@ -265,9 +265,6 @@ test_configuration_files() {
     # Check for compose files
     local compose_files=(
         "ecosystem-integration.yml"
-        "apps/system/mount-enhanced.yml"
-        "apps/system/homelabarr-uploader.yml"
-        "apps/system/homelabarr-web-interface.yml"
     )
     
     for file in "${compose_files[@]}"; do

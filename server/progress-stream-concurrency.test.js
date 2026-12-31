@@ -17,7 +17,7 @@ const { spawn } = await import('child_process');
 const { CLIBridge } = await import('./cli-bridge.js');
 const { StreamingCLIBridge } = await import('./progress-stream.js');
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fixtureRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'test-fixtures');
 
 // A compose run that prints the DOMAIN it was given, then exits 0.
 function composeChild(env) {
@@ -41,7 +41,7 @@ function recordingStream() {
 
 let cli;
 beforeAll(() => {
-  process.env.CLI_BRIDGE_HOST_PATH = repoRoot;
+  process.env.CLI_BRIDGE_HOST_PATH = fixtureRoot;
   process.env.DATA_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hlce-380-')), 'data');
   cli = new CLIBridge();
 });

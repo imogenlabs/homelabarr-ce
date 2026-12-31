@@ -249,11 +249,12 @@ export class CLIBridge {
     return groups;
   }
 
-  /** The catalogue's apps, parsed once and kept. */
+  /** The apps the catalogue offers (not the retired ones), parsed once and kept. */
   async getCatalogApplications() {
     if (this.catalogConfigs) return this.catalogConfigs;
     const byGroup = {};
     for (const entry of this.catalog.apps.values()) {
+      if (entry.retired) continue;
       const config = await this.parseApplicationConfig(entry.composePath, entry.group);
       if (!config) continue;
       (byGroup[entry.group] ||= []).push({
@@ -286,8 +287,7 @@ export class CLIBridge {
         applications[group] = [...apps];
       }
 
-      // The user's own templates. CE's older bundled categories under apps/ are no
-      // longer listed: the catalogue carries every one of those apps.
+      // The user's own templates.
       for (const category of USER_TEMPLATE_CATEGORIES) {
         const categoryPath = path.join(this.appsPath, category);
         

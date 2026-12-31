@@ -21,7 +21,7 @@ import { spawn } from 'child_process';
 import { CLIBridge } from './cli-bridge.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, '..');
+const fixtureRoot = path.resolve(__dirname, 'test-fixtures');
 
 // A fake child process whose `close` callback can be fired synchronously to
 // resolve (or reject) the promise returned by executeDockerCompose. Returns the
@@ -48,7 +48,7 @@ beforeAll(() => {
   // CLIBridge's constructor logs via DeploymentLogger -> EnvironmentManager,
   // which hard-exits unless a 32+ char JWT_SECRET is present.
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-key-that-is-definitely-32-plus-chars-long';
-  process.env.CLI_BRIDGE_HOST_PATH = repoRoot;
+  process.env.CLI_BRIDGE_HOST_PATH = fixtureRoot;
   // Rewritten compose files go to DATA_DIR; keep them out of the checkout.
   process.env.DATA_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hlce-368-')), 'data');
   bridge = new CLIBridge();
@@ -60,7 +60,7 @@ beforeEach(() => {
 
 // ---- AC1: argv per allowlisted verb (spawn-mocked) -------------------------
 describe('AC1 — executeDockerCompose builds exact argv and never uses a shell', () => {
-  const appPath = path.join(repoRoot, 'apps', 'whatever.yml');
+  const appPath = path.join(fixtureRoot, 'apps', 'whatever.yml');
 
   const cases = [
     ['up -d', ['-f', appPath, 'up', '-d']],
@@ -425,7 +425,7 @@ describe('HLCE-281 AC3 — getApplicationLogs coerces a non-numeric lines to the
 // silently dropped. Other shell metacharacters are NOT rejected, because the
 // value lands in spawn's `env`, never in a shell.
 describe('AC3 — executeDockerCompose env character-set gate', () => {
-  const appPath = path.join(repoRoot, 'apps', 'whatever.yml');
+  const appPath = path.join(fixtureRoot, 'apps', 'whatever.yml');
 
   const rejected = [
     ['carriage return', 'a\rb'],

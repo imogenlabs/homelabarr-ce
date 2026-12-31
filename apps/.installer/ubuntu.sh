@@ -72,6 +72,9 @@ buildshow=$(ls -1p /opt/homelabarr/apps/ | grep '/$' | $(command -v sed) 's/\/$/
 printf "
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     🚀  Applications Category Menu
+
+    New apps install from the HomelabARR dashboard in your browser.
+    This menu lists only your own apps, in myapps.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 $buildshow
