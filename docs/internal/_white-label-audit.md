@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1772
+**Total brand references found:** 1777
 
 ---
 
@@ -444,7 +444,7 @@
 
 ## Wiki content
 
-**467 references**
+**472 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -597,11 +597,13 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- alert externally when the demo or dev goes down by @smashingtags in #459` |
 | `wiki/docs/install/changelog.md` | 1 x | `- alert when the hypervisor disk fills or a domain pauses by @smashingtags in #466` |
 | `wiki/docs/install/changelog.md` | 1 x | `- an unanswered probe is unchecked, not failed by @smashingtags in #548` |
+| `wiki/docs/install/changelog.md` | 1 x | `- announce each release in Discord with what changed by @smashingtags in #804` |
 | `wiki/docs/install/changelog.md` | 1 x | `- ask for the domain in standard mode when the app uses it by @smashingtags in #675` |
 | `wiki/docs/install/changelog.md` | 1 x | `- audit hash-chain + secure-logging tests (audit/log/alert) by @smashingtags in #302` |
 | `wiki/docs/install/changelog.md` | 1 x | `- audit/log/alert/db hardening (redaction drift, SQLCipher, alert) by @smashingtags in #339` |
 | `wiki/docs/install/changelog.md` | 1 x | `- auto-build :dev on dev pushes (ce-dev auto-deploy) by @smashingtags in #249` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bring docker-build-push onto the artifact actions the rest of the repo uses by @smashingtags in #508` |
+| `wiki/docs/install/changelog.md` | 1 x | `- bring the README and Docker Hub pages up to date by @smashingtags in #787` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bucket IPv6 login attempts by subnet instead of exact address by @smashingtags in #477` |
 | `wiki/docs/install/changelog.md` | 1 x | `- build each architecture on its own runner instead of emulating arm64 by @smashingtags in #473` |
 | `wiki/docs/install/changelog.md` | 1 x | `- build keen v1.2.2 for Jira release sync by @smashingtags in #606` |
@@ -665,6 +667,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- integration tests for untested backend routes (+ Router() bug fix) by @smashingtags in #326` |
 | `wiki/docs/install/changelog.md` | 1 x | `- keep a signed-in user signed in when the server says slow down by @smashingtags in #682` |
 | `wiki/docs/install/changelog.md` | 1 x | `- keep concurrent deploys from sharing each other's settings by @smashingtags in #678` |
+| `wiki/docs/install/changelog.md` | 1 x | `- keep installs working when an image download fails by @smashingtags in #789` |
 | `wiki/docs/install/changelog.md` | 1 x | `- keep the frontend's redirects on the address the browser used by @smashingtags in #686` |
 | `wiki/docs/install/changelog.md` | 1 x | `- let deploy dialog values reach the app by @smashingtags in #667` |
 | `wiki/docs/install/changelog.md` | 1 x | `- let deploys work on the read-only backend by @smashingtags in #657` |
@@ -696,7 +699,9 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- never let a release build reuse a cached package layer by @smashingtags in #514` |
 | `wiki/docs/install/changelog.md` | 1 x | `- nightly mutation-testing CI + per-module score ratchet by @smashingtags in #333` |
 | `wiki/docs/install/changelog.md` | 1 x | `- nodemailer 9 regression test + React 19 changelog by @smashingtags in #278` |
+| `wiki/docs/install/changelog.md` | 1 x | `- offer only current App Store apps by @smashingtags in #802` |
 | `wiki/docs/install/changelog.md` | 1 x | `- one demo — point every link at demo.homelabarr.com by @smashingtags in #546` |
+| `wiki/docs/install/changelog.md` | 1 x | `- open the public demo signed in and correct the sign-in page by @smashingtags in #788` |
 | `wiki/docs/install/changelog.md` | 1 x | `- optimize app icons (PNG → WebP, 5.9MB → 1.2MB) by @smashingtags in #154` |
 | `wiki/docs/install/changelog.md` | 1 x | `- out-of-band HMAC-signed audit chain-tip anchor by @smashingtags in #346` |
 | `wiki/docs/install/changelog.md` | 1 x | `- pages.yml on ubuntu-latest (public repo cannot use self-hosted runners) by @smashingtags in #293` |
