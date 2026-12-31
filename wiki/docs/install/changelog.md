@@ -30,10 +30,6 @@ Latest releases and what changed in each.
 - changelog for v2.8.1 by @github-actions[bot] in #805
 - make the docs match v2.8.1 by @smashingtags in #806
 
-### 📦 Other
-
-- release: HLCE-429 prepare v2.9.0 by @smashingtags in #809
-
 ## [v2.8.1] - 2026-12-31
 
 ### 🚀 Features
