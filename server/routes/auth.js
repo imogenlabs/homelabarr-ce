@@ -33,6 +33,7 @@ import {
   getMfaForUser,
   saveMfaForUser,
   disableMfaForUser,
+  clearRecovery,
   setPendingMfa,
   getPendingMfa,
   clearPendingMfa,
@@ -422,6 +423,7 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       const backup = makeBackupCodes(10);
       const backupHashes = await hashBackupCodes(backup);
       auditRecovery(req, req.user?.username, getMfaForUser(userId));
+      clearRecovery(userId);
       saveMfaForUser(userId, { secret: pending.secret, backupHashes, enabledAt: Date.now() });
       clearPendingMfa(userId);
       auditMfa(req, req.user?.username, 'mfa.enabled');

@@ -32,8 +32,26 @@ describe('disableMfaFor', () => {
   it('turns it off for that user only', async () => {
     const disableMfaFor = await load();
     expect(disableMfaFor('admin')).toMatchObject({ ok: true, message: expect.stringMatching(/is off for admin/) });
-    expect(mfa()).toEqual({ u1: { recoveredAt: expect.any(String) }, u2: { secret: 'B' } });
+    const { getMfaForUser } = await import('./mfa.js');
+    expect(getMfaForUser('u1')).toEqual({ recoveredAt: expect.any(String) });
+    expect(getMfaForUser('u2')).toEqual({ secret: 'B' });
     expect(disableMfaFor('admin').message).toMatch(/already off/);
+  });
+
+  it('never writes the file the running server writes, and wins over a write already under way', async () => {
+    const disableMfaFor = await load();
+    const before = fs.statSync(file('mfa.json'), { bigint: true });
+    disableMfaFor('admin');
+    const after = fs.statSync(file('mfa.json'), { bigint: true });
+    expect([after.mtimeNs, after.ino]).toEqual([before.mtimeNs, before.ino]);
+
+    // The server saves the record it read a moment before the command ran.
+    const { saveMfaForUser, getMfaForUser, disableMfaForUser } = await import('./mfa.js');
+    saveMfaForUser('u1', { secret: 'A' });
+    expect(getMfaForUser('u1').secret).toBeUndefined();
+    disableMfaForUser('u1');
+    expect(getMfaForUser('u1')).toBeNull();
+    expect(fs.readdirSync(dir).sort()).toEqual(['mfa.json', 'users.json']);
   });
 
   it('changes nothing for a name nobody has, no name, or users it cannot read', async () => {

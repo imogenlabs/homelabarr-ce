@@ -43,12 +43,12 @@ while IFS= read -r line; do
 done < api-examples.txt
 # The way back in for an owner who lost the phone and the codes, with the command from the page.
 if sudo docker exec homelabarr-backend test -f server/disable-mfa.js; then
-  state() { curl -sf -H "Authorization: Bearer $HLR_KEY" "$base/api/auth/mfa" | grep -oE '"enabled":(true|false)'; }
+  state() { curl -sf -H "Authorization: Bearer $HLR_KEY" "$base/api/auth/mfa" > /tmp/mfa.json && python3 -c 'import json; print(json.load(open("/tmp/mfa.json"))["enabled"])'; }
   curl -s -X POST -H "Authorization: Bearer $HLR_KEY" "$base/api/auth/mfa/setup" > /tmp/api.out
   curl -s -o /dev/null -X POST -H "Authorization: Bearer $HLR_KEY" -H 'Content-Type: application/json' -d "{\"code\": \"$(mfa_code)\"}" "$base/api/auth/mfa/verify"
-  [[ $(state) == '"enabled":true' ]] || { echo "CHECK FAILED: two-factor did not turn on"; failed=1; }
+  [[ $(state) == True ]] || { echo "CHECK FAILED: two-factor did not turn on"; failed=1; }
   eval "$(grep -m1 'disable-mfa.js' "${1%/*}/web-dashboard.md")"
-  [[ $(state) == '"enabled":false' ]] && echo "ok: the recovery command turned two-factor off" || { echo "CHECK FAILED: the recovery command left two-factor on"; failed=1; }
+  [[ $(state) == False ]] && echo "ok: the recovery command turned two-factor off" || { echo "CHECK FAILED: the recovery command left two-factor on"; failed=1; }
 else
   echo "not checked: the published image does not have the recovery command yet"
 fi

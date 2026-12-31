@@ -3,7 +3,8 @@
 //
 //   sudo docker exec homelabarr-backend node server/disable-mfa.js USERNAME
 //
-// The password still applies, and the user's next sign-in puts it in the audit log. There is no web route for this on purpose.
+// The password still applies, and the user's next sign-in puts it in the audit log. There is no
+// web route for this on purpose.
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';

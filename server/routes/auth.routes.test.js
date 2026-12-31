@@ -442,6 +442,7 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     // Recovered on the server, then turned on again without signing in: the recovery is still logged.
     mfaMod.recoverMfaForUser(userId);
     expect((await turnOn(parseCookie(first.headers['set-cookie'], 'hl_csrf').value)).status).toBe(200);
+    expect(mfaMod.getMfaForUser(userId).secret).toBeTruthy();
     const events = db.prepare("SELECT event FROM audit_events WHERE actor = 'mfaaudit' AND event LIKE 'mfa.%' ORDER BY id").all();
     expect(events.map(e => e.event)).toEqual(['mfa.disabled', 'mfa.enabled']);
   });
