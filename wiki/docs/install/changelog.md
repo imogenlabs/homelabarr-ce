@@ -15,6 +15,21 @@ Latest releases and what changed in each.
 
 ---
 
+## [v2.9.0] - 2026-12-31
+
+### 🚀 Features
+
+- turn two-factor sign-in on and off in the account settings by @smashingtags in #808
+
+### 🐛 Bug Fixes
+
+- clear the open findings on the security page by @smashingtags in #807
+
+### 📚 Documentation
+
+- changelog for v2.8.1 by @github-actions[bot] in #805
+- make the docs match v2.8.1 by @smashingtags in #806
+
 ## [v2.8.1] - 2026-12-31
 
 ### 🚀 Features
