@@ -109,3 +109,6 @@ __pycache__/
 
 # The app catalogue, fetched at the release pinned in catalog.lock (scripts/fetch-catalog.mjs)
 catalog/
+
+# The built wiki. GitHub Pages builds its own from wiki/docs.
+wiki/site/
