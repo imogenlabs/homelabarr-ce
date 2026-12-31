@@ -13,6 +13,8 @@ const CONFIG_DIR = process.env.CONFIG_DIR || path.join(process.cwd(), 'server', 
 const MFA_FILE = path.join(CONFIG_DIR, 'mfa.json');
 const PENDING_FILE = path.join(CONFIG_DIR, 'mfa-pending.json');
 
+const recoveryNote = userId => path.join(CONFIG_DIR, `mfa-recovered-${encodeURIComponent(userId)}`);
+
 function loadMfa() {
   try { return JSON.parse(fs.readFileSync(MFA_FILE, 'utf8')); } catch { return {}; }
 }
@@ -65,7 +67,8 @@ export async function verifyBackupCode(code, hashes) {
 }
 
 export function getMfaForUser(userId) {
-  return loadMfa()[userId] || null;
+  const recovered = fs.statSync(recoveryNote(userId), { throwIfNoEntry: false });
+  return recovered ? { recoveredAt: recovered.mtime.toISOString() } : loadMfa()[userId] || null;
 }
 
 export function saveMfaForUser(userId, data) {
@@ -78,6 +81,19 @@ export function disableMfaForUser(userId) {
   const all = loadMfa();
   delete all[userId];
   saveMfa(all);
+  clearRecovery(userId);
+}
+
+// Turned off from the server's own terminal (disable-mfa.js), which is another process. It only
+// leaves a note: two processes writing mfa.json could lose a change, or have the server read half
+// a file and let someone in without a code. While the note is there it wins over mfa.json. The
+// server removes it once the recovery is in the audit log, or when two-factor is turned on again.
+export function recoverMfaForUser(userId) {
+  fs.writeFileSync(recoveryNote(userId), '');
+}
+
+export function clearRecovery(userId) {
+  fs.rmSync(recoveryNote(userId), { force: true });
 }
 
 export function setPendingMfa(userId, data) {

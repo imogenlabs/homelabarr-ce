@@ -33,6 +33,7 @@ import {
   getMfaForUser,
   saveMfaForUser,
   disableMfaForUser,
+  clearRecovery,
   setPendingMfa,
   getPendingMfa,
   clearPendingMfa,
@@ -44,6 +45,21 @@ import { useSecureCookies } from '../transport-security.js';
 
 export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lockout, logger }) {
   const router = Router();
+
+  // The change is already saved when this runs, so a full or locked audit database must not turn
+  // it into an error: the answer to turning two-factor on holds the only copy of the backup codes.
+  const auditMfa = (req, actor, event, meta = {}) => {
+    try {
+      audit({ actor, ip: req.ip, event, result: 'ok', meta });
+      return true;
+    } catch (error) {
+      logger.error(`Could not write ${event} to the audit log:`, error);
+      return false;
+    }
+  };
+  // Two-factor was turned off with disable-mfa.js: log it before the note about it goes.
+  const auditRecovery = (req, actor, mfa) => !mfa?.recoveredAt
+    || auditMfa(req, actor, 'mfa.disabled', { how: 'disable-mfa.js on the server', at: mfa.recoveredAt });
 
   // A browser on an http:// page silently drops Secure cookies, so the login
   // "succeeds" and the next request is a 401 (#622). The Origin header tells us
@@ -114,6 +130,7 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
         const ticket = createLoginTicket(result.user.id);
         return res.json({ success: true, mfa_required: true, ticket });
       }
+      if (mfa?.recoveredAt && auditRecovery(req, username, mfa)) disableMfaForUser(result.user.id);
 
       // No MFA — issue session + refresh cookies
       const { password: _, ...safeUser } = result.user;
@@ -271,9 +288,12 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
         ok = verifyTotp(mfa.secret, code);
       } else if (backup_code) {
         const idx = await verifyBackupCode(backup_code, mfa.backupHashes);
-        if (idx >= 0) {
-          mfa.backupHashes[idx] = null;
-          saveMfaForUser(userId, mfa);
+        // Checking takes a moment. Use what is stored now, so this cannot bring back two-factor
+        // that was turned off meanwhile, or accept one code twice.
+        const now = getMfaForUser(userId);
+        if (idx >= 0 && now?.secret === mfa.secret && now.backupHashes[idx] === mfa.backupHashes[idx]) {
+          now.backupHashes[idx] = null;
+          saveMfaForUser(userId, now);
           ok = true;
         }
       }
@@ -367,6 +387,12 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
     res.json({ success: true });
   });
 
+  // Whether the signed-in user has two-factor on, and how many backup codes are unused.
+  router.get('/auth/mfa', requireAuth, (req, res) => {
+    const mfa = getMfaForUser(req.user.sub || req.user.id);
+    res.json({ enabled: !!mfa?.secret, backup_codes_left: mfa?.backupHashes?.filter(Boolean).length ?? 0 });
+  });
+
   // R3: MFA setup — generate TOTP secret + QR code
   router.post('/auth/mfa/setup', requireAuth, demoGuard, async (req, res) => {
     try {
@@ -396,8 +422,11 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       if (!verifyTotp(pending.secret, code)) return res.status(400).json({ error: 'Invalid code' });
       const backup = makeBackupCodes(10);
       const backupHashes = await hashBackupCodes(backup);
+      auditRecovery(req, req.user?.username, getMfaForUser(userId));
+      clearRecovery(userId);
       saveMfaForUser(userId, { secret: pending.secret, backupHashes, enabledAt: Date.now() });
       clearPendingMfa(userId);
+      auditMfa(req, req.user?.username, 'mfa.enabled');
       const csrfToken = crypto.randomBytes(32).toString('hex');
       res.cookie('hl_csrf', csrfToken, { httpOnly: false, secure: useSecureCookies(), sameSite: 'strict', path: '/', maxAge: 14 * 24 * 60 * 60 * 1000 });
       res.json({ enabled: true, backup_codes: backup });
@@ -418,7 +447,9 @@ export default function authRoutes({ sendError, getRequestMeta, loginLimiter, lo
       if (!user) return res.status(404).json({ error: 'User not found' });
       const valid = await bcrypt.compare(password, user.password);
       if (!valid) return res.status(401).json({ error: 'Invalid password' });
+      auditRecovery(req, req.user?.username, getMfaForUser(userId));
       disableMfaForUser(userId);
+      auditMfa(req, req.user?.username, 'mfa.disabled');
       res.json({ disabled: true });
     } catch (error) {
       sendError(res, 500, 'MFA disable failed', error);

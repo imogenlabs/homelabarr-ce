@@ -358,6 +358,10 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     const userId = auth.findUserByUsername('mfaflow').id;
     const hdrs = (r) => r.set('x-csrf-token', csrf).set('x-requested-with', 'XMLHttpRequest');
 
+    // The settings screen asks for the state: off, and nobody else may ask.
+    expect((await request(app).get('/auth/mfa')).status).toBe(401);
+    expect((await agent.get('/auth/mfa')).body).toEqual({ enabled: false, backup_codes_left: 0 });
+
     // Setup returns a provisioning URI + QR and stashes a pending secret.
     const setup = await hdrs(agent.post('/auth/mfa/setup'));
     expect(setup.status).toBe(200);
@@ -377,6 +381,12 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     expect(verify.body.enabled).toBe(true);
     expect(verify.body.backup_codes).toHaveLength(10);
 
+    // Now on, with a used code no longer counted, and no secret in the answer.
+    const stored = mfaMod.getMfaForUser(userId);
+    stored.backupHashes[3] = null;
+    mfaMod.saveMfaForUser(userId, stored);
+    expect((await agent.get('/auth/mfa')).body).toEqual({ enabled: true, backup_codes_left: 9 });
+
     // verify rotates hl_csrf, so subsequent calls must use the refreshed value.
     const csrf2 = parseCookie(verify.headers['set-cookie'], 'hl_csrf')?.value || csrf;
     const hdrs2 = (r) => r.set('x-csrf-token', csrf2).set('x-requested-with', 'XMLHttpRequest');
@@ -389,6 +399,72 @@ describe('MFA setup / verify / disable (AC2-adjacent)', () => {
     const disabled = await hdrs2(agent.post('/auth/mfa/disable')).send({ password: 'mfaflowpass' });
     expect(disabled.status).toBe(200);
     expect(disabled.body.disabled).toBe(true);
+    expect((await agent.get('/auth/mfa')).body.enabled).toBe(false);
+  });
+
+  it('records a recovery from the server terminal at the next sign-in, once', async () => {
+    const { db } = await import('../db.js');
+    await auth.createUser({ username: 'mfalost', email: 'ml@x.com', password: 'mfalostpass1', role: 'user' });
+    const userId = auth.findUserByUsername('mfalost').id;
+    mfaMod.saveMfaForUser(userId, { secret: 'JBSWY3DPEHPK3PXP', backupHashes: [] });
+    const signIn = () => request(app).post('/auth/login').send({ username: 'mfalost', password: 'mfalostpass1' });
+    expect((await signIn()).body.mfa_required).toBe(true);
+
+    mfaMod.recoverMfaForUser(userId);
+    const back = await signIn();
+    expect(back.status).toBe(200);
+    expect(back.body.mfa_required).toBeUndefined();
+    await signIn();
+    const rows = db.prepare("SELECT meta_json FROM audit_events WHERE event = 'mfa.disabled' AND actor = 'mfalost'").all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].meta_json).toMatch(/disable-mfa\.js/);
+    expect(mfaMod.getMfaForUser(userId)).toBeNull();
+  });
+
+  it('still hands over the backup codes when the audit log cannot be written, and keeps a recovery on record', async () => {
+    const { db } = await import('../db.js');
+    const { TOTP, Secret } = await import('otpauth');
+    await auth.createUser({ username: 'mfaaudit', email: 'ma@x.com', password: 'mfaauditpass', role: 'user' });
+    const { agent, csrf } = await login('mfaaudit', 'mfaauditpass');
+    const userId = auth.findUserByUsername('mfaaudit').id;
+    const turnOn = async (token) => {
+      const hdrs = (r) => r.set('x-csrf-token', token).set('x-requested-with', 'XMLHttpRequest');
+      await hdrs(agent.post('/auth/mfa/setup'));
+      const code = new TOTP({ secret: Secret.fromBase32(mfaMod.getPendingMfa(userId).secret) }).generate();
+      return hdrs(agent.post('/auth/mfa/verify')).send({ code });
+    };
+    db.exec("CREATE TRIGGER audit_full BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'full'); END");
+    let first;
+    try { first = await turnOn(csrf); } finally { db.exec('DROP TRIGGER audit_full'); }
+    expect(first.status).toBe(200);
+    expect(first.body.backup_codes).toHaveLength(10);
+
+    // Recovered on the server, then turned on again without signing in: the recovery is still logged.
+    mfaMod.recoverMfaForUser(userId);
+    expect((await turnOn(parseCookie(first.headers['set-cookie'], 'hl_csrf').value)).status).toBe(200);
+    expect(mfaMod.getMfaForUser(userId).secret).toBeTruthy();
+    const events = db.prepare("SELECT event FROM audit_events WHERE actor = 'mfaaudit' AND event LIKE 'mfa.%' ORDER BY id").all();
+    expect(events.map(e => e.event)).toEqual(['mfa.disabled', 'mfa.enabled']);
+  });
+
+  it('a backup code being checked cannot undo a recovery, or work twice', async () => {
+    await auth.createUser({ username: 'mfarace', email: 'mr@x.com', password: 'mfaracepass1', role: 'user' });
+    const userId = auth.findUserByUsername('mfarace').id;
+    const [code] = mfaMod.makeBackupCodes(1);
+    const on = async () => mfaMod.saveMfaForUser(userId, { secret: 'JBSWY3DPEHPK3PXP', backupHashes: await mfaMod.hashBackupCodes([code]) });
+    const ticket = async () => (await request(app).post('/auth/login').send({ username: 'mfarace', password: 'mfaracepass1' })).body.ticket;
+    const use = (t) => request(app).post('/auth/login/mfa').send({ ticket: t, backup_code: code });
+
+    await on();
+    const both = await Promise.all([await ticket(), await ticket()].map(use));
+    expect(both.map(r => r.status).sort()).toEqual([200, 401]);
+
+    await on();
+    const waiting = await ticket();
+    const bcrypt = (await import('bcryptjs')).default;
+    const compare = vi.spyOn(bcrypt, 'compare').mockImplementationOnce(async () => { mfaMod.recoverMfaForUser(userId); return true; });
+    try { expect((await use(waiting)).status).toBe(401); } finally { compare.mockRestore(); }
+    expect(mfaMod.getMfaForUser(userId)).toEqual({ recoveredAt: expect.any(String) });
   });
 
   it('MFA enroll is session-gated while disable additionally requires the password (HLCE-285)', async () => {

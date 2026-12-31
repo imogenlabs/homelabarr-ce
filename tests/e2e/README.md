@@ -29,8 +29,8 @@ docker compose -p hlce-e2e -f docker-compose.e2e.yml down -v
 Covered journeys:
 - **Auth + MFA** (`seeded/auth.spec.ts`): password login; MFA login with a valid
   TOTP, a wrong code (rejected), and a backup code. The MFA user is seeded via the
-  API by the `setup` project (`seeded/mfa.setup.ts`) — there is no MFA-enable UI,
-  only an MFA login UI.
+  API by the `setup` project (`seeded/mfa.setup.ts`). Turning it on and off in the
+  account settings is covered in `seeded/account.spec.ts`.
 - **Deploy** (`seeded/deploy.spec.ts`): deploy `it-tools` through the streaming CLI
   path until it appears under Deployed Apps.
 - **Container lifecycle** (`seeded/containers.spec.ts`): stop/start/restart/remove +
