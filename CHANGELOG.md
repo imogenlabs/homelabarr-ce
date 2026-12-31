@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [v2.8.1] - December 30, 2026
+
+### ✨ Improvements
+- **Only current apps are offered**: apps that have been retired no longer show up with a Deploy button. If you already run one, you can still stop it, remove it and read its logs.
+- **The sign-in page is clearer**: it now says plainly what anonymous usage data HomelabARR sends.
+
+### 🐛 Fixes
+- **Installing survives a failed image download**: when HomelabARR's images do not download, the one-line installer waits and tries again. If they still cannot be downloaded, it tells you so, and running it again is safe.
+
+### 🔧 Good to know
+- **Password reset emails**: if you set your own sender with `SMTP_FROM`, write it as `noreply@example.com` or `HomelabARR <noreply@example.com>`. Other formats used to be corrected for you and are now refused.
+- **The old terminal menu**: new apps install from the dashboard. The menu's install option now lists only your own apps in `apps/myapps/`.
+- Libraries are up to date.
+
 ## [v2.8.0] - December 22, 2026
 
 ### ✨ Improvements
