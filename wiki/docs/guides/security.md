@@ -7,9 +7,9 @@ HomelabARR CE ships with a production-grade security envelope by default. This p
 ## What ships by default
 
 - **Authentication:** JWT access tokens (15-min TTL) + refresh tokens (14-day TTL), both in HttpOnly/Secure/SameSite=Strict cookies. No localStorage tokens.
-- **MFA:** TOTP with 10 bcrypt-hashed backup codes. Required for admin accounts.
+- **Two-factor sign-in:** optional, with an authenticator app (TOTP) and 10 single-use backup codes. You turn it on [through the API](api-reference.md#turn-on-two-factor-sign-in); the dashboard has no button for it yet.
 - **Password hashing:** bcrypt cost 12 with automatic rehash on login.
-- **Rate limiting:** 10 attempts per 15 minutes per IP+username. Account lockout with email notification.
+- **Rate limiting:** 25 failed sign-ins per 15 minutes from one address. 15 failed sign-ins lock that username for 30 minutes.
 - **CSRF protection:** double-submit cookie pattern with constant-time compare.
 - **API keys:** HMAC-SHA256 hashed before storage. `hlr_` prefix. Never stored in plaintext.
 - **Audit log:** hash-chained tamper-evident log with daily rotation. Every auth event, container action, and admin operation is recorded.
@@ -40,7 +40,7 @@ Report security issues privately:
 - **GitHub:** [Security Advisories](https://github.com/imogenlabs/homelabarr-ce/security/advisories/new)
 - **Machine-readable:** [/.well-known/security.txt](https://demo.homelabarr.com/.well-known/security.txt) (RFC 9116)
 
-Response SLA: acknowledge within 48 hours, fix critical within 72 hours.
+We answer within 48 hours, and fix critical problems within 72 hours of confirming them.
 
 ## For operators
 

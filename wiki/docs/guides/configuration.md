@@ -29,11 +29,10 @@ Optional, but useful:
 |----------|---------|-------------|
 | `ALLOW_PLAIN_HTTP` | `false` | Set to `true` only if you open the dashboard at a plain `http://` address with no HTTPS proxy in front. It drops the `Secure` flag from login cookies (otherwise the browser discards them and you can't stay logged in), and turns off HSTS and the CSP `upgrade-insecure-requests` directive. Use it on a trusted LAN only. |
 | `FRONTEND_PORT` | `8084` | Port for the web dashboard |
-| `AUTH_ENABLED` | `true` | Set to `false` to disable the login screen |
 | `ANALYTICS` | `on` | Frontend only. Anonymous usage data (install count, version, page views, masked clicks, deploys) goes to the project through your dashboard's own address. Set to `off` to send nothing. What is sent is listed in [PRIVACY.md](https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md). |
 
-!!! danger "Don't disable auth on a networked server"
-    Setting `AUTH_ENABLED=false` removes the login screen and exposes all API endpoints — including container management and user administration — to anyone who can reach your server. Only use this in isolated local testing environments.
+!!! info "The sign-in screen stays on"
+    HomelabARR controls Docker on your server, so it does not start with sign-in turned off unless it listens only to the machine itself. The standard install listens on your network, so `AUTH_ENABLED=false` stops it from starting.
 
 ---
 

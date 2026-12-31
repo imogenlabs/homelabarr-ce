@@ -115,7 +115,7 @@ What it adds around those files:
 
 - **One click, three ways to expose an app.** The backend rewrites the Compose file for the mode you pick, fills in your timezone, user and data paths, and streams the output back as it runs.
 - **Docker access that is not the raw socket.** The backend talks to Docker through a proxy that lists, starts, stops and reads logs, and refuses exec and image builds.
-- **Sign-in built for a server on your network.** Two-factor, rate limiting, account lockout and an audit log, with images signed on every build.
+- **Sign-in built for a server on your network.** Optional two-factor, rate limiting, account lockout and an audit log, with images signed on every build.
 
 ## How it works
 
@@ -149,7 +149,7 @@ Details: [architecture](https://wiki.homelabarr.com/guides/architecture/).
 
 ## Security
 
-- Sign-in with two-factor (TOTP), rate limiting and account lockout.
+- Rate limiting, account lockout and [optional two-factor sign-in](https://wiki.homelabarr.com/guides/api-reference/#turn-on-two-factor-sign-in).
 - An encrypted database, and a tamper-evident audit log.
 - Hardened containers: read-only, no extra privileges, AppArmor profiles.
 - Signed images with an SBOM, scanned for vulnerabilities on every build.
@@ -181,7 +181,7 @@ All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/)
 
 | Repository | What it is |
 |:--|:--|
-| [Eight.ly](https://eight.ly) | Eight.ly OS, the NAS operating system from the same team, with its own app store. HomelabARR is the open-source way in. |
+| [Eight.ly](https://eight.ly) | Eight.ly OS, the NAS operating system from the same team. It uses the same app catalog. HomelabARR is the open-source way in. |
 | [imogenlabs/homelabarr-mobile](https://github.com/imogenlabs/homelabarr-mobile) | The phone app that connects to your HomelabARR server |
 
 ## Contributing

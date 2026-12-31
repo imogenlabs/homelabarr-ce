@@ -84,6 +84,6 @@ The app validates the URL, checks the connection, and loads your dashboard.
 Don't have a CE server yet? Connect to the live demo:
 
 - **URL:** `https://demo.homelabarr.com`
-- **Login:** `admin` / `admin`
+- **Login:** `admin` / `admin` (only the demo uses this)
 
 Browse the app catalog (deploys are disabled on the demo server).

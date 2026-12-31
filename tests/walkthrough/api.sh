@@ -19,6 +19,15 @@ while IFS= read -r line; do
   case $line in
     # The page starts a stopped container; Jellyfin is running until the example after it.
     *CONTAINER_ID/start) sudo docker stop jellyfin >/dev/null ;;
+    # Two-factor needs the code an authenticator app would show, and the real password.
+    *mfa/verify*) otp=$(python3 -c '
+import base64, hashlib, hmac, re, struct, time
+key = base64.b32decode(re.search("secret=([A-Z2-7]+)", open("/tmp/api.out").read()).group(1))
+mac = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+at = mac[-1] & 15
+print("%06d" % ((struct.unpack(">I", mac[at:at + 4])[0] & 0x7fffffff) % 1000000))')
+      line=${line/123456/\'\"\$otp\"\'} ;;
+    *mfa/disable*) pass=$(sudo cat /opt/homelabarr/secrets/default_admin_password); line=${line/YOUR-PASSWORD/\'\"\$pass\"\'} ;;
     # Something nobody misses.
     *DELETE*CONTAINER_ID) sudo docker create --name spare ghcr.io/imogenlabs/homelabarr-frontend:latest >/dev/null; line=${line/CONTAINER_ID/spare} ;;
   esac

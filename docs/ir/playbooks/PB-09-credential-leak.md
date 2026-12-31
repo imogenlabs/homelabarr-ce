@@ -9,7 +9,7 @@ P1. Rotate first, investigate after.
 ## First action (within 5 min)
 1. Identify which secret leaked and where (log file, git commit, CI artifact, crash dump)
 2. Rotate the leaked secret IMMEDIATELY:
-   - JWT key: `bash scripts/rotate-jwt-key.sh` (invalidates all sessions)
+   - JWT key: `bash scripts/rotate-jwt-key.sh`, then empty `./secrets/jwt_key_previous`. Without that, tokens signed with the leaked key still work for up to 24 hours
    - SQLCipher key: `bash scripts/rotate-sqlcipher-key.sh`
    - Webhook secret: edit `./secrets/alert_webhook_secret`, restart backend
 3. Force all users to re-login

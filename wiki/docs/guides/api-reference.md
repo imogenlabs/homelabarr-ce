@@ -45,6 +45,32 @@ curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/api
 curl -X DELETE -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/api-keys/KEY_ID
 ```
 
+### Turn on two-factor sign-in
+
+It is optional, and set per user. Use a key that belongs to the user you are setting it up for. These requests carry your password and your setup secret, so use your `https://` address unless you are on a network you trust.
+
+```bash
+# 1. Get the setup link. Add its "secret" value to your authenticator app
+curl -X POST -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/auth/mfa/setup
+
+# 2. Within 5 minutes, send the 6-digit code the app shows
+curl -X POST http://YOUR-SERVER-IP:8084/api/auth/mfa/verify \
+  -H "Authorization: Bearer $HLR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "123456"}'
+```
+
+The first answer has a `uri` with the secret in it, and a `qr` picture as a data URL you can open in a browser and scan. The second gives you 10 backup codes, shown only once. Save them. From then on the dashboard asks that user for a code. API keys keep working without one.
+
+To turn it off, send the user's password:
+
+```bash
+curl -X POST http://YOUR-SERVER-IP:8084/api/auth/mfa/disable \
+  -H "Authorization: Bearer $HLR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"password": "YOUR-PASSWORD"}'
+```
+
 ---
 
 ## App Catalog
