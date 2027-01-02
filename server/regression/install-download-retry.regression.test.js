@@ -13,6 +13,7 @@ function install(failures) {
     set -euo pipefail
     ${part('step')}
     ${part('fail')}
+    ${part('compose')}
     ${part('download')}
     tries=0
     docker() { tries=$((tries + 1)); ((tries > ${failures})) || { echo "registry says no" >&2; return 1; }; }
