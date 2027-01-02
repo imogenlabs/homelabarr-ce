@@ -29,10 +29,6 @@ Latest releases and what changed in each.
 
 - remove files nothing uses by @smashingtags in #812
 
-### 📦 Other
-
-- release: HLCE-433 prepare v2.10.0 by @smashingtags in #814
-
 ## [v2.9.0] - 2026-12-31
 
 ### 🚀 Features
