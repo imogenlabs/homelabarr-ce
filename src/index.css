@@ -36,14 +36,6 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -207,14 +199,6 @@
     --input: 240 5% 90%;
     --ring: 217 91% 53%;
     --radius: 0.5rem;
-    --sidebar-background: 240 5% 96%;
-    --sidebar-foreground: 240 10% 4%;
-    --sidebar-primary: 240 10% 4%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5% 96%;
-    --sidebar-accent-foreground: 240 10% 4%;
-    --sidebar-border: 240 5% 90%;
-    --sidebar-ring: 217 91% 53%;
   }
 
   .dark {
@@ -237,14 +221,6 @@
     --border: 240 4% 16%;
     --input: 240 8% 13%;
     --ring: 217 91% 60%;
-    --sidebar-background: 240 7% 7%;
-    --sidebar-foreground: 240 5% 90%;
-    --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 240 5% 3%;
-    --sidebar-accent: 240 8% 13%;
-    --sidebar-accent-foreground: 240 5% 90%;
-    --sidebar-border: 240 4% 16%;
-    --sidebar-ring: 217 91% 60%;
   }
 }
 
