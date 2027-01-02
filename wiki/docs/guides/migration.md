@@ -147,6 +147,8 @@ Click your platform to expand the instructions:
     sudo chown -R 1000:1000 /opt/appdata
     ```
 
+    On Fedora, openSUSE and other systems with SELinux, run the [install command](quick-start.md#one-line-install-recommended) once more afterwards, so your apps may read the folders you moved.
+
     **Keep your Traefik:** Saltbox runs Traefik v3 — same as CE. If yours is working, leave it alone. CE templates are compatible.
 
     **Keep your Authelia:** If it's running, don't redeploy it. CE's Traefik + Authelia mode works with your existing Authelia setup — it just needs the `chain-authelia` middleware to be defined.

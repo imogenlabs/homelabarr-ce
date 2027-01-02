@@ -50,3 +50,13 @@
 | **T**ampering | Modify DB records | Low | High | R7 SQLCipher encryption | Low |
 | **I**nfo Disclosure | Backup theft reveals data | Medium | High | R7 SQLCipher + R8 GPG on backups | Low |
 | **D**enial of Service | Disk exhaustion | Medium | Medium | R4 tmpfs limits, R6 log rotation | Medium |
+
+## Package (`.deb` and `.rpm`)
+
+| Threat | Description | Likelihood | Impact | Controls | Residual |
+|--------|-------------|-----------|--------|----------|----------|
+| **T**ampering | A changed package runs as root on the user's machine | Low | Critical | Built in CI from the tagged source. Not distributed until the signed repository exists | Medium until then |
+| **T**ampering | `restore` is given a file that is not a copy of the data | Medium | High | The three folders have to be in it, and nothing else, before anything is deleted | Low |
+| **I**nfo Disclosure | The first password ends up in a log | Low | High | `status` names the file, the service never prints it. Copies of the data are readable by root only | Low |
+| **D**enial of Service | An update does not start, or the power goes in the middle | Medium | High | What ran before is written down first, and runs again with its data | Low |
+| **E**levation | A local user changes what runs as root | Low | Critical | `/etc/homelabarr.conf` and `/usr/share/homelabarr` are writable by root only. An adopted folder keeps its owner, who could already control that install | Low |

@@ -11,6 +11,9 @@ set -euo pipefail
 
 REPO="https://github.com/imogenlabs/homelabarr-ce.git"
 INSTALL_DIR="/opt/homelabarr"
+# The homelabarr package (packaging/homelabarr) uses the steps below too, with its own places.
+SCRIPTS=scripts
+compose() { docker compose -f homelabarr.yml "$@"; }
 
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf '\nHomelabARR was not installed: %s\n' "$*" >&2; exit 1; }
@@ -29,11 +32,11 @@ install_packages() {
 download() {
   local wait
   for wait in 10 30 60; do
-    docker compose -f homelabarr.yml pull -q && return
+    compose pull -q && return
     step "The download was interrupted. Trying again in $wait seconds"
     sleep "$wait"
   done
-  docker compose -f homelabarr.yml pull -q ||
+  compose pull -q ||
     fail "the download kept failing. The message above says why. Nothing is broken: run the same command again in a few minutes."
 }
 
@@ -52,7 +55,7 @@ save_data() {
   # No container, but data from before: someone ran "docker compose down". Save that too.
   old=$(docker inspect -f '{{.Image}}' homelabarr-backend 2>/dev/null) || old=none
   [[ $old != none ]] || docker volume inspect homelabarr-data >/dev/null 2>&1 || return 0
-  new=$(docker image inspect -f '{{.Id}}' "$(docker compose -f homelabarr.yml config --images | grep homelabarr-backend)")
+  new=$(docker image inspect -f '{{.Id}}' "$(compose config --images | grep homelabarr-backend)")
   [[ $old != "$new" ]] || return 0
   step "Saving a copy of your HomelabARR data"
   install -d -m 700 backups
@@ -81,10 +84,114 @@ use_newest_release() {
   "${as_owner[@]}" checkout -q -B main "${tag:-FETCH_HEAD}"
 }
 
+# Settings, keys and folders, for the owner of the folder this runs in. Leaves the address,
+# port, host and password file for the next steps.
+set_up() {
+  local owner=$1 tool
+  step "Setting up"
+  # runuser keeps the secrets with the same owner as the folder.
+  runuser -u "$owner" -- bash "$SCRIPTS/init-secrets.sh" >/dev/null
+  # Media apps save here as user 1000. A folder that is already there is left alone.
+  [[ -d /mnt/data ]] || install -d -o 1000 -g 1000 /mnt/data
+
+  if [[ ! -f .env ]]; then
+    local origin=${CORS_ORIGIN:-} ip running zone name file
+    port=${FRONTEND_PORT:-}
+    # Installed by hand earlier, with exported settings? Keep the address and port it runs at now,
+    # including a port that is open to this machine only.
+    running=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' homelabarr-backend 2>/dev/null || true)
+    origin=${origin:-$(sed -n 's/^CORS_ORIGIN=//p' <<<"$running")}
+    port=${port:-$(docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{if and .HostIp (ne .HostIp "0.0.0.0")}}{{.HostIp}}:{{end}}{{.HostPort}}{{end}}' homelabarr-frontend 2>/dev/null || true)}
+    port=${port:-8084}
+    if [[ -z $origin ]]; then
+      ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' || true)
+      ip=${ip:-$(hostname -I | awk '{print $1}')}
+      origin=http://$ip:${port##*:}
+    fi
+    zone=$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || true)
+    {
+      echo "# The address you open the dashboard at. It must match exactly."
+      echo "CORS_ORIGIN=$origin"
+      echo "FRONTEND_PORT=$port"
+      echo "# The timezone your apps use"
+      echo "TZ=${zone:-UTC}"
+      # Browsers drop the sign-in cookie on a plain http:// address without this.
+      if [[ $origin == http://* ]]; then echo "ALLOW_PLAIN_HTTP=true"; fi
+      # Secret files kept somewhere else stay where they are. Without its own key the database is lost.
+      while read -r name file; do
+        [[ -z $name || $file == "$INSTALL_DIR/secrets/$name" ]] || echo "$(secret_setting "$name")=$file"
+      done < <(docker inspect -f '{{range .Mounts}}{{println .Destination .Source}}{{end}}' homelabarr-backend 2>/dev/null | sed -n 's#^/run/secrets/##p' || true)
+    } >.env
+    chown "$owner": .env
+  fi
+  # Settings come from .env alone: what this shell happens to export must not differ from the next start.
+  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP TZ HOMELABARR_VERSION
+  # Ask Compose what they come to. It accepts quotes and comments in .env.
+  local settings
+  settings=$(compose config) || fail "$INSTALL_DIR/.env has a problem. The message above says which."
+  address=$(sed -n 's/^ *CORS_ORIGIN: *//p' <<<"$settings" | tr -d "\"'")
+  port=$(sed -n 's/^ *published: *//p' <<<"$settings" | tr -d "\"'")
+  host=$(sed -n 's/^ *host_ip: *//p' <<<"$settings" | tr -d "\"'")
+  [[ -n $host && $host != 0.0.0.0 ]] || host=127.0.0.1
+  password=$(sed -n '/^secrets:/,$p' <<<"$settings" | sed -n '/^  default_admin_password:/,/^  [a-z]/s/^ *file: *//p')
+
+  if [[ -z $(docker ps -q --filter name=homelabarr-frontend) ]] && (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; then
+    fail "port $port is already used by something else. Change FRONTEND_PORT and CORS_ORIGIN in $INSTALL_DIR/.env and run this again."
+  fi
+
+  bash "$SCRIPTS/install-apparmor.sh" >/dev/null
+  # This script comes from main, the files from the newest release, which may not have this one yet.
+  [[ ! -f $SCRIPTS/install-selinux.sh ]] || bash "$SCRIPTS/install-selinux.sh"
+  # Earlier versions installed a terminal menu that is gone. Only our own file is removed.
+  for tool in /usr/local/bin/homelabarr-cli /usr/bin/homelabarr-cli; do
+    if [[ -f $tool ]] && head -n 5 "$tool" | grep -q 'HomelabARR CLI'; then rm -f "$tool"; fi
+  done
+}
+
+launch() {
+  step "Starting HomelabARR (the first download takes a minute or two)"
+  download
+  save_data
+  compose up -d --quiet-pull
+  trap - EXIT INT TERM HUP
+
+  local deadline=$((SECONDS + 180))
+  until curl -fsS -m 5 -o /dev/null "http://$host:$port/" 2>/dev/null &&
+    [[ $(docker inspect -f '{{.State.Health.Status}}' homelabarr-backend 2>/dev/null) == healthy ]]; do
+    if ((SECONDS > deadline)); then
+      compose ps >&2
+      docker logs --tail 20 homelabarr-backend >&2 || true
+      fail "it was downloaded but did not start. The messages above say why. Help: https://discord.gg/Pc7mXX786x"
+    fi
+    sleep 3
+  done
+}
+
+say_hello() {
+  cat <<EOF
+
+HomelabARR is running.
+
+  Open:      $address
+  Username:  admin
+  Password:  $(cat "$password")
+
+That is the first password. Change it after you sign in: select your username at the top right.
+If you changed it already, keep using yours.
+Settings are in $INSTALL_DIR/.env. To update, run the same command again.
+EOF
+}
+
 # Everything runs from main, called on the last line, so a download that is cut short does nothing.
 main() {
   [[ $EUID -eq 0 ]] || fail "it needs administrator rights. Put sudo before bash and run it again."
   [[ $(uname -s) == Linux ]] || fail "it needs a Linux machine."
+  if [[ -x /usr/bin/homelabarr && -d /usr/share/homelabarr ]]; then
+    fail "it is already here as a package of your system, which also updates it. See: sudo homelabarr status"
+  fi
+  if [[ ! -e $INSTALL_DIR && -d /var/lib/homelabarr/secrets ]]; then
+    fail "the accounts and keys of an earlier install are in /var/lib/homelabarr. Install the homelabarr package again to keep using them."
+  fi
 
   local missing=() tool
   for tool in git curl openssl; do command -v "$tool" >/dev/null || missing+=("$tool"); done
@@ -123,91 +230,9 @@ main() {
   fi
   cd "$INSTALL_DIR"
 
-  step "Setting up"
-  # runuser keeps the secrets with the same owner as the folder.
-  runuser -u "$owner" -- bash scripts/init-secrets.sh >/dev/null
-  # Media apps save here as user 1000. A folder that is already there is left alone.
-  [[ -d /mnt/data ]] || install -d -o 1000 -g 1000 /mnt/data
-
-  if [[ ! -f .env ]]; then
-    local port=${FRONTEND_PORT:-} origin=${CORS_ORIGIN:-} ip running zone name file
-    # Installed by hand earlier, with exported settings? Keep the address and port it runs at now,
-    # including a port that is open to this machine only.
-    running=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' homelabarr-backend 2>/dev/null || true)
-    origin=${origin:-$(sed -n 's/^CORS_ORIGIN=//p' <<<"$running")}
-    port=${port:-$(docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{if and .HostIp (ne .HostIp "0.0.0.0")}}{{.HostIp}}:{{end}}{{.HostPort}}{{end}}' homelabarr-frontend 2>/dev/null || true)}
-    port=${port:-8084}
-    if [[ -z $origin ]]; then
-      ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' || true)
-      ip=${ip:-$(hostname -I | awk '{print $1}')}
-      origin=http://$ip:${port##*:}
-    fi
-    zone=$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || true)
-    {
-      echo "# The address you open the dashboard at. It must match exactly."
-      echo "CORS_ORIGIN=$origin"
-      echo "FRONTEND_PORT=$port"
-      echo "# The timezone your apps use"
-      echo "TZ=${zone:-UTC}"
-      # Browsers drop the sign-in cookie on a plain http:// address without this.
-      if [[ $origin == http://* ]]; then echo "ALLOW_PLAIN_HTTP=true"; fi
-      # Secret files kept somewhere else stay where they are. Without its own key the database is lost.
-      while read -r name file; do
-        [[ -z $name || $file == "$INSTALL_DIR/secrets/$name" ]] || echo "$(secret_setting "$name")=$file"
-      done < <(docker inspect -f '{{range .Mounts}}{{println .Destination .Source}}{{end}}' homelabarr-backend 2>/dev/null | sed -n 's#^/run/secrets/##p' || true)
-    } >.env
-    chown "$owner": .env
-  fi
-  # Settings come from .env alone: what this shell happens to export must not differ from the next start.
-  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP TZ HOMELABARR_VERSION
-  # Ask Compose what they come to. It accepts quotes and comments in .env.
-  local address port host password settings
-  settings=$(docker compose -f homelabarr.yml config) || fail "$INSTALL_DIR/.env has a problem. The message above says which."
-  address=$(sed -n 's/^ *CORS_ORIGIN: *//p' <<<"$settings" | tr -d "\"'")
-  port=$(sed -n 's/^ *published: *//p' <<<"$settings" | tr -d "\"'")
-  host=$(sed -n 's/^ *host_ip: *//p' <<<"$settings" | tr -d "\"'")
-  [[ -n $host && $host != 0.0.0.0 ]] || host=127.0.0.1
-  password=$(sed -n '/^secrets:/,$p' <<<"$settings" | sed -n '/^  default_admin_password:/,/^  [a-z]/s/^ *file: *//p')
-
-  if [[ -z $(docker ps -q --filter name=homelabarr-frontend) ]] && (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; then
-    fail "port $port is already used by something else. Change FRONTEND_PORT and CORS_ORIGIN in $INSTALL_DIR/.env and run this again."
-  fi
-
-  bash scripts/install-apparmor.sh >/dev/null
-  # Earlier versions installed a terminal menu that is gone. Only our own file is removed.
-  for tool in /usr/local/bin/homelabarr-cli /usr/bin/homelabarr-cli; do
-    if [[ -f $tool ]] && head -n 5 "$tool" | grep -q 'HomelabARR CLI'; then rm -f "$tool"; fi
-  done
-
-  step "Starting HomelabARR (the first download takes a minute or two)"
-  download
-  save_data
-  docker compose -f homelabarr.yml up -d --quiet-pull
-  trap - EXIT INT TERM HUP
-
-  local deadline=$((SECONDS + 180))
-  until curl -fsS -m 5 -o /dev/null "http://$host:$port/" 2>/dev/null &&
-    [[ $(docker inspect -f '{{.State.Health.Status}}' homelabarr-backend 2>/dev/null) == healthy ]]; do
-    if ((SECONDS > deadline)); then
-      docker compose -f homelabarr.yml ps >&2
-      docker logs --tail 20 homelabarr-backend >&2 || true
-      fail "it was downloaded but did not start. The messages above say why. Help: https://discord.gg/Pc7mXX786x"
-    fi
-    sleep 3
-  done
-
-  cat <<EOF
-
-HomelabARR is running.
-
-  Open:      $address
-  Username:  admin
-  Password:  $(cat "$password")
-
-That is the first password. Change it after you sign in: select your username at the top right.
-If you changed it already, keep using yours.
-Settings are in $INSTALL_DIR/.env. To update, run the same command again.
-EOF
+  set_up "$owner"
+  launch
+  say_hello
 }
 
-main "$@"
+[[ -n ${HOMELABARR_LIBRARY:-} ]] || main "$@"

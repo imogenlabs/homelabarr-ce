@@ -15,6 +15,7 @@ flowchart LR
   BACKUP[(Backup<br/>A-07 GPG)]:::ext
   CI[CI Runner<br/>A-10]:::ext
   CATALOG[Public app catalog<br/>A-15 pinned + sha256]:::ext
+  PKG[.deb / .rpm<br/>A-16 runs as root]:::ours
 
   USER -- HTTPS --> CF
   CF -- HTTPS/HTTP --> NGINX
@@ -28,6 +29,9 @@ flowchart LR
   BE -- nightly --> BACKUP
   CI -- push+sign --> GHCR
   CATALOG -- build-time download --> CI
+  CI -- builds --> PKG
+  PKG -- compose up, copy of the data --> DOCKER
+  PKG -- creates once, never deletes --> SECRETS
 
   classDef ext fill:#f6f8fa,stroke:#888
   classDef ours fill:#dafbe1,stroke:#1f883d
