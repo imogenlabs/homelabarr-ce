@@ -27,7 +27,7 @@ This is the dashboard you open in your browser. It needs [homelabarr-backend](ht
 
 ## Good to know
 
-- **Usage data:** HomelabARR sends anonymous usage data unless you set `ANALYTICS=off`. [See exactly what is sent](https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md).
+- **Usage data:** HomelabARR sends anonymous usage data unless you turn it off in Settings or set `ANALYTICS=off`. [See exactly what is sent](https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md).
 - **Security:** [how to report a problem](https://github.com/imogenlabs/homelabarr-ce/blob/main/SECURITY.md).
 - **Choosing between systems?** [Compare HomelabARR with CasaOS, Umbrel and Unraid](https://homelabarr.com/compare).
 - **Help:** [Discord](https://discord.gg/Pc7mXX786x) or [r/homelabarr](https://www.reddit.com/r/homelabarr/).

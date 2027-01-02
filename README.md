@@ -17,7 +17,7 @@
 
 HomelabARR is a dashboard for self-hosted apps. No hunting for Compose files, no editing YAML, no guessing at ports. Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Ollama, Home Assistant, Immich and thousands more are ready to go.
 
-It is free and open source under the MIT license. There is no account to make. It sends anonymous usage data by default, and one setting turns that off ([Privacy](PRIVACY.md)).
+It is free and open source under the MIT license. There is no account to make. It sends anonymous usage data by default, and an admin can turn that off in Settings ([Privacy](PRIVACY.md)).
 
 [![Release](https://img.shields.io/github/v/release/imogenlabs/homelabarr-ce?style=flat-square&label=release&color=18181b)](https://github.com/imogenlabs/homelabarr-ce/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-18181b?style=flat-square)](LICENSE)
@@ -174,7 +174,7 @@ Found a vulnerability? See [SECURITY.md](SECURITY.md). The [threat model](docs/t
 | `CORS_ORIGIN` | required | The address you open the dashboard at. |
 | `ALLOW_PLAIN_HTTP` | `false` | Allow sign-in at a plain `http://` address. LAN only. |
 | `FRONTEND_PORT` | `8084` | Dashboard port. |
-| `ANALYTICS` | `on` | Anonymous usage data, sent to the project. Set to `off` to send nothing. See [PRIVACY.md](PRIVACY.md). |
+| `ANALYTICS` | `on` | Anonymous usage data, sent to the project. An admin can also turn it off in Settings. Set to `off` to send nothing. See [PRIVACY.md](PRIVACY.md). |
 | `TRUST_PROXY_HOPS` | `1` | Proxies in front of the backend. Raise it only if you add your own reverse proxy. |
 
 All settings: [configuration](https://wiki.homelabarr.com/guides/configuration/).

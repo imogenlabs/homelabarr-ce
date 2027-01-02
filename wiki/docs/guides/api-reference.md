@@ -273,6 +273,7 @@ Endpoints grouped by function:
 ### Ports & System
 | Method | Endpoint | Auth required | What it does |
 |--------|----------|:---:|-------------|
+| `PUT` | `/settings/analytics` | Admin | Turn usage data on or off: `{ "enabled": false }` |
 | `GET` | `/ports/check` | Yes | Ports in use |
 | `GET` | `/ports/available` | Yes | Find open port |
 | `GET` | `/health` | No | Health check |

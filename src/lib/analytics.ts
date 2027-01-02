@@ -3,7 +3,8 @@ import type { PostHog } from 'posthog-js';
 
 // Anonymous usage analytics. On unless the operator starts the frontend with
 // ANALYTICS=off, in which case nginx never adds the meta tag below and none of
-// this loads. PRIVACY.md is the public statement of what is sent; keep the two
+// this loads, or an admin turns it off in Settings, in which case the server
+// gives no install id and nothing is sent. PRIVACY.md is the public statement of what is sent; keep the two
 // in step.
 
 type Props = Record<string, string | number | boolean>;
@@ -39,10 +40,32 @@ function showNoticeOnce() {
     return;
   }
   toast('HomelabARR now shares anonymous usage data', {
-    description: 'It helps us see what gets used. No names, addresses or settings are sent. Start the frontend with ANALYTICS=off to turn it off.',
+    description: 'It helps us see what gets used. No names, addresses or settings are sent. An admin can turn it off in Settings.',
     duration: Infinity,
     action: { label: 'What is sent', onClick: () => window.open(PRIVACY_URL, '_blank', 'noopener') },
   });
+}
+
+/** Whether the operator allows analytics at all: false with ANALYTICS=off. */
+export function analyticsAvailable() {
+  return !!document.querySelector('meta[name="hl-analytics"]');
+}
+
+// PostHog's own opt-out writes to the browser's storage, which PRIVACY.md says we do
+// not do, so a stopped page drops every event just before it would be sent.
+let stopped = false;
+
+/** Stop this page at once. Other open pages stop when they next load. */
+export function stopAnalytics() {
+  stopped = true;
+}
+
+/** Start again after an admin turned it back on, also when it was off as the page loaded. */
+export async function resumeAnalytics(instance: () => Promise<Instance>) {
+  stopped = false;
+  if (await client) return;
+  client = null;
+  startAnalytics(instance);
 }
 
 export function startAnalytics(instance: () => Promise<Instance>) {
@@ -79,7 +102,7 @@ export function startAnalytics(instance: () => Promise<Instance>) {
       disable_conversations: true,
       disable_web_experiments: true,
       disable_external_dependency_loading: true,
-      before_send: scrub,
+      before_send: (event) => (stopped ? null : scrub(event)),
     });
     // $geoip_disable: PostHog would otherwise place the server's address on a map.
     posthog.register({ product: 'homelabarr', app_version: __APP_VERSION__, install_id: install, demo, $geoip_disable: true });
@@ -94,4 +117,5 @@ export function track(event: string, props: Props = {}) {
 
 export function resetAnalyticsForTests() {
   client = null;
+  stopped = false;
 }

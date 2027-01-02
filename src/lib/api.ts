@@ -183,6 +183,17 @@ export async function getContainers(includeStats = false) {
 // the same in-flight request rather than each firing their own.
 let instance: Promise<Instance> | null = null;
 
+/** Turn usage data on or off for the whole install. Admins only. */
+export async function setAnalytics(enabled: boolean): Promise<void> {
+  const response = await apiFetchRaw('/settings/analytics', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || 'The setting was not saved.');
+  instance = null;
+}
+
 // What the server says about itself on /health: whether it is the demo, and the
 // random install id usage analytics count installs by.
 export function getInstance(): Promise<Instance> {

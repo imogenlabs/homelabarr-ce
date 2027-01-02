@@ -554,7 +554,7 @@ export default function App() {
     // Category header
     const activeGroup = catalogGroups.find(g => g.id === activeCategory);
     const currentCategoryInfo = activeCategory === 'all-apps'
-      ? { name: 'All Apps', description: 'Every app in the catalogue', icon: SearchIcon }
+      ? { name: 'All Apps', description: 'Every app in the catalog', icon: SearchIcon }
       : activeGroup
         ? { name: activeGroup.label, description: activeGroup.subcategories.map(sc => sc.label).join(' · '), icon: getGroupIcon(activeGroup.id) }
         : null;

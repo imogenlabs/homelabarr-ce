@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { isDemoMode } from '../demo-mode.js';
-import { getInstallId } from '../install-id.js';
+import { getInstallId, analyticsAllowed } from '../install-id.js';
 import { getDeployReadiness } from '../deploy-readiness.js';
 import { findRetiredDefaults } from '../retired-defaults.js';
 import fs from 'fs';
@@ -21,8 +21,9 @@ export default function healthRoutes({ requireAuth, requireRole, sendError, dock
       // when the demo moved hosts (HLCE-315). The server is the only thing that
       // actually knows, so it says so, on the one endpoint that needs no auth.
       demo: isDemoMode(),
-      // Random per-install id for usage analytics (see install-id.js).
-      install: getInstallId(),
+      // Random per-install id for usage analytics (see install-id.js). Null when an
+      // admin turned usage data off: without an id the dashboard sends nothing.
+      install: analyticsAllowed() ? getInstallId() : null,
       process: {
         uptime_seconds: Math.floor(process.uptime()),
         ...counters,

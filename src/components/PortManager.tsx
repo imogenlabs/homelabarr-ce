@@ -46,7 +46,7 @@ export function PortManager({ isOpen, onClose }: PortManagerProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full p-6">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center">

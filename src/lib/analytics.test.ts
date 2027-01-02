@@ -5,7 +5,7 @@ vi.mock('posthog-js', () => ({ default: posthog }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({ toast }));
 
-import { startAnalytics, track, scrub, resetAnalyticsForTests } from './analytics';
+import { startAnalytics, stopAnalytics, resumeAnalytics, analyticsAvailable, track, scrub, resetAnalyticsForTests } from './analytics';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -97,7 +97,7 @@ describe('usage analytics', () => {
     startAnalytics(async () => ({ install: 'install-1', demo: false }));
     await flush();
     expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast.mock.calls[0][1].description).toContain('ANALYTICS=off');
+    expect(toast.mock.calls[0][1].description).toContain('An admin can turn it off in Settings');
 
     resetAnalyticsForTests();
     startAnalytics(async () => ({ install: 'install-1', demo: false }));
@@ -117,6 +117,36 @@ describe('usage analytics', () => {
     track('deploy_started', { template: 'self-hosted-it-tools', mode: 'standard' });
     await flush();
     expect(posthog.capture).toHaveBeenCalledWith('deploy_started', { template: 'self-hosted-it-tools', mode: 'standard' });
+  });
+
+  it('sends nothing more once it is turned off, and starts again when it is turned on', async () => {
+    addTag();
+    startAnalytics(async () => ({ install: 'install-1', demo: false }));
+    await flush();
+    const { before_send } = posthog.init.mock.calls[0][1];
+    const event = () => ({ event: '$pageview', properties: { $pathname: '/' } });
+    expect(before_send(event())).toEqual(event());
+    stopAnalytics();
+    expect(before_send(event())).toBeNull();
+    await resumeAnalytics(async () => ({ install: 'install-1', demo: false }));
+    expect(before_send(event())).toEqual(event());
+    expect(posthog.init).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts when it is turned on after the page loaded with it off', async () => {
+    addTag();
+    startAnalytics(async () => ({ install: null, demo: false }));
+    await flush();
+    expect(posthog.init).not.toHaveBeenCalled();
+    await resumeAnalytics(async () => ({ install: 'install-1', demo: false }));
+    await flush();
+    expect(posthog.init).toHaveBeenCalledTimes(1);
+  });
+
+  it('knows whether the server allows it at all', () => {
+    expect(analyticsAvailable()).toBe(false);
+    addTag();
+    expect(analyticsAvailable()).toBe(true);
   });
 
   it('survives PostHog failing to load', async () => {

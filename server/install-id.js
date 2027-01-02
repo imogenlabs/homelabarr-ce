@@ -13,3 +13,12 @@ export function getInstallId() {
   db.prepare('INSERT OR IGNORE INTO install_meta (key, value) VALUES (?, ?)').run('install_id', crypto.randomUUID());
   return db.prepare('SELECT value FROM install_meta WHERE key = ?').get('install_id').value;
 }
+
+/** Whether an admin has left usage data on in Settings. ANALYTICS=off is separate: the frontend never loads any of it then. */
+export function analyticsAllowed() {
+  return db.prepare('SELECT value FROM install_meta WHERE key = ?').get('analytics')?.value !== 'off';
+}
+
+export function allowAnalytics(on) {
+  db.prepare('INSERT INTO install_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run('analytics', on ? 'on' : 'off');
+}

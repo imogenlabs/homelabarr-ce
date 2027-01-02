@@ -24,6 +24,7 @@ import { createDockerManager } from './docker-manager.js';
 
 import authRoutes from './routes/auth.js';
 import authAdminRoutes from './routes/auth-admin.js';
+import settingsRoutes from './routes/settings.js';
 import healthRoutes from './routes/health.js';
 import applicationRoutes from './routes/applications.js';
 import deploymentRoutes from './routes/deployments.js';
@@ -247,6 +248,7 @@ const deps = {
 app.use(authRoutes(deps));
 app.use(authAdminRoutes(deps));
 app.use(healthRoutes(deps));
+app.use(settingsRoutes(deps));
 app.use(applicationRoutes(deps));
 app.use(deploymentRoutes(deps));
 app.use(portRoutes(deps));

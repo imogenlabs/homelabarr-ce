@@ -2,10 +2,10 @@ import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 
 process.env.DB_PATH = ':memory:';
 
-let getInstallId, db;
+let getInstallId, analyticsAllowed, allowAnalytics, db;
 
 beforeAll(async () => {
-  ({ getInstallId } = await import('./install-id.js'));
+  ({ getInstallId, analyticsAllowed, allowAnalytics } = await import('./install-id.js'));
   ({ db } = await import('./db.js'));
 });
 
@@ -17,6 +17,14 @@ describe('install id', () => {
     expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(getInstallId()).toBe(first);
     expect(db.prepare('SELECT count(*) AS n FROM install_meta').get().n).toBe(1);
+  });
+
+  it('says usage data is on until an admin turns it off', () => {
+    expect(analyticsAllowed()).toBe(true);
+    allowAnalytics(false);
+    expect(analyticsAllowed()).toBe(false);
+    allowAnalytics(true);
+    expect(analyticsAllowed()).toBe(true);
   });
 
   it('is read from the database, not from memory', () => {
