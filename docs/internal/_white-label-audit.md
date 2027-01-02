@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1685
+**Total brand references found:** 1669
 
 ---
 
@@ -237,7 +237,7 @@
 
 ## Install & utility scripts
 
-**99 references**
+**84 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -302,11 +302,7 @@
 | `scripts/demo-reset/homelabarr-demo-reset` | 1 x | `ENV_FILE=${HOMELABARR_DEMO_RESET_ENV:-/etc/homelabarr/demo-reset.env}` |
 | `scripts/demo-reset/homelabarr-demo-reset` | 1 x | `FRONTEND=homelabarr-demo-frontend` |
 | `scripts/demo-reset/homelabarr-demo-reset` | 1 x | `HEALTH_URL=${HEALTH_URL:-https://demo.homelabarr.com/api/applications}` |
-| `scripts/detect-lxc-storage.sh` | 1 x | `        echo "   • Edit: /opt/homelabarr/config/storage-override.json"` |
-| `scripts/detect-lxc-storage.sh` | 1 x | `    local CONFIG_DIR="/opt/homelabarr/config"` |
 | `scripts/encrypt-db.sh` | 1 x | `DB_PATH="${1:?usage: $0 <path/to/homelabarr.db>}"` |
-| `scripts/fix-storage-detection.sh` | 1 x | `CONFIG_DIR="/opt/homelabarr/config"` |
-| `scripts/fix-storage-detection.sh` | 1 x | `echo "  3. Check logs: docker logs homelabarr-api"` |
 | `scripts/host-alert/homelabarr-host-alert.service` | 1 x | `ExecStart=/usr/local/bin/homelabarr-host-alert` |
 | `scripts/host-alert/homelabarr-host-alert.timer` | 1 x | `Unit=homelabarr-host-alert.service` |
 | `scripts/host-alert/homelabarr-host-alert` | 1 x | `  echo "Set SMTP_URL (and ALERT_EMAIL_TO) or WEBHOOK_URL, then: systemctl start homelabarr-host-alert.service" >&2` |
@@ -323,23 +319,12 @@
 | `scripts/install-apparmor.sh` | 1 x | `if ! aa-status 2>/dev/null \| grep -E 'homelabarr-(backend\|frontend)' \| grep -q 'enforce'; then` |
 | `scripts/install-apparmor.sh` | 1 x | `profile homelabarr-backend flags=(attach_disconnected,mediate_deleted) {` |
 | `scripts/install-apparmor.sh` | 1 x | `profile homelabarr-frontend flags=(attach_disconnected,mediate_deleted) {` |
-| `scripts/intelligent-storage-detection.sh` | 1 x | `    local CONFIG_DIR="/opt/homelabarr/config"` |
 | `scripts/record-docker-hub-pulls.py` | 1 x | `HEADER = ["date"] + [image.split("/")[1].removeprefix("homelabarr-") + "_pulls" for image in IMAGES]` |
 | `scripts/record-docker-hub-pulls.py` | 1 x | `IMAGES = ["smashingtags/homelabarr-frontend", "smashingtags/homelabarr-backend"]` |
 | `scripts/restore-drill.sh` | 1 x | `LATEST_DB="$(ls -1t "$BACKUP_DIR"/homelabarr.*.db 2>/dev/null \| head -1)"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `            echo "  • Web Interface: https://homelabarr.$domain"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `        "/opt/appdata/homelabarr"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `        "homelabarr_backend_data:/opt/appdata/homelabarr/backend/data"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `        test_service_connectivity "homelabarr_backend" "homelabarr-uploader" "9999"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `        test_service_connectivity "homelabarr_backend" "mount-enhanced" "8080"` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `    # Test homelabarr network` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `    if docker network inspect homelabarr > /dev/null 2>&1; then` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `    if docker ps --filter "name=homelabarr_backend" --format "{{.Names}}" \| grep -q "homelabarr_backend"; then` |
-| `scripts/test/test-ecosystem.sh` | 1 x | `    if docker ps --filter "name=homelabarr_backend" --format "{{.Ports}}" \| grep -q "8092"; then` |
 | `scripts/update-docker-hub.mjs` | 1 x | `  'homelabarr-backend': 'Your homelab, one App Store. The server behind HomelabARR. Free and open source.',` |
 | `scripts/update-docker-hub.mjs` | 1 x | `  'homelabarr-frontend': 'Your homelab, one App Store. The HomelabARR dashboard. Free and open source.',` |
 | `scripts/update-docker-hub.mjs` | 1 x | `const NAMESPACE = 'smashingtags';` |
-| `scripts/validate-templates.sh` | 1 x | `RESULTS_DIR="/tmp/homelabarr-validate"` |
 
 ## Root documentation
 
@@ -826,13 +811,12 @@
 
 ## Other
 
-**920 references**
+**919 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
 | `.github/CODEOWNERS` | 1 x | `*  @smashingtags` |
 | `.github/FUNDING.yml` | 1 x | `ko_fi: homelabarr` |
-| `.github/ISSUE_TEMPLATE/bug_report.md` | 1 x | `assignees: 'smashingtags'` |
 | `.gitleaks.toml` | 1 x | `id = "homelabarr-admin-password"` |
 | `.gitleaks.toml` | 1 x | `id = "homelabarr-jwt-secret"` |
 | `.gitleaks.toml` | 1 x | `title = "homelabarr-ce gitleaks config"` |
