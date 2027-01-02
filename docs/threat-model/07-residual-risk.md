@@ -13,3 +13,5 @@
 | Cross-tenant isolation N/A | Single-tenant by design | N/A | — |
 | No public crawl surface / sitemap | Demo uses `noindex, nofollow`; no public pages to index | ACCEPTED | R17 robots.txt disallows /api/ and /admin/; meta robots blocks indexing |
 | Catalog apps run as their templates say | Templates are third-party; some ask for privileged mode, the Docker socket or host networking | ACCEPTED (catalog is the source; fixes go upstream) | Pinned, checksummed release; reviewed bump pull requests; the user chooses each deploy |
+| On Docker with SELinux, the socket proxy runs without SELinux confinement | It exists to reach the Docker socket, which SELinux forbids every confined container | ACCEPTED | The proxy's own allowlist, read-only root, no capabilities, internal network only; everything else stays confined |
+| On Docker with SELinux, apps that use the Docker socket may not work | SELinux keeps them from it, and templates are not edited here | OPEN (measure, then decide) | The deploy check reports an app that does not stay up |

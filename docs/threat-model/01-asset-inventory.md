@@ -17,3 +17,4 @@
 | A-13 | CSRF tokens (hl_csrf cookie) | Session material | Medium | Browser cookie | N/A |
 | A-14 | MFA TOTP secrets + backup codes | Auth material | Critical | Server config volume (bcrypt hashed) | Owner |
 | A-15 | App catalog (Compose templates, listings and icons from the public catalog `imogenlabs/eightly-templates`, release pinned in `catalog.lock`) | Third-party content | High | Backend image `/app/catalog` | Agent |
+| A-16 | The `.deb` and `.rpm` packages (setup files and the `homelabarr` command, run as root on the user's machine) | Code artifact | High | `packaging/` | Agent |
