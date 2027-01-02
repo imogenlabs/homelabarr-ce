@@ -77,7 +77,7 @@ for _ in $(seq 60); do [[ $(runs) == *:9.9.9* ]] && break; sleep 2; done
 sleep 8
 in_data | grep >/dev/null left-by-9.9.9 || bad "the broken version did not damage the data, so this proves nothing"
 sudo systemctl kill -s KILL homelabarr
-sudo systemctl start --no-block homelabarr
+sudo systemctl restart --no-block homelabarr # as a machine does when the power is back
 back_again
 ! in_data | grep >/dev/null left-by-9.9.9 || bad "the data is still as the broken version left it"
 check --no-deploy
@@ -85,6 +85,14 @@ sudo homelabarr status | grep >/dev/null 'still runs the version before 9.9.9' |
 sudo systemctl restart homelabarr
 [[ $(sudo docker inspect -f '{{.Image}}' homelabarr-backend) == "$good" ]] || bad "a restart tried the broken version again"
 echo "ok: the version before it runs again, with the data as it was"
+copy=$(sudo sh -c "cd $dir && ls backups/before-update-*.tar.gz" | tail -n 1)
+sudo docker run --rm -v homelabarr-data:/d alpine:3.22 touch /d/half-put-back
+echo "9.9.9 $copy" | sudo tee "$dir/backups/going-back" >/dev/null
+sudo systemctl restart homelabarr
+back_again
+! in_data | grep >/dev/null half-put-back || bad "it did not finish going back after a second power cut"
+check --no-deploy
+echo "ok: also when the power goes a second time, while it is going back"
 away
 put 9.9.9
 back_again

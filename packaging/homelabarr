@@ -150,6 +150,7 @@ put_back() {
 #   backups/previous       the two images
 #   backups/previous.yml   how they were started
 #   backups/updating       an update is going on. Copies of the data newer than this belong to it
+#   backups/going-back     it is going back: the version that did not start, and the copy to put back
 #   backups/failed         the version that did not start
 remember() {
   [[ ! -f backups/updating ]] || return 0
@@ -177,15 +178,25 @@ run_previous() {
 
 # The new version did not start: the version before it, with the data as it was, runs again.
 go_back() {
-  local copy front back
+  local copy
   step "$VERSION did not start. Going back to the version you had"
+  # The first copy is from before the new version touched anything. A later one may not be.
+  copy=$(find backups -name 'before-update-*.tar.gz' -newer backups/updating | sort | sed -n 1p)
+  printf '%s %s\n' "$VERSION" "$copy" >backups/going-back
+  finish_going_back
+}
+
+# Also run by the next start when the power went while it was going back.
+finish_going_back() {
+  local version copy front back
+  read -r version copy <backups/going-back
   read -r front back <backups/previous
-  copy=$(find backups -name 'before-update-*.tar.gz' -newer backups/updating | sort | tail -n 1)
   compose down >/dev/null 2>&1 || true
   [[ -z $copy ]] || put_back "$copy" "$back"
-  echo "$VERSION" >backups/failed
+  echo "$version" >backups/failed
   rm -f backups/updating
   run_previous
+  rm -f backups/going-back
 }
 
 # --boot is how the system starts it: it leaves a version alone that failed before.
@@ -195,6 +206,7 @@ start() {
   one_at_a_time
   keep_docker || echo "Docker could not be marked as wanted. Before you ever remove HomelabARR, check that your system does not remove Docker with it."
   find_folder
+  [[ ! -f backups/going-back ]] || finish_going_back
   if [[ ${1:-} == --boot && -f backups/failed && -f backups/previous && $(<backups/failed) == "$VERSION" ]]; then
     echo "$VERSION failed to start earlier, so the version before it keeps running. To try again: sudo homelabarr start"
     run_previous
