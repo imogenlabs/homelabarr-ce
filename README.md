@@ -134,7 +134,9 @@ sequenceDiagram
   A->>D: docker compose up -d, through the socket proxy
   D-->>A: Output as the image pulls and starts
   A-->>F: Live progress
-  F-->>B: Deploy dialog shows the log, then "Deployed"
+  A->>D: Does it stay up?
+  D-->>A: Healthy, running or restarting
+  F-->>B: Deploy dialog shows the log, then how the app is doing
 ```
 
 Three containers:

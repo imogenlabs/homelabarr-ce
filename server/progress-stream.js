@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import fs from 'fs';
 import { EnvironmentManager } from './environment-manager.js';
 import { DeploymentLogger } from './deployment-logger.js';
+import { checkDeploy, maskSecrets } from './deploy-check.js';
 
 /**
  * The configured CORS allowlist as an array (empty when unset/unreadable).
@@ -305,6 +306,7 @@ export class ProgressStreamManager extends EventEmitter {
   streamError(deploymentId, error, context = {}) {
     this.broadcastDeploymentProgress(deploymentId, 'error', {
       error: error.message,
+      log: error.log || [],
       context,
       timestamp: new Date().toISOString()
     });
@@ -330,8 +332,7 @@ export class ProgressStreamManager extends EventEmitter {
   getStatistics() {
     return {
       connectedClients: this.getConnectedClientCount(),
-      activeDeployments: this.getActiveDeploymentCount(),
-      deploymentStreams: Array.from(this.deploymentStreams.keys())
+      activeDeployments: this.getActiveDeploymentCount()
     };
   }
 }
@@ -343,17 +344,44 @@ export const progressStream = new ProgressStreamManager();
  * Enhanced CLI Bridge with Progress Streaming
  * Extends the base CLI Bridge to add real-time progress updates
  */
+const KEEP_FINISHED = 100;
+const KEEP_FINISHED_MS = 60 * 60 * 1000;
+
 export class StreamingCLIBridge {
-  constructor(cliBridge, progressStream) {
+  constructor(cliBridge, progressStream, { check = checkDeploy } = {}) {
     this.cliBridge = cliBridge;
     this.progressStream = progressStream;
+    this.check = check;
     this.activeDeployments = new Map();
+  }
+
+  /** Whether a deploy of this app is still going on, its check included. */
+  isDeploying(appId) {
+    return [...this.activeDeployments.values()].some(d => d.appId === appId && d.status === 'in-progress');
+  }
+
+  /**
+   * Whether this person may see a deploy: its output can hold the app's
+   * settings. Their own, or any for an admin. Everyone when sign-in is off.
+   */
+  maySee(deploymentId, user) {
+    const deployment = this.activeDeployments.get(deploymentId);
+    return !deployment || deployment.ownerId === null || user?.role === 'admin' || deployment.ownerId === user?.id;
+  }
+
+  /** Forget finished deploys after an hour, and all but the newest hundred. */
+  forgetOld() {
+    const finished = [...this.activeDeployments].filter(([, d]) => d.status !== 'in-progress');
+    const tooOld = Date.now() - KEEP_FINISHED_MS;
+    finished.forEach(([id, d], i) => {
+      if (i < finished.length - KEEP_FINISHED || Date.parse(d.completedAt || d.failedAt) < tooOld) this.activeDeployments.delete(id);
+    });
   }
 
   /**
    * Deploy application with progress streaming
    */
-  async deployApplicationWithProgress(appId, config, deploymentMode, deploymentId) {
+  async deployApplicationWithProgress(appId, config, deploymentMode, deploymentId, ownerId = null) {
     // Normalize the caller-supplied deployment mode against a fixed allowlist so
     // that the infrastructure-setup and dispatch decisions below are driven by a
     // trusted, known value rather than raw request input (CodeQL
@@ -364,8 +392,10 @@ export class StreamingCLIBridge {
     const modeType = SUPPORTED_MODES.includes(requestedType) ? requestedType : 'standard';
     deploymentMode = { ...deploymentMode, type: modeType };
 
+    this.forgetOld();
     this.activeDeployments.set(deploymentId, {
       appId,
+      ownerId,
       startedAt: new Date().toISOString(),
       status: 'in-progress'
     });
@@ -442,7 +472,7 @@ export class StreamingCLIBridge {
       // This deploy's own settings and output only (HLCE-380): the bridge is
       // shared by every deploy, so nothing per-deploy may live on it.
       const run = {
-        onOutput: (data, type) => this.progressStream.streamCommandOutput(deploymentId, 'docker-compose', data, type)
+        onOutput: (data, type) => this.progressStream.streamCommandOutput(deploymentId, 'docker-compose', maskSecrets(data), type)
       };
 
       let deploymentResult;
@@ -458,41 +488,37 @@ export class StreamingCLIBridge {
           break;
       }
 
-      this.progressStream.streamDeploymentStep(
-        deploymentId, 
-        'deploy', 
-        'completed', 
-        'Application deployed successfully'
-      );
+      this.progressStream.streamDeploymentStep(deploymentId, 'deploy', 'completed', 'Docker started the app');
 
-      // Step 5: Verify deployment
-      this.progressStream.streamDeploymentStep(
-        deploymentId, 
-        'verify', 
-        'started', 
-        'Verifying deployment...'
-      );
-
-      // Add verification logic here if needed
-
-      this.progressStream.streamDeploymentStep(
-        deploymentId, 
-        'verify', 
-        'completed', 
-        'Deployment verified successfully'
-      );
+      // Step 5: Compose is done once the containers start. See whether they stay up.
+      const report = (status, message) => this.progressStream.streamDeploymentStep(deploymentId, 'verify', status, message);
+      report('started', 'Checking that it runs...');
+      let outcome;
+      try {
+        outcome = await this.check({
+          dockerManager: this.cliBridge.dockerManager,
+          ...this.cliBridge.deployedServices(appPath),
+          onProgress: message => report('progress', message)
+        });
+      } catch (error) {
+        report('failed', 'It does not stay up');
+        throw error;
+      }
+      report(outcome.state === 'healthy' || outcome.state === 'running' ? 'completed' : 'warning', outcome.message);
 
       // Complete deployment
       this.progressStream.streamDeploymentComplete(deploymentId, true, {
         appId,
         deploymentMode: deploymentMode.type,
         completedAt: new Date().toISOString(),
-        result: deploymentResult
+        result: deploymentResult,
+        check: outcome
       });
 
       this.activeDeployments.set(deploymentId, {
         ...this.activeDeployments.get(deploymentId),
         status: 'completed',
+        check: outcome,
         completedAt: new Date().toISOString()
       });
 
@@ -526,14 +552,16 @@ export class StreamingCLIBridge {
    * Get deployment status
    */
   getDeploymentStatus(deploymentId) {
+    this.forgetOld();
     return this.activeDeployments.get(deploymentId) || null;
   }
 
   /**
-   * Get all active deployments
+   * The deploys this person may see
    */
-  getActiveDeployments() {
-    return Array.from(this.activeDeployments.entries()).map(([id, deployment]) => ({
+  getActiveDeployments(user) {
+    this.forgetOld();
+    return Array.from(this.activeDeployments.entries()).filter(([id]) => this.maySee(id, user)).map(([id, deployment]) => ({
       id,
       ...deployment
     }));

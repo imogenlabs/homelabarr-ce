@@ -58,10 +58,11 @@ sequenceDiagram
     F-->>B: Live log output<br/>in deploy modal
 
     D->>R: Container starts
-    R-->>D: Healthy ✓
     D-->>A: Exit 0
-    A-->>F: SSE: { status: "success" }
-    F-->>B: ✅ Deployed!
+    A->>D: Does it stay up?<br/>(health check, restarts)
+    D-->>A: Healthy ✓
+    A-->>F: SSE: { success: true }
+    F-->>B: ✅ Running and healthy
 ```
 
 ??? tip "How to read this diagram"
@@ -76,7 +77,7 @@ When you click Deploy:
 5. Fills in your settings (timezone, data path, user ID, etc.)
 6. Runs `docker compose up -d`
 7. Streams Docker output back to your browser in real time
-8. Container is running
+8. Watches the container for up to two minutes, and tells you whether it runs, is still getting ready, or keeps stopping
 
 ---
 

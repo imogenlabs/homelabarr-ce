@@ -56,6 +56,9 @@ export default function deploymentRoutes({ sendError, cliBridge, streamingCLIBri
       // session id is authoritative; with auth disabled it falls back to null,
       // which matches the null owner recorded for anonymous streams.
       const requestingSessionId = req.user?.id ?? req.sessionId ?? null;
+      if (streamingCLIBridge && !streamingCLIBridge.maySee(deploymentId, req.user)) {
+        return res.status(403).json({ error: 'Not authorized to subscribe to this deployment stream' });
+      }
       progressStream.subscribeToDeployment(clientId, deploymentId, requestingSessionId);
       res.json({ success: true, message: `Subscribed to deployment ${deploymentId}`, deploymentId, clientId });
     } catch (error) {
@@ -71,7 +74,8 @@ export default function deploymentRoutes({ sendError, cliBridge, streamingCLIBri
       const { deploymentId } = req.params;
       if (streamingCLIBridge) {
         const status = streamingCLIBridge.getDeploymentStatus(deploymentId);
-        if (status) {
+        // Someone else's deploy answers like one that does not exist.
+        if (status && streamingCLIBridge.maySee(deploymentId, req.user)) {
           res.json({ success: true, deployment: status });
         } else {
           res.status(404).json({ error: 'Deployment not found', deploymentId });
@@ -87,7 +91,7 @@ export default function deploymentRoutes({ sendError, cliBridge, streamingCLIBri
   router.get('/deployments/active', authEnabled ? requireAuth : optionalAuth, (req, res) => {
     try {
       if (streamingCLIBridge) {
-        const deployments = streamingCLIBridge.getActiveDeployments();
+        const deployments = streamingCLIBridge.getActiveDeployments(req.user);
         res.json({ success: true, deployments, count: deployments.length });
       } else {
         res.json({ success: true, deployments: [], count: 0, message: 'Streaming CLI Bridge not available' });

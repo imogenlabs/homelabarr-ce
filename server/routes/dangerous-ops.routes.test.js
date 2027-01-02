@@ -894,9 +894,14 @@ describe('AC2/AC5 — deploy: streaming bridge, unsupported app, and fallback', 
       'media-servers-plex',
       { PUID: '1000' },
       { type: 'standard', useAuthentik: false },
-      res.body.deploymentId
+      res.body.deploymentId,
+      'u-admin'
     );
-    expect(logActivity).toHaveBeenCalledWith(expect.objectContaining({ action: 'application_deployed', targetType: 'application', targetId: 'media-servers-plex', targetName: 'media-servers-plex', userId: 'u-admin' }));
+    const { deploymentId } = res.body;
+    const entry = { targetType: 'application', targetId: 'media-servers-plex', targetName: 'media-servers-plex', userId: 'u-admin' };
+    await vi.waitFor(() => expect(logActivity).toHaveBeenCalledTimes(2));
+    expect(logActivity).toHaveBeenNthCalledWith(1, expect.objectContaining({ ...entry, action: 'application_deploy_started', details: expect.objectContaining({ deploymentId }) }));
+    expect(logActivity).toHaveBeenNthCalledWith(2, expect.objectContaining({ ...entry, action: 'application_deployed', details: expect.objectContaining({ deploymentId }) }));
   });
 
   it('streaming bridge passes an EXPLICIT mode straight through (no defaulting)', async () => {
@@ -910,8 +915,31 @@ describe('AC2/AC5 — deploy: streaming bridge, unsupported app, and fallback', 
     expect(res.status).toBe(200);
     expect(res.body.mode).toEqual({ type: 'authentik', useAuthentik: true });
     expect(streamingCLIBridge.deployApplicationWithProgress).toHaveBeenCalledWith(
-      'media-servers-plex', { PUID: '1000' }, { type: 'authentik', useAuthentik: true }, res.body.deploymentId
+      'media-servers-plex', { PUID: '1000' }, { type: 'authentik', useAuthentik: true }, res.body.deploymentId, 'u-admin'
     );
+  });
+
+  it('logs a failed deploy as failed, without the secrets in its message', async () => {
+    const streamingCLIBridge = { deployApplicationWithProgress: vi.fn().mockRejectedValue(new Error('exit code 1: DB_PASSWORD=hunter22')) };
+    const { app, logActivity } = buildApp({ cliBridge: null, streamingCLIBridge });
+    await request(app).post('/deploy').set('Cookie', adminCookie()).set('x-requested-with', 'XMLHttpRequest')
+      .send({ appId: 'media-servers-plex', config: {} });
+    await vi.waitFor(() => expect(logActivity).toHaveBeenCalledTimes(2));
+    const actions = logActivity.mock.calls.map(([entry]) => entry.action);
+    expect(actions).toEqual(['application_deploy_started', 'application_deploy_failed']);
+    expect(logActivity.mock.calls[1][0].details.reason).toBe('exit code 1: DB_PASSWORD=***');
+  });
+
+  it('refuses a second deploy of an app that is still being deployed', async () => {
+    const streamingCLIBridge = { isDeploying: vi.fn().mockReturnValue(true), deployApplicationWithProgress: vi.fn() };
+    const { app, logActivity } = buildApp({ cliBridge: null, streamingCLIBridge });
+    const res = await request(app).post('/deploy').set('Cookie', adminCookie()).set('x-requested-with', 'XMLHttpRequest')
+      .send({ appId: 'media-servers-plex', config: {} });
+    expect(res.status).toBe(409);
+    expect(res.body.details).toBe('media-servers-plex is still being deployed. Wait until that is done, then try again.');
+    expect(streamingCLIBridge.isDeploying).toHaveBeenCalledWith('media-servers-plex');
+    expect(streamingCLIBridge.deployApplicationWithProgress).not.toHaveBeenCalled();
+    expect(logActivity).not.toHaveBeenCalled();
   });
 
   it('returns 501 for an unsupported app when no bridge can handle it', async () => {

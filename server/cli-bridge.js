@@ -1083,6 +1083,16 @@ export class CLIBridge {
   }
 
   /**
+   * Where to find the containers of an app that was just deployed. All apps
+   * share one compose project, so its services say which ones are its own.
+   */
+  deployedServices(appPath) {
+    const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
+    const services = Object.entries(doc?.services || {}).filter(([, service]) => !service?.profiles?.length);
+    return { project: appProjectName(), services: services.map(([name]) => name) };
+  }
+
+  /**
    * 'running', 'missing', or 'unknown' when Docker cannot say. Docker matches
    * part of a name, so a container called "compose-traefik-1" counts too.
    */

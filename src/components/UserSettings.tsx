@@ -642,7 +642,9 @@ const ACTION_LABELS: Record<string, string> = {
   container_stopped: 'Stopped container',
   container_restarted: 'Restarted container',
   container_deleted: 'Deleted container',
+  application_deploy_started: 'Started deploying app',
   application_deployed: 'Deployed app',
+  application_deploy_failed: 'App failed to deploy',
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -656,7 +658,9 @@ const ACTION_COLORS: Record<string, string> = {
   container_stopped: 'bg-red-500/20 text-red-400 border-red-500/30',
   container_restarted: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
   container_deleted: 'bg-red-500/20 text-red-400 border-red-500/30',
+  application_deploy_started: 'bg-secondary text-muted-foreground border-border',
   application_deployed: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  application_deploy_failed: 'bg-red-500/20 text-red-400 border-red-500/30',
 };
 
 function formatRelativeTime(timestamp: string): string {

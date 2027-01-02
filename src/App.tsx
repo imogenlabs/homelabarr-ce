@@ -107,10 +107,9 @@ export default function App() {
   const [selectedEnhancedMount, setSelectedEnhancedMount] = useState<{ containerId: string; containerName: string } | null>(null);
   const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
   const [pendingDeployment, setPendingDeployment] = useState<{ app: AppTemplate; config: Record<string, string>; mode: DeploymentMode } | null>(null);
-  const [deploymentProgress, setDeploymentProgress] = useState<{
-    deploymentId: string;
-    appId: string;
-  } | null>(null);
+  // Deploys being followed. One sent to the background stays here, hidden, so its
+  // result is still reported.
+  const [deployments, setDeployments] = useState<{ deploymentId: string; appId: string; hidden?: boolean }[]>([]);
 
   const [starredApps, setStarredApps] = useState<Set<string>>(new Set());
 
@@ -306,10 +305,7 @@ export default function App() {
       if (result.source === 'cli-streaming') {
         info('Real-time Deployment', `${appId} deployment started with live progress tracking`);
         if (result.deploymentId) {
-          setDeploymentProgress({
-            deploymentId: result.deploymentId as string,
-            appId: result.appId as string,
-          });
+          setDeployments(all => [...all, { deploymentId: result.deploymentId as string, appId: result.appId as string }]);
         }
         setSelectedApp(null);
         return result;
@@ -382,22 +378,25 @@ export default function App() {
     setPendingDeployment(null);
   };
 
-  const handleDeploymentComplete = async (completionSuccess: boolean, summary?: unknown) => {
-    setDeploymentProgress(null);
-    if (completionSuccess) {
-      await fetchContainers();
-      success('Deployment Successful', 'Container is running. Check the Deployed Apps tab.');
-      setActiveCategory('deployed');
-    } else {
-      // The backend's reason can tell the user what to do (for example, update
-      // the AppArmor profile), so show it rather than a generic hint.
-      const reason = (summary as { error?: unknown } | undefined)?.error;
-      showError('Deployment Failed', typeof reason === 'string' && reason ? reason : 'Check container logs for details.');
-    }
-  };
+  const forgetDeployment = (deploymentId: string) =>
+    setDeployments(all => all.filter(d => d.deploymentId !== deploymentId));
 
-  const handleCloseProgress = () => {
-    setDeploymentProgress(null);
+  const handleDeploymentComplete = async (deploymentId: string, completionSuccess: boolean, summary?: unknown) => {
+    const { error: reason, check } = (summary ?? {}) as { error?: unknown; check?: { message?: string } };
+    if (completionSuccess) {
+      forgetDeployment(deploymentId);
+      await fetchContainers();
+      success('App Deployed', check?.message || 'Check the Deployed Apps tab.');
+      setActiveCategory('deployed');
+      return;
+    }
+    fetchContainers();
+    // An open window already shows what went wrong, with the app's last messages.
+    if (!deployments.find(d => d.deploymentId === deploymentId)?.hidden) return;
+    // The backend's reason can tell the user what to do (for example, update
+    // the AppArmor profile), so show it rather than a generic hint.
+    forgetDeployment(deploymentId);
+    showError('Deployment Failed', typeof reason === 'string' && reason ? reason : 'Check container logs for details.');
   };
 
   const sortedDeployedApps = [...deployedApps].sort((a, b) => {
@@ -837,15 +836,18 @@ export default function App() {
         )}
 
         {/* Deployment Progress Modal */}
-        {deploymentProgress && (
+        {deployments.map(({ deploymentId, appId, hidden }) => (
           <DeploymentProgressModal
-            isOpen={!!deploymentProgress}
-            deploymentId={deploymentProgress.deploymentId}
-            appId={deploymentProgress.appId}
-            onComplete={handleDeploymentComplete}
-            onClose={handleCloseProgress}
+            key={deploymentId}
+            isOpen={!hidden}
+            deploymentId={deploymentId}
+            appId={appId}
+            onComplete={(ok, summary) => handleDeploymentComplete(deploymentId, ok, summary)}
+            onClose={(finished) => finished
+              ? forgetDeployment(deploymentId)
+              : setDeployments(all => all.map(d => d.deploymentId === deploymentId ? { ...d, hidden: true } : d))}
           />
-        )}
+        ))}
 
         {/* Logs Modal */}
         {selectedContainerLogs && (

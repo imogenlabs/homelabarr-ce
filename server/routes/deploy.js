@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { randomUUID } from 'crypto';
 import { isIPv4 } from 'net';
+import { maskSecrets } from '../deploy-check.js';
 
 // A host name: dot-separated labels of letters, digits and inner hyphens.
 export function isValidDomain(value) {
@@ -99,6 +100,26 @@ export default function deployRoutes({
         });
       }
 
+      if (streamingCLIBridge?.isDeploying?.(appId)) {
+        return res.status(409).json({
+          error: 'Already deploying',
+          details: `${appId} is still being deployed. Wait until that is done, then try again.`
+        });
+      }
+
+      // The activity log says what happened, once it has: started, then deployed
+      // or failed. Never the app's output, which can hold its settings.
+      const record = (action, details) => logActivity({
+        userId: req.user?.id || 'anonymous',
+        username: req.user?.username || 'Anonymous',
+        action,
+        targetType: 'application',
+        targetId: appId,
+        targetName: appId,
+        details: { mode, ...details },
+        ...getRequestMeta(req)
+      });
+
       // Use Streaming CLI Bridge if available (preferred method)
       if (streamingCLIBridge) {
         try {
@@ -109,7 +130,8 @@ export default function deployRoutes({
             appId,
             config,
             mode || { type: 'standard', useAuthentik: false },
-            deploymentId
+            deploymentId,
+            req.user?.id ?? null
           );
 
           // Return immediately with deployment ID for streaming
@@ -124,21 +146,16 @@ export default function deployRoutes({
             statusEndpoint: `/deployments/${deploymentId}/status`
           });
 
-          logActivity({
-            userId: req.user?.id || 'anonymous',
-            username: req.user?.username || 'Anonymous',
-            action: 'application_deployed',
-            targetType: 'application',
-            targetId: appId,
-            targetName: appId,
-            details: { mode },
-            ...getRequestMeta(req)
-          });
+          record('application_deploy_started', { deploymentId });
 
           // Continue deployment in background
-          deploymentPromise.catch((error) => {
-            logger.error('Background CLI deployment failed:', error.message);
-          });
+          deploymentPromise.then(
+            () => record('application_deployed', { deploymentId, check: streamingCLIBridge.getDeploymentStatus?.(deploymentId)?.check?.state }),
+            (error) => {
+              logger.error(`Deployment ${deploymentId} of ${appId} failed:`, error.message);
+              record('application_deploy_failed', { deploymentId, reason: maskSecrets(error.message).slice(0, 200) });
+            }
+          );
 
           return;
         } catch (cliError) {
@@ -151,6 +168,7 @@ export default function deployRoutes({
       if (cliBridge) {
         try {
           const deploymentResult = await cliBridge.deployApplication(appId, config, mode || { type: 'standard', useAuthentik: false });
+          record('application_deployed', {});
 
           return res.json({
             success: true,
