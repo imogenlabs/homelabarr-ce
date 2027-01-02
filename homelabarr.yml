@@ -99,7 +99,7 @@ services:
       retries: 3
 
   frontend:
-    image: ghcr.io/imogenlabs/homelabarr-frontend:latest
+    image: ghcr.io/imogenlabs/homelabarr-frontend:${HOMELABARR_VERSION:-latest}
     container_name: homelabarr-frontend
     restart: unless-stopped
     user: "1001:1001"  # the image's own homelabarr user; it owns /etc/nginx and the entrypoint
@@ -135,7 +135,7 @@ services:
       - backend
 
   backend:
-    image: ghcr.io/imogenlabs/homelabarr-backend:latest
+    image: ghcr.io/imogenlabs/homelabarr-backend:${HOMELABARR_VERSION:-latest}
     container_name: homelabarr-backend
     restart: unless-stopped
     user: "1001:1001"

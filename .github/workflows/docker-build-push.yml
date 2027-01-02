@@ -6,6 +6,8 @@ on:
   # usage — see CLAUDE.md). Pushes to main/dev and v* tags build and push images
   # to BOTH GHCR (imogenlabs) and Docker Hub (smashingtags) — Docker Hub is the
   # primary pull source, so it must keep getting fresh images. (HLCE-293.)
+  # `latest` is what people run, so only a release moves it: a merge to main
+  # publishes `main`, and the weekly run rebuilds the newest release. (HLCE-433.)
   push:
     branches: [main, dev]
     tags: ['v*']
@@ -64,7 +66,33 @@ permissions:
 # ─────────────────────────────────────────────────────────────────────────────
 
 jobs:
+  # What to build: what was pushed, or on the weekly run the newest release.
+  target:
+    name: Pick the source
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+      release: ${{ steps.pick.outputs.release }}
+    steps:
+    - id: pick
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REF: ${{ github.ref }}
+      run: |
+        set -euo pipefail
+        ref=$REF release=''
+        if [ '${{ github.event_name }}' = schedule ]; then
+          ref=refs/tags/$(gh api 'repos/${{ github.repository }}/releases/latest' --jq .tag_name)
+        fi
+        if [[ "$ref" =~ ^refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then release=${BASH_REMATCH[1]}; fi
+        {
+          echo "ref=$ref"
+          echo "release=$release"
+        } >> "$GITHUB_OUTPUT"
+        echo "building $ref ${release:+(release $release)}"
+
   build:
+    needs: target
     name: Build ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     # A release build must NEVER reuse a cached `apk upgrade` layer. That layer's
@@ -100,6 +128,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
+        ref: ${{ needs.target.outputs.ref }}
         token: ${{ secrets.GH_PAT }}
 
     - name: Set up Docker Buildx
@@ -225,7 +254,7 @@ jobs:
   merge:
     name: Merge manifests, sign, scan
     if: github.event_name != 'pull_request' && github.event.inputs.push_images != 'false'
-    needs: build
+    needs: [target, build]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -238,6 +267,7 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
+        ref: ${{ needs.target.outputs.ref }}
         token: ${{ secrets.GH_PAT }}
 
     - name: Set up Docker Buildx
@@ -267,13 +297,15 @@ jobs:
         images: |
           ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.FRONTEND_IMAGE_NAME }}
           ${{ env.DOCKERHUB_NAMESPACE }}/${{ env.FRONTEND_IMAGE_NAME }}
+        # Only a release gets latest and the short versions. The full version is written
+        # once, by its tag: the weekly rebuild must not change what 2.10.0 means.
+        flavor: latest=false
         tags: |
-          type=ref,event=branch
-          type=ref,event=pr,prefix=pr-
+          type=ref,event=branch,enable=${{ github.event_name != 'schedule' }}
           type=semver,pattern={{version}}
-          type=semver,pattern={{major}}.{{minor}}
-          type=semver,pattern={{major}}
-          type=raw,value=latest,enable={{is_default_branch}}
+          type=semver,pattern={{major}}.{{minor}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
+          type=semver,pattern={{major}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
+          type=raw,value=latest,enable=${{ needs.target.outputs.release != '' }}
 
     - name: Extract metadata for backend
       id: meta-backend
@@ -282,13 +314,15 @@ jobs:
         images: |
           ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.BACKEND_IMAGE_NAME }}
           ${{ env.DOCKERHUB_NAMESPACE }}/${{ env.BACKEND_IMAGE_NAME }}
+        # Only a release gets latest and the short versions. The full version is written
+        # once, by its tag: the weekly rebuild must not change what 2.10.0 means.
+        flavor: latest=false
         tags: |
-          type=ref,event=branch
-          type=ref,event=pr,prefix=pr-
+          type=ref,event=branch,enable=${{ github.event_name != 'schedule' }}
           type=semver,pattern={{version}}
-          type=semver,pattern={{major}}.{{minor}}
-          type=semver,pattern={{major}}
-          type=raw,value=latest,enable={{is_default_branch}}
+          type=semver,pattern={{major}}.{{minor}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
+          type=semver,pattern={{major}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
+          type=raw,value=latest,enable=${{ needs.target.outputs.release != '' }}
 
     - name: Create multi-arch manifests
       id: manifests
@@ -452,15 +486,6 @@ jobs:
         sarif_file: trivy-backend.sarif
         category: trivy-backend
 
-    - name: Update deployment manifest
-      if: github.ref == 'refs/heads/main'
-      run: |
-        # Update homelabarr.yml with latest image tags
-        sed -i 's|ghcr.io/.*/homelabarr-frontend:.*|${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.FRONTEND_IMAGE_NAME }}:latest|g' homelabarr.yml
-        sed -i 's|ghcr.io/.*/homelabarr-backend:.*|${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.BACKEND_IMAGE_NAME }}:latest|g' homelabarr.yml
-
-        echo "Updated deployment manifest with latest images"
-
     - name: Generate deployment summary
       run: |
         {
@@ -481,18 +506,5 @@ jobs:
           echo '```'
           echo ""
           echo "### 🚀 Deployment"
-          echo "Deploy using:"
-          echo '```bash'
-          echo "# Download deployment manifest"
-          echo "curl -o homelabarr.yml https://raw.githubusercontent.com/${{ github.repository }}/main/homelabarr.yml"
-          echo ""
-          echo "# Configure environment"
-          echo "export DOCKER_GID=\$(getent group docker | cut -d: -f3)"
-          echo "export CORS_ORIGIN=https://your-domain.com"
-          echo "export JWT_SECRET=\$(openssl rand -base64 32)"
-          echo "export DEFAULT_ADMIN_PASSWORD=YourSecurePassword"
-          echo ""
-          echo "# Deploy"
-          echo "docker-compose -f homelabarr.yml up -d"
-          echo '```'
+          echo "To install or update: https://wiki.homelabarr.com/guides/quick-start/"
         } >> "$GITHUB_STEP_SUMMARY"

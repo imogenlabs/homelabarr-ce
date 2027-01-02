@@ -45,6 +45,37 @@ secret_setting() {
   esac
 }
 
+# HomelabARR's own data as it was before this update, in case the new version is not for you.
+# Only when the version really changes, with the backend stopped, and only the newest three.
+save_data() {
+  local old new file stale
+  old=$(docker inspect -f '{{.Image}}' homelabarr-backend 2>/dev/null) || return 0
+  new=$(docker image inspect -f '{{.Id}}' "$(docker compose -f homelabarr.yml config --images | grep homelabarr-backend)")
+  [[ $old != "$new" ]] || return 0
+  step "Saving a copy of your HomelabARR data"
+  install -d -m 700 backups
+  file=backups/before-update-$(date +%Y%m%d-%H%M%S).tar.gz
+  docker stop homelabarr-backend >/dev/null
+  if ! (umask 077 && docker run --rm --user 0 --network none --entrypoint tar -v homelabarr-data:/from/homelabarr-data:ro \
+      -v homelabarr-config:/from/homelabarr-config:ro -v homelabarr-activity:/from/homelabarr-activity:ro "$old" -czf - -C /from . >"$file"); then
+    rm -f "$file"
+    docker start homelabarr-backend >/dev/null
+    fail "a copy of your data could not be saved, so nothing was updated. The message above says why."
+  fi
+  for stale in $(printf '%s\n' backups/before-update-*.tar.gz | sort -r | tail -n +4); do rm -f "$stale"; done
+  echo "Saved to $INSTALL_DIR/$file"
+}
+
+# Put the files at the newest release, on the branch they are already on. The images they
+# start are released ones too, so the two belong together.
+use_newest_release() {
+  local tag as_owner=(runuser -u "$1" -- git -C "$INSTALL_DIR" -c core.fileMode=false)
+  "${as_owner[@]}" fetch -q --tags origin main || fail "GitHub could not be reached. Nothing was changed. Run the same command again in a few minutes."
+  "${as_owner[@]}" merge-base --is-ancestor HEAD FETCH_HEAD || return 1
+  tag=$("${as_owner[@]}" tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p) || true
+  "${as_owner[@]}" checkout -q -B main "${tag:-FETCH_HEAD}"
+}
+
 # Everything runs from main, called on the last line, so a download that is cut short does nothing.
 main() {
   [[ $EUID -eq 0 ]] || fail "it needs administrator rights. Put sudo before bash and run it again."
@@ -75,7 +106,7 @@ main() {
     step "Updating $INSTALL_DIR"
     owner=$(stat -c %U "$INSTALL_DIR")
     # fileMode: earlier versions of this script marked files executable, which git counts as a change.
-    runuser -u "$owner" -- git -C "$INSTALL_DIR" -c core.fileMode=false pull -q --ff-only ||
+    use_newest_release "$owner" ||
       fail "$INSTALL_DIR has changes of your own that the update would touch. Nothing was changed."
   elif [[ -e $INSTALL_DIR ]]; then
     fail "$INSTALL_DIR already exists and is not a HomelabARR download. Move it away and run this again."
@@ -83,6 +114,7 @@ main() {
     step "Downloading HomelabARR to $INSTALL_DIR"
     git clone -q "$REPO" "$INSTALL_DIR"
     chown -R "$owner": "$INSTALL_DIR"
+    use_newest_release "$owner" || fail "the newest release could not be opened in $INSTALL_DIR."
   fi
   cd "$INSTALL_DIR"
 
@@ -122,7 +154,7 @@ main() {
     chown "$owner": .env
   fi
   # Settings come from .env alone: what this shell happens to export must not differ from the next start.
-  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP TZ
+  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP TZ HOMELABARR_VERSION
   # Ask Compose what they come to. It accepts quotes and comments in .env.
   local address port host password settings
   settings=$(docker compose -f homelabarr.yml config) || fail "$INSTALL_DIR/.env has a problem. The message above says which."
@@ -144,6 +176,7 @@ main() {
 
   step "Starting HomelabARR (the first download takes a minute or two)"
   download
+  save_data
   docker compose -f homelabarr.yml up -d --quiet-pull
 
   local deadline=$((SECONDS + 180))

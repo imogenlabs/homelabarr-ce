@@ -44,9 +44,11 @@ before saying anything is done and paste the real output.
 
 - Branch from `main` and open the pull request against `main`: `type/KEY-short-slug`,
   title `type: KEY imperative subject`. Dependency bumps come from Dependabot.
-- Merging to `main` publishes the `:latest` images to GHCR and Docker Hub, so a push to
-  `main` is a release step. Prove anything that changes what leaves a user's machine on the
-  `dev` branch first. Never delete `dev`.
+- Merging to `main` publishes the `:main` images only. People run `:latest`, and only a
+  version tag (or the weekly rebuild of the newest release) moves that, so nothing merged,
+  a catalog bump or a security fix included, reaches anyone until it is released. Prove
+  anything that changes what leaves a user's machine on the `dev` branch first. Never
+  delete `dev`.
 - Never retag an image by hand; a retag drops the platform. Repair a bad release with a
   no-cache build and a new patch tag.
 - Check a release by reading what is inside the image, not only that the tag exists.

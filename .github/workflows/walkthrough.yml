@@ -69,10 +69,12 @@ jobs:
           python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I update to the latest version?' update
           python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I back up everything?' backup
           python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I restore a backup?' restore
+          python3 tests/walkthrough/walk.py wiki/docs/guides/faq.md 'How do I go back to an earlier version?' back
           # The addresses in the pages lead to main. Here they must lead to this checkout.
-          sed -i 's#https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/#file:///srv/#' steps/*.sh update/*.sh
-          git checkout -q -B main && git clone -q --bare --single-branch --branch main . homelabarr-ce.git
-          tar -czf send.tgz homelabarr-ce.git install-remote.sh steps update backup restore tests/walkthrough wiki/docs/guides
+          sed -i 's#https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/#file:///srv/#' steps/*.sh update/*.sh back/*.sh
+          # The installer takes the newest release. Here that is this checkout.
+          git checkout -q -B main && git tag v99.0.0 && git clone -q --bare --single-branch --branch main . homelabarr-ce.git
+          tar -czf send.tgz homelabarr-ce.git install-remote.sh steps update back backup restore tests/walkthrough wiki/docs/guides
           tests/walkthrough/vm.sh ssh 'cat > send.tgz && tar -xzf send.tgz && sudo mv homelabarr-ce.git install-remote.sh /srv/ && sudo chmod -R a+rX /srv
             printf "[url \"file:///srv/homelabarr-ce.git\"]\n\tinsteadOf = https://github.com/imogenlabs/homelabarr-ce.git\n[safe]\n\tdirectory = /srv/homelabarr-ce.git\n" | sudo tee /etc/gitconfig >/dev/null' < send.tgz
       - name: The installer stops, and says why, when the port is taken

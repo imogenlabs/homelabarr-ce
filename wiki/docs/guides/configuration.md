@@ -29,6 +29,7 @@ Optional, but useful:
 |----------|---------|-------------|
 | `ALLOW_PLAIN_HTTP` | `false` | Set to `true` only if you open the dashboard at a plain `http://` address with no HTTPS proxy in front. It drops the `Secure` flag from login cookies (otherwise the browser discards them and you can't stay logged in), and turns off HSTS and the CSP `upgrade-insecure-requests` directive. Use it on a trusted LAN only. |
 | `FRONTEND_PORT` | `8084` | Port for the web dashboard |
+| `HOMELABARR_VERSION` | `latest` | The version to run, such as `2.9.0`. `latest` is the newest release. See [going back to an earlier version](faq.md#how-do-i-go-back-to-an-earlier-version). |
 | `ANALYTICS` | `on` | Frontend only. Anonymous usage data (install count, version, page views, masked clicks, deploys) goes to the project through your dashboard's own address. Set to `off` to send nothing. What is sent is listed in [PRIVACY.md](https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md). An admin can also turn it off under **Settings → Usage Data**. |
 
 !!! info "The sign-in screen stays on"
