@@ -113,6 +113,10 @@ COPY apps/ ./apps/
 # Maintenance scripts (backup, key rotation)
 COPY scripts/ ./scripts/
 
+# Licenses. The catalog's own LICENSE and NOTICE arrive with it below.
+COPY LICENSE ./LICENSE
+COPY --from=compose /src/LICENSE /src/NOTICE /usr/share/licenses/docker-compose/
+
 # Create CLI Bridge mount point (can be overridden with CLI_BRIDGE_HOST_PATH env)
 RUN mkdir -p /homelabarr
 
@@ -160,7 +164,7 @@ LABEL org.opencontainers.image.description="Node.js backend for HomelabARR CE co
 LABEL org.opencontainers.image.url="https://demo.homelabarr.com"
 LABEL org.opencontainers.image.source="https://github.com/imogenlabs/homelabarr-ce"
 LABEL org.opencontainers.image.documentation="https://github.com/imogenlabs/homelabarr-ce/blob/main/README.md"
-LABEL org.opencontainers.image.licenses="MIT"
+LABEL org.opencontainers.image.licenses="MIT AND Apache-2.0"
 LABEL org.opencontainers.image.vendor="Imogen Labs"
 LABEL io.homelabarr.security.contact="https://github.com/imogenlabs/homelabarr-ce/security/policy"
 

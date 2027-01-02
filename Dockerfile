@@ -18,6 +18,7 @@ RUN apk upgrade --no-cache && \
     touch /var/run/nginx.pid && chown homelabarr:homelabarr /var/run/nginx.pid
 
 COPY --from=build /app/dist /usr/share/nginx/html
+COPY LICENSE /usr/share/licenses/homelabarr/LICENSE
 COPY --chown=homelabarr:homelabarr public/icons /usr/share/nginx/html/icons
 COPY --chown=homelabarr:homelabarr public/mascot.webp /usr/share/nginx/html/mascot.webp
 COPY --chown=homelabarr:homelabarr public/mascot-2x.webp /usr/share/nginx/html/mascot-2x.webp

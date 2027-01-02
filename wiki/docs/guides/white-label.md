@@ -213,6 +213,7 @@ HomelabARR CE is MIT licensed. That's a permissive license, but it does have req
 
 1. **Preserve the `LICENSE` file** or an equivalent copy of the MIT license text.
 2. **Preserve the original copyright notice** (Michael Ashley / Imogen Labs) in any substantial portion of the source you distribute. Add your own copyright line on top — don't remove the original.
+3. **Keep the catalog's `LICENSE` and `NOTICE`** if you ship the app catalog. It is a separate project under Apache-2.0, and the image carries both files in `/app/catalog`.
 
 ### You **can**
 

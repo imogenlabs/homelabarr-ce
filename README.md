@@ -190,4 +190,6 @@ Bug reports, app requests and pull requests are welcome. See [CONTRIBUTING.md](C
 
 ## License
 
-[MIT](LICENSE). Made by [Imogen Labs](https://imogenlabs.ai).
+The code here is [MIT](LICENSE). The app catalog built into the backend image is [Apache-2.0](https://github.com/imogenlabs/eightly-templates/blob/main/LICENSE). It covers our own work there: app names, icons and much of each listing belong to their authors, and the catalog's [NOTICE](https://github.com/imogenlabs/eightly-templates/blob/main/NOTICE) says where they come from.
+
+Made by [Imogen Labs](https://imogenlabs.ai).

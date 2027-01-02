@@ -34,7 +34,7 @@ No. HomelabARR runs as Docker containers and deploys Docker containers. Docker i
 
 ### Is it free?
 
-CE (Community Edition) is 100% free and open source under the MIT license. There's also a paid [HomelabARR Mobile](https://homelabarr.com/#editions) app for managing your CE instance from your phone.
+CE (Community Edition) is 100% free and open source. The code is MIT licensed, and the app catalog inside it is Apache-2.0. There's also a paid [HomelabARR Mobile](https://homelabarr.com/#editions) app for managing your CE instance from your phone.
 
 ---
 

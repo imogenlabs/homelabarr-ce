@@ -141,7 +141,7 @@ jobs:
           org.opencontainers.image.title=HomelabARR Backend
           org.opencontainers.image.description=Node.js backend with CE Bridge for HomelabARR container management
           org.opencontainers.image.vendor=HomelabARR CE
-          org.opencontainers.image.licenses=MIT
+          org.opencontainers.image.licenses=MIT AND Apache-2.0
 
     - name: Build and push frontend by digest
       id: build-frontend

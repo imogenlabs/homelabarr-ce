@@ -12,13 +12,13 @@ const COMMIT = 'a'.repeat(40);
 let work;
 
 // Builds a catalogue archive shaped like GitHub's: one top folder holding the repo.
-function makeArchive({ apps = ['ai/ai-llm/ollama', 'tools/dashboards/homepage'], stats = apps.length, extra = [] } = {}) {
+function makeArchive({ apps = ['ai/ai-llm/ollama', 'tools/dashboards/homepage'], stats = apps.length, extra = [], licenses = ['LICENSE', 'NOTICE'] } = {}) {
   const top = path.join(work, 'src', `eightly-templates-${COMMIT}`);
   for (const rel of apps) {
     fs.mkdirSync(path.join(top, rel), { recursive: true });
     fs.writeFileSync(path.join(top, rel, 'docker-compose.yml'), 'services: {}\n');
   }
-  for (const rel of extra) {
+  for (const rel of [...extra, ...licenses]) {
     fs.mkdirSync(path.dirname(path.join(top, rel)), { recursive: true });
     fs.writeFileSync(path.join(top, rel), 'x');
   }
@@ -68,16 +68,31 @@ describe('readLock', () => {
 });
 
 describe('installArchive', () => {
-  it('installs the app groups, the stats file and a copy of the lock', () => {
+  it('installs the app groups, the stats file, the licenses and a copy of the lock', () => {
     const { archive, sha256 } = makeArchive({ extra: ['schema/template.schema.json', 'README.md', '.github/workflows/x.yml'] });
     const dest = path.join(work, 'catalog');
 
     expect(installArchive(archive, lockFor(sha256), dest)).toBe(2);
-    expect(fs.readdirSync(dest).sort()).toEqual([LOCK_COPY, 'ai', 'catalog-stats.json', 'tools']);
+    expect(fs.readdirSync(dest).sort()).toEqual([LOCK_COPY, 'LICENSE', 'NOTICE', 'ai', 'catalog-stats.json', 'tools']);
     expect(countApps(dest)).toBe(2);
     expect(isInstalled(lockFor(sha256), dest)).toBe(true);
     // Nothing staged is left behind.
     expect(fs.readdirSync(work).filter(f => f.startsWith('.catalog-staging-'))).toEqual([]);
+  });
+
+  it.each(['LICENSE', 'NOTICE'])('refuses a catalogue without its %s', (missing) => {
+    const { archive, sha256 } = makeArchive({ licenses: ['LICENSE', 'NOTICE'].filter(name => name !== missing) });
+    const dest = path.join(work, 'catalog');
+    expect(() => installArchive(archive, lockFor(sha256), dest)).toThrow(`catalogue archive has no ${missing}`);
+    expect(fs.existsSync(dest)).toBe(false);
+  });
+
+  it('installs again over a copy that has no licenses', () => {
+    const { archive, sha256 } = makeArchive();
+    const dest = path.join(work, 'catalog');
+    installArchive(archive, lockFor(sha256), dest);
+    fs.rmSync(path.join(dest, 'NOTICE'));
+    expect(isInstalled(lockFor(sha256), dest)).toBe(false);
   });
 
   it('replaces an older catalogue in dest', () => {
