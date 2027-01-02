@@ -46,8 +46,13 @@ need_docker() {
 # are in place, containers crash. So wait for the system to finish installing.
 wait_for_installer() {
   command -v pgrep >/dev/null || return 0
+  local name busy
   for _ in $(seq 180); do
-    pgrep -x 'zypper|dnf|dnf5|yum|rpm|apt|apt-get|dpkg' >/dev/null || return 0
+    busy=''
+    for name in zypper dnf dnf5 yum rpm apt apt-get dpkg; do
+      if pgrep -x "$name" >/dev/null; then busy=1; fi
+    done
+    [[ -n $busy ]] || return 0
     sleep 5
   done
 }
@@ -222,7 +227,8 @@ start() {
   fi
   [[ -f backups/updating ]] || exit 1
   go_back
-  fail "$VERSION did not start, so the version you had is running again, with your data. Please tell us: https://github.com/imogenlabs/homelabarr-ce/issues"
+  printf '\nHomelabARR: %s\n' "$VERSION did not start, so the version you had is running again, with your data. Please tell us: https://github.com/imogenlabs/homelabarr-ce/issues" >&2
+  exit 3 # the service does not try again after this one
 }
 
 stop() {
@@ -236,8 +242,13 @@ stop() {
 
 status() {
   local unit health
-  unit=$(systemctl show -p ActiveState --value homelabarr 2>/dev/null || true)
-  if [[ $unit == activating ]]; then
+  unit=$(systemctl show -p SubState --value homelabarr 2>/dev/null || true)
+  if [[ $unit == auto-restart* ]]; then
+    echo "HomelabARR could not start yet. It tries again every 5 minutes. Its last messages:"
+    journalctl -u homelabarr -n 15 -o cat 2>/dev/null || true
+    return 1
+  fi
+  if [[ $unit == start* ]]; then
     echo "HomelabARR is being set up. The first download can take a few minutes."
     echo "Now: $(journalctl -u homelabarr -n 20 -o cat 2>/dev/null | grep '^==>' | tail -n 1 | cut -c5- || true)"
     return

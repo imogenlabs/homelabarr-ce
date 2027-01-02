@@ -12,6 +12,8 @@ ExecStart=/usr/bin/homelabarr start --boot
 # No network yet, or a registry with a bad minute.
 Restart=on-failure
 RestartSec=5min
+# 3: a new version did not start and the one before it runs again. Trying once is enough.
+RestartPreventExitStatus=3
 
 [Install]
 WantedBy=multi-user.target

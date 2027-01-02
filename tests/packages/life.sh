@@ -23,7 +23,7 @@ runs() { sudo docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' hom
 wait_for() {
   for _ in $(seq 150); do
     [[ $(runs) == *":$1 healthy" && $(systemctl show -p ActiveState --value homelabarr) != activating ]] && { echo "ok: $1 runs"; break; }
-    ! sudo journalctl -u homelabarr -o cat --no-pager | grep -q 'Scheduled restart job' || bad "$1 did not start the first time"
+    ! sudo journalctl -u homelabarr -o cat --no-pager | grep >/dev/null 'Scheduled restart job' || bad "$1 did not start the first time"
     sleep 4
   done
   [[ $(runs) == *":$1 healthy" ]] || bad "$1 does not run"
@@ -56,7 +56,7 @@ fi
 [[ $(keys) == "$before" ]] || bad "the keys or settings changed"
 check
 sudo homelabarr status
-sudo ls "$dir/backups" | grep -q before-update || [[ $way == adopt ]] || bad "no copy was saved before the update"
+sudo ls "$dir/backups" | grep >/dev/null before-update || [[ $way == adopt ]] || bad "no copy was saved before the update"
 systemctl is-enabled --quiet homelabarr || bad "the update switched the service off"
 
 echo "== an update that does not work, and a power cut in the middle of it =="
@@ -75,12 +75,13 @@ back_again() {
 put 9.9.9
 for _ in $(seq 60); do [[ $(runs) == *:9.9.9* ]] && break; sleep 2; done
 sleep 8
-in_data | grep -q left-by-9.9.9 || bad "the broken version did not damage the data, so this proves nothing"
+in_data | grep >/dev/null left-by-9.9.9 || bad "the broken version did not damage the data, so this proves nothing"
 sudo systemctl kill -s KILL homelabarr
 sudo systemctl start --no-block homelabarr
 back_again
-! in_data | grep -q left-by-9.9.9 || bad "the data is still as the broken version left it"
+! in_data | grep >/dev/null left-by-9.9.9 || bad "the data is still as the broken version left it"
 check --no-deploy
+sudo homelabarr status | grep >/dev/null 'still runs the version before 9.9.9' || bad "the status does not say that the older version runs"
 sudo systemctl restart homelabarr
 [[ $(sudo docker inspect -f '{{.Image}}' homelabarr-backend) == "$good" ]] || bad "a restart tried the broken version again"
 echo "ok: the version before it runs again, with the data as it was"
@@ -98,7 +99,7 @@ sudo homelabarr stop
 ! sudo homelabarr status >/dev/null || bad "it says it is running after a stop"
 tar -czf other.tgz install-remote.sh
 if sudo homelabarr restore other.tgz 2>/dev/null; then bad "it took a file that is not a copy"; fi
-in_data | grep -q homelabarr.db || bad "refusing that file emptied the data"
+in_data | grep >/dev/null homelabarr.db || bad "refusing that file emptied the data"
 sudo homelabarr restore "$copy"
 back_again
 check --no-deploy
