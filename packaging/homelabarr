@@ -33,7 +33,27 @@ need_docker() {
   command -v docker >/dev/null || fail "it needs Docker. See https://docs.docker.com/engine/install/"
   docker compose version >/dev/null 2>&1 || fail "it needs Docker Compose version 2 or newer. See https://docs.docker.com/compose/install/linux/"
   docker info >/dev/null 2>&1 || systemctl enable --now docker >/dev/null 2>&1 || true
-  docker info >/dev/null 2>&1 || fail "Docker is not running. Start it with: sudo systemctl start docker"
+  docker info >/dev/null 2>&1 && return
+  journalctl -u docker -n 40 -o cat --no-pager 2>/dev/null | grep -iE 'error|fail' | tail -n 3 >&2 || true
+  fail "Docker does not start, so HomelabARR cannot either. Its own message is above, if it gave one."
+}
+
+# Docker may have come along with this package. Your apps need it, so it has to stay when
+# HomelabARR goes: tell the system that you want it, or its cleanup takes it away.
+keep_docker() {
+  local name have=()
+  for name in docker-ce docker-ce-cli docker-compose-plugin docker.io docker-cli docker-compose docker-compose-v2 moby-engine docker containerd containerd.io; do
+    if command -v dpkg-query >/dev/null; then
+      [[ $(dpkg-query -W -f '${Status}' "$name" 2>/dev/null || true) != 'install ok installed' ]] || have+=("$name")
+    elif command -v rpm >/dev/null; then
+      if rpm -q "$name" >/dev/null 2>&1; then have+=("$name"); fi
+    fi
+  done
+  ((${#have[@]})) || return 0
+  if command -v apt-mark >/dev/null; then apt-mark manual "${have[@]}" >/dev/null
+  elif command -v dnf5 >/dev/null; then dnf5 -y -q mark user "${have[@]}" >/dev/null
+  elif command -v dnf >/dev/null; then dnf -y -q mark install "${have[@]}" >/dev/null
+  fi
 }
 
 label() { docker inspect -f "{{index .Config.Labels \"com.docker.compose.project$1\"}}" homelabarr-backend 2>/dev/null || true; }
@@ -106,6 +126,7 @@ go_back() {
 # --boot is how the system starts it: it leaves a version alone that failed before.
 start() {
   need_docker
+  keep_docker || echo "Docker could not be marked as wanted. Before you ever remove HomelabARR, check that your system does not remove Docker with it."
   find_folder
   if [[ ${1:-} == --boot && -f backups/failed && $(<backups/failed) == "$VERSION" ]]; then
     echo "$VERSION failed to start earlier, so the version before it keeps running. To try again: sudo homelabarr start"

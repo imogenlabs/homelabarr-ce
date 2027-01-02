@@ -95,7 +95,8 @@ set_up() {
   [[ -d /mnt/data ]] || install -d -o 1000 -g 1000 /mnt/data
 
   if [[ ! -f .env ]]; then
-    local port=${FRONTEND_PORT:-} origin=${CORS_ORIGIN:-} ip running zone name file
+    local origin=${CORS_ORIGIN:-} ip running zone name file
+    port=${FRONTEND_PORT:-}
     # Installed by hand earlier, with exported settings? Keep the address and port it runs at now,
     # including a port that is open to this machine only.
     running=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' homelabarr-backend 2>/dev/null || true)
