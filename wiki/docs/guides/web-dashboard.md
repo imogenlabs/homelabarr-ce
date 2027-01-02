@@ -82,7 +82,16 @@ Select **Suggest a fix** in the deploy dialog to open the app’s [template fold
 
 ### What happens when you click Deploy
 
-You'll see a real-time progress feed showing Docker downloading the image and starting the container — not a spinner that leaves you guessing. If something goes wrong, you see the actual error message here.
+You'll see a real-time progress feed showing Docker downloading the image and starting the container — not a spinner that leaves you guessing.
+
+Then HomelabARR watches the app for up to two minutes to see whether it stays up:
+
+- **Running and healthy:** the app's own health check passes.
+- **Running:** it stays up. Not every app has a health check, so open it to be sure.
+- **Started, and still getting ready:** some apps need a few minutes the first time.
+- **It keeps stopping:** you see the reason and the app's last messages. The app stays under **Deployed Apps**, so you can read its full log, fix the setting and deploy again, or remove it.
+
+You can send a deploy to the background. HomelabARR tells you how it ended.
 
 ---
 

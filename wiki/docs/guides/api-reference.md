@@ -147,6 +147,17 @@ Returns a `deploymentId`. Ask how it is going:
 curl -H "Authorization: Bearer $HLR_KEY" http://YOUR-SERVER-IP:8084/api/deployments/YOUR_ID/status
 ```
 
+The answer is in `deployment`. `deployment.status` is `in-progress` until HomelabARR has seen whether the app stays up, which takes up to about two minutes, and then `completed` or `failed`. For a completed one, `deployment.check.state` says what it saw:
+
+| `deployment.check.state` | Meaning |
+|---|---|
+| `healthy` | The app's own health check passes |
+| `running` | It stays up. It has no health check of its own |
+| `starting` | It runs, but was still getting ready when time was up |
+| `unknown` | Docker could not be asked |
+
+You can read your own deployments, and an admin can read all of them. HomelabARR forgets a finished one after an hour, and keeps at most the newest hundred; after that it answers `404`. Deploying an app that is still being deployed answers `409`.
+
 ---
 
 ## Manage Containers
@@ -262,6 +273,7 @@ Endpoints grouped by function:
 ### Ports & System
 | Method | Endpoint | Auth required | What it does |
 |--------|----------|:---:|-------------|
+| `PUT` | `/settings/analytics` | Admin | Turn usage data on or off: `{ "enabled": false }` |
 | `GET` | `/ports/check` | Yes | Ports in use |
 | `GET` | `/ports/available` | Yes | Find open port |
 | `GET` | `/health` | No | Health check |

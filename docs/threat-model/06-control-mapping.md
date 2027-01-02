@@ -33,5 +33,6 @@
 | ATT&CK pentest harness | R10 | 16 techniques | pentest/atomics/ |
 | Honey routes + attackTag | R10.5, R10.7 | Scanner detection (I precursor) | 9-byte "Not Found" body |
 | CIS/ASVS/NIST compliance trace | R11 | Governance gap | compliance/*.md |
+| Deploy output limited to its owner and admins, secrets masked, kept in memory for at most 30 seconds after the end and never written to disk or the activity log | HLCE-432 | App settings read by another signed-in user (I) | server/progress-stream.js `maySee`, server/deploy-check.js `maskSecrets` |
 | Chaos experiments | R12 | Resilience under failure | chaos/experiments/ |
 | SLO baseline | R12 | Operational visibility | R12-slo.md |

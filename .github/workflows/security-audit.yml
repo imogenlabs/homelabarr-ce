@@ -62,19 +62,15 @@ jobs:
             docker:
               - '**/Dockerfile*'
               - '.dockerignore'
-              - 'preinstall/**'
               - '.github/workflows/security-audit.yml'
             scripts:
               - '**/*.sh'
               - 'scripts/**'
-              - 'preinstall/**'
-              - '.installer/**'
             compose:
               - 'apps/**/*.yml'
               - 'apps/**/*.yaml'
               - 'docker-compose*.yml'
               - 'docker-compose*.yaml'
-              - 'traefik/**'
             security:
               - '.github/workflows/security-audit.yml'
 

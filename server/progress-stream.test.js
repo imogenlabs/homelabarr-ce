@@ -1,3 +1,4 @@
+import { DeployCheckError } from './deploy-check.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -222,6 +223,7 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
       resolveAppPath(appId) { return CLIBridge.prototype.resolveAppPath.call(this, appId); },
       prepareEnvironmentConfig: vi.fn().mockResolvedValue(undefined),
       deployStandard: vi.fn().mockResolvedValue({ ok: true }),
+      deployedServices: vi.fn().mockReturnValue({ project: 'data', services: ['plex'] }),
       streamProgress: vi.fn(),
     };
   }
@@ -230,7 +232,8 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
     vi.spyOn(fs, 'existsSync').mockReturnValue(true);
     const stream = fakeStream();
     const cli = fakeCli();
-    const bridge = new StreamingCLIBridge(cli, stream);
+    const check = vi.fn().mockResolvedValue({ state: 'healthy', message: 'Running and healthy' });
+    const bridge = new StreamingCLIBridge(cli, stream, { check });
 
     const result = await bridge.deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1');
 
@@ -244,7 +247,89 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
       'verify:started', 'verify:completed',
     ]);
     expect(stream.events).toContainEqual({ kind: 'complete', success: true });
-    expect(bridge.getDeploymentStatus('dep1')).toMatchObject({ status: 'completed' });
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ project: 'data', services: ['plex'], since: expect.any(Number) }));
+    expect(bridge.getDeploymentStatus('dep1')).toMatchObject({ status: 'completed', check: { state: 'healthy' } });
+  });
+
+  it('fails the deploy when the app does not stay up, and keeps its log out of the record', async () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const stream = fakeStream();
+    const failure = new DeployCheckError('plex keeps stopping.', ['cannot open /config']);
+    const bridge = new StreamingCLIBridge(fakeCli(), stream, { check: vi.fn().mockRejectedValue(failure) });
+
+    await expect(bridge.deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1')).rejects.toBe(failure);
+
+    expect(stream.events).toContainEqual({ kind: 'step', step: 'verify', status: 'failed' });
+    expect(stream.events).not.toContainEqual({ kind: 'step', step: 'verify', status: 'completed' });
+    expect(stream.events).toContainEqual({ kind: 'complete', success: false });
+    expect(bridge.getDeploymentStatus('dep1')).toMatchObject({ status: 'failed', error: 'plex keeps stopping.' });
+    expect(JSON.stringify(bridge.getDeploymentStatus('dep1'))).not.toContain('/config');
+  });
+
+  it('masks secrets in the error of a failed Compose run everywhere it goes', async () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const stream = fakeStream();
+    const cli = { ...fakeCli(), deployStandard: vi.fn().mockRejectedValue(new Error('failed: DB_PASSWORD=hunter22')) };
+    const bridge = new StreamingCLIBridge(cli, stream);
+    await expect(bridge.deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1')).rejects.toThrow('DB_PASSWORD=***');
+    expect(JSON.stringify([stream.events, bridge.getDeploymentStatus('dep1')])).not.toContain('hunter22');
+  });
+
+  it('does not repeat Compose\'s raw output in the result', async () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const stream = { ...fakeStream(), streamDeploymentComplete: vi.fn() };
+    const cli = { ...fakeCli(), deployStandard: vi.fn().mockResolvedValue({ stdout: 'TOKEN=abcdef' }) };
+    await new StreamingCLIBridge(cli, stream, { check: async () => ({ state: 'running', message: 'm' }) })
+      .deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1');
+    expect(JSON.stringify(stream.streamDeploymentComplete.mock.calls)).not.toContain('abcdef');
+  });
+
+  it.each(['starting', 'unknown'])('does not call an app that is "%s" verified', async (state) => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const stream = fakeStream();
+    const bridge = new StreamingCLIBridge(fakeCli(), stream, { check: vi.fn().mockResolvedValue({ state, message: 'm' }) });
+    await bridge.deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1');
+    expect(stream.events).toContainEqual({ kind: 'step', step: 'verify', status: 'warning' });
+    expect(stream.events).toContainEqual({ kind: 'complete', success: true });
+  });
+
+  it('knows an app is being deployed until its check is over', async () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    let finish;
+    const bridge = new StreamingCLIBridge(fakeCli(), fakeStream(), { check: () => new Promise(resolve => { finish = resolve; }) });
+    const running = bridge.deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1');
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    expect(bridge.isDeploying('media-plex')).toBe(true);
+    expect(bridge.isDeploying('media-sonarr')).toBe(false);
+    finish({ state: 'running', message: 'm' });
+    await running;
+    expect(bridge.isDeploying('media-plex')).toBe(false);
+  });
+
+  it('shows a deploy to the person who started it and to admins only', () => {
+    const bridge = new StreamingCLIBridge(fakeCli(), fakeStream());
+    bridge.activeDeployments.set('mine', { appId: 'a', ownerId: 'u1', status: 'in-progress' });
+    bridge.activeDeployments.set('open', { appId: 'b', ownerId: null, status: 'in-progress' });
+    const ids = user => bridge.getActiveDeployments(user).map(d => d.id);
+    expect(ids({ id: 'u1', role: 'user' })).toEqual(['mine', 'open']);
+    expect(ids({ id: 'u2', role: 'user' })).toEqual(['open']);
+    expect(ids({ id: 'u2', role: 'admin' })).toEqual(['mine', 'open']);
+    expect(ids(undefined)).toEqual(['open']);
+    expect(bridge.maySee('forgotten', { id: 'u1', role: 'admin' })).toBe(false);
+  });
+
+  it('keeps the newest hundred finished deploys for an hour, and every running one', () => {
+    const bridge = new StreamingCLIBridge(fakeCli(), fakeStream());
+    const at = ms => new Date(Date.now() - ms).toISOString();
+    bridge.activeDeployments.set('running', { appId: 'r', ownerId: null, status: 'in-progress', startedAt: at(9e6) });
+    bridge.activeDeployments.set('old', { appId: 'o', ownerId: null, status: 'failed', failedAt: at(3_700_000) });
+    for (let i = 0; i < 105; i++) bridge.activeDeployments.set(`d${i}`, { appId: 'x', ownerId: null, status: 'completed', completedAt: at(1000) });
+    const ids = bridge.getActiveDeployments().map(d => d.id);
+    expect(ids).toHaveLength(101);
+    expect(ids).toContain('running');
+    expect(ids).not.toContain('old');
+    expect(ids).not.toContain('d4');
+    expect(ids).toContain('d5');
   });
 
   it('emits an error + failed completion and rethrows when the app is missing', async () => {

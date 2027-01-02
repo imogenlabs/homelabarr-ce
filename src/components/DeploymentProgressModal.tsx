@@ -3,7 +3,7 @@ import { CheckCircle, XCircle, Clock, Loader2, Terminal, AlertCircle } from 'luc
 
 interface DeploymentStep {
   step: string;
-  status: 'started' | 'progress' | 'completed' | 'failed';
+  status: 'started' | 'progress' | 'completed' | 'warning' | 'failed';
   message: string;
   details?: unknown;
   timestamp?: string;
@@ -33,6 +33,7 @@ interface DeploymentCompleteEvent {
 interface DeploymentErrorEvent {
   deploymentId?: string;
   error: string;
+  log?: string[];
 }
 
 interface ConnectedEvent {
@@ -43,8 +44,16 @@ interface DeploymentProgressModalProps {
   deploymentId: string;
   appId: string;
   onComplete?: (success: boolean, summary?: unknown) => void;
-  onClose?: () => void;
+  /** finished is false when the deploy goes on in the background. */
+  onClose?: (finished: boolean) => void;
   isOpen: boolean;
+}
+
+// A message from the server, with its web addresses made clickable.
+function WithLinks({ text }: { text: string }) {
+  return text.split(/(https:\/\/[^\s]+[^\s.,])/).map((part, i) => i % 2
+    ? <a key={i} className="underline underline-offset-4" href={part} target="_blank" rel="noopener noreferrer">{part}</a>
+    : part);
 }
 
 export function DeploymentProgressModal({ 
@@ -55,10 +64,10 @@ export function DeploymentProgressModal({
   isOpen
 }: DeploymentProgressModalProps) {
   const [steps, setSteps] = useState<DeploymentStep[]>([]);
-  const [currentStep, setCurrentStep] = useState<string>('');
   const [isComplete, setIsComplete] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [appLog, setAppLog] = useState<string[]>([]);
   const [logs, setLogs] = useState<string[]>([]);
   const [showLogs, setShowLogs] = useState(false);
   const [, setClientId] = useState<string>('');
@@ -136,10 +145,6 @@ export function DeploymentProgressModal({
           return [...prev, step];
         }
       });
-
-      if (data.status === 'started' || data.status === 'progress') {
-        setCurrentStep(data.step);
-      }
     };
 
     const handleCommandOutput = (data: CommandOutputEvent) => {
@@ -152,16 +157,15 @@ export function DeploymentProgressModal({
     const handleDeploymentComplete = (data: DeploymentCompleteEvent) => {
       setIsComplete(true);
       setIsSuccess(data.success);
-      setCurrentStep('');
 
       reportOnce(data.success, data.summary);
     };
 
     const handleError = (data: DeploymentErrorEvent) => {
       setError(data.error);
+      setAppLog(data.log ?? []);
       setIsComplete(true);
       setIsSuccess(false);
-      setCurrentStep('');
 
       reportOnce(false, { error: data.error });
     };
@@ -218,6 +222,8 @@ export function DeploymentProgressModal({
     });
 
     eventSource.addEventListener('error', (event) => {
+      // The browser's own event for a dropped connection carries no data; it reconnects.
+      if (!(event as MessageEvent).data) return;
       const data = JSON.parse((event as MessageEvent).data) as DeploymentErrorEvent;
 
       if (data.deploymentId === deploymentId) {
@@ -255,6 +261,8 @@ export function DeploymentProgressModal({
     switch (step.status) {
       case 'completed':
         return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case 'warning':
+        return <AlertCircle className="h-5 w-5 text-yellow-500" />;
       case 'failed':
         return <XCircle className="h-5 w-5 text-red-500" />;
       case 'started':
@@ -277,7 +285,7 @@ export function DeploymentProgressModal({
   const status = getOverallStatus();
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-card rounded-lg max-w-2xl w-full max-h-[80vh] flex flex-col">
         {/* Header */}
         <div className="p-6 border-b border-border">
@@ -325,10 +333,9 @@ export function DeploymentProgressModal({
                     <h3 className={`text-sm font-medium ${
                       step.status === 'completed' ? 'text-green-700 dark:text-green-300' :
                       step.status === 'failed' ? 'text-red-700 dark:text-red-300' :
-                      step.status === 'started' || step.status === 'progress' ? 'text-muted-foreground' :
                       'text-muted-foreground'
                     }`}>
-                      {step.message}
+                      <WithLinks text={step.message} />
                     </h3>
                     {step.timestamp && (
                       <span className="text-xs text-gray-500">
@@ -336,7 +343,7 @@ export function DeploymentProgressModal({
                       </span>
                     )}
                   </div>
-                  {!!step.details && (
+                  {!!step.details && Object.keys(step.details).length > 0 && (
                     <div className="mt-1 text-xs text-muted-foreground">
                       {JSON.stringify(step.details, null, 2)}
                     </div>
@@ -344,16 +351,6 @@ export function DeploymentProgressModal({
                 </div>
               </div>
             ))}
-            
-            {/* Current Step Indicator */}
-            {!isComplete && currentStep && (
-              <div className="flex items-center space-x-3 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span className="text-sm">
-                  Processing {currentStep}...
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Error Display */}
@@ -366,8 +363,14 @@ export function DeploymentProgressModal({
                 </h3>
               </div>
               <p className="text-sm text-red-700 dark:text-red-300 mt-2">
-                {error}
+                <WithLinks text={error} />
               </p>
+              {appLog.length > 0 && (
+                <>
+                  <h4 className="text-sm font-medium text-red-800 dark:text-red-200 mt-4">The app's last messages</h4>
+                  <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-gray-900 p-3 text-xs text-gray-100">{appLog.join('\n')}</pre>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -407,7 +410,7 @@ export function DeploymentProgressModal({
         <div className="p-6 border-t border-border flex justify-end space-x-3">
           {isComplete && (
             <button
-              onClick={onClose}
+              onClick={() => onClose?.(true)}
               className="px-4 py-2 text-sm font-medium text-muted-foreground bg-secondary hover:bg-accent rounded-lg"
             >
               Close
@@ -416,7 +419,7 @@ export function DeploymentProgressModal({
           
           {!isComplete && (
             <button
-              onClick={onClose}
+              onClick={() => onClose?.(false)}
               className="px-4 py-2 text-sm font-medium text-muted-foreground bg-secondary hover:bg-accent rounded-lg"
             >
               Run in Background

@@ -119,7 +119,7 @@ export const EnhancedMountOnboarding: React.FC<Props> = ({ isOpen, onClose, onPr
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           {/* Header */}
@@ -217,13 +217,12 @@ export const EnhancedMountOnboarding: React.FC<Props> = ({ isOpen, onClose, onPr
                   <h3 className="font-medium text-muted-foreground mb-2">
                     Quick Installation Guide
                   </h3>
-                  <div className="text-sm text-muted-foreground space-y-2">
-                    <p>To install the required components, run these commands in your HomelabARR CLI:</p>
-                    <div className="bg-white dark:bg-gray-800 p-3 rounded border font-mono text-xs">
-                      <div>sudo ./traefik/install.sh</div>
-                      <div>sudo ./apps/infrastructure/authelia.yml</div>
-                    </div>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Set up Traefik and Authelia with the{' '}
+                    <a className="underline underline-offset-4" href="https://wiki.homelabarr.com/guides/traefik-setup/" target="_blank" rel="noopener noreferrer">
+                      Traefik guide
+                    </a>.
+                  </p>
                 </div>
               </div>
             </div>

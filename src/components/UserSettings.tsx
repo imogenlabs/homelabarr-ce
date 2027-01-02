@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Key, Users, Shield, ShieldCheck, Loader2, Trash2, KeyRound, Plus, RefreshCw, ListRestart } from 'lucide-react';
+import { X, Key, Users, Shield, ShieldCheck, Loader2, Trash2, KeyRound, BarChart3, Plus, RefreshCw, ListRestart } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
 import { TwoFactorSettings } from './TwoFactorSettings';
+import { UsageDataSettings } from './UsageDataSettings';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -42,7 +43,7 @@ interface UserSettingsProps {
 }
 
 export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
-  const [activeTab, setActiveTab] = useState<'password' | 'two-factor' | 'users' | 'activity'>('password');
+  const [activeTab, setActiveTab] = useState<'password' | 'two-factor' | 'users' | 'activity' | 'usage'>('password');
   // Backup codes are shown once, so nothing closes or leaves them until the user says they are saved.
   const [codesShowing, setCodesShowing] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -268,7 +269,7 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className={`bg-white dark:bg-gray-800 rounded-lg w-full max-h-[90vh] overflow-hidden ${activeTab === 'activity' ? 'max-w-4xl' : 'max-w-2xl'}`}>
         <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">User Settings</h2>
@@ -282,7 +283,8 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
           </button>
         </div>
 
-        <fieldset disabled={codesShowing} className="flex overflow-x-auto border-b border-gray-200 dark:border-gray-700 disabled:opacity-40">
+        {/* min-w-0: a fieldset is otherwise as wide as its tabs, and the window scrolls instead of the row */}
+        <fieldset disabled={codesShowing} className="flex min-w-0 overflow-x-auto border-b border-gray-200 dark:border-gray-700 disabled:opacity-40">
           <button
             onClick={() => setActiveTab('password')}
             className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
@@ -331,9 +333,23 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
               Activity Log
             </button>
           )}
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('usage')}
+              className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
+                activeTab === 'usage'
+                  ? 'border-foreground text-foreground'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4 inline mr-2" />
+              Usage Data
+            </button>
+          )}
         </fieldset>
 
         <div className="p-6 max-h-[60vh] overflow-y-auto">
+          {activeTab === 'usage' && isAdmin && <UsageDataSettings />}
           {activeTab === 'password' && (
             <form onSubmit={handlePasswordChange} className="space-y-4">
               <div>
@@ -642,7 +658,11 @@ const ACTION_LABELS: Record<string, string> = {
   container_stopped: 'Stopped container',
   container_restarted: 'Restarted container',
   container_deleted: 'Deleted container',
+  application_deploy_started: 'Started deploying app',
   application_deployed: 'Deployed app',
+  application_deploy_failed: 'App failed to deploy',
+  usage_data_on: 'Turned usage data on',
+  usage_data_off: 'Turned usage data off',
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -656,7 +676,9 @@ const ACTION_COLORS: Record<string, string> = {
   container_stopped: 'bg-red-500/20 text-red-400 border-red-500/30',
   container_restarted: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
   container_deleted: 'bg-red-500/20 text-red-400 border-red-500/30',
+  application_deploy_started: 'bg-secondary text-muted-foreground border-border',
   application_deployed: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  application_deploy_failed: 'bg-red-500/20 text-red-400 border-red-500/30',
 };
 
 function formatRelativeTime(timestamp: string): string {

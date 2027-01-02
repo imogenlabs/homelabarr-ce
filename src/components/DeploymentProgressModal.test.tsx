@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { render, act, screen, fireEvent } from '@testing-library/react';
 import { DeploymentProgressModal } from './DeploymentProgressModal';
 
 // A stand-in for the browser's EventSource that lets a test fire named events.
@@ -60,5 +60,48 @@ describe('DeploymentProgressModal', () => {
     });
 
     expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('shows why an app failed, with its last messages', () => {
+    render(<DeploymentProgressModal deploymentId="dep1" appId="plex" isOpen />);
+    act(() => {
+      FakeEventSource.last!.fire('error', { deploymentId: 'dep1', error: 'plex keeps stopping.', log: ['cannot open /config', 'exiting'] });
+    });
+    expect(screen.getByText('plex keeps stopping.')).toBeInTheDocument();
+    expect(screen.getByText(/cannot open \/config/)).toHaveTextContent('exiting');
+  });
+
+  it('makes the address of a guide clickable, without the dot after it', () => {
+    render(<DeploymentProgressModal deploymentId="dep1" appId="plex" isOpen />);
+    act(() => {
+      FakeEventSource.last!.fire('error', { deploymentId: 'dep1', error: 'Set it up first: https://wiki.example.com/guide/.' });
+    });
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://wiki.example.com/guide/');
+  });
+
+  it('shows a warning step without calling the deploy failed', () => {
+    render(<DeploymentProgressModal deploymentId="dep1" appId="plex" isOpen />);
+    act(() => {
+      FakeEventSource.last!.fire('deployment-step', { deploymentId: 'dep1', step: 'verify', status: 'warning', message: 'Started, and still getting ready.', details: {} });
+    });
+    expect(screen.getByText('Started, and still getting ready.')).toBeInTheDocument();
+    expect(screen.queryByText('{}')).not.toBeInTheDocument();
+    expect(screen.queryByText('Deployment Failed')).not.toBeInTheDocument();
+  });
+
+  it('survives a dropped connection', () => {
+    render(<DeploymentProgressModal deploymentId="dep1" appId="plex" isOpen />);
+    act(() => { FakeEventSource.last!.listeners.error.forEach(cb => cb({} as MessageEvent)); });
+    expect(screen.queryByText('Deployment Failed')).not.toBeInTheDocument();
+  });
+
+  it('says whether the deploy goes on in the background when it closes', () => {
+    const onClose = vi.fn();
+    render(<DeploymentProgressModal deploymentId="dep1" appId="plex" isOpen onClose={onClose} />);
+    fireEvent.click(screen.getByText('Run in Background'));
+    expect(onClose).toHaveBeenLastCalledWith(false);
+    act(() => { FakeEventSource.last!.fire('deployment-complete', { deploymentId: 'dep1', success: true }); });
+    fireEvent.click(screen.getByText('Close'));
+    expect(onClose).toHaveBeenLastCalledWith(true);
   });
 });

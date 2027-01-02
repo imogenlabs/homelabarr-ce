@@ -107,10 +107,9 @@ export default function App() {
   const [selectedEnhancedMount, setSelectedEnhancedMount] = useState<{ containerId: string; containerName: string } | null>(null);
   const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
   const [pendingDeployment, setPendingDeployment] = useState<{ app: AppTemplate; config: Record<string, string>; mode: DeploymentMode } | null>(null);
-  const [deploymentProgress, setDeploymentProgress] = useState<{
-    deploymentId: string;
-    appId: string;
-  } | null>(null);
+  // Deploys being followed. One sent to the background stays here, hidden, so its
+  // result is still reported.
+  const [deployments, setDeployments] = useState<{ deploymentId: string; appId: string; hidden?: boolean }[]>([]);
 
   const [starredApps, setStarredApps] = useState<Set<string>>(new Set());
 
@@ -298,18 +297,12 @@ export default function App() {
   }, [activeCategory, deployedApps.length, info]);
 
   const handleDeploy = async (appId: string, config: Record<string, string>, mode: DeploymentMode) => {
-    info('Deployment Started', `Deploying ${appId} via HomelabARR CLI...`);
-
     try {
       const result = await deployApp(appId, config, mode);
 
       if (result.source === 'cli-streaming') {
-        info('Real-time Deployment', `${appId} deployment started with live progress tracking`);
         if (result.deploymentId) {
-          setDeploymentProgress({
-            deploymentId: result.deploymentId as string,
-            appId: result.appId as string,
-          });
+          setDeployments(all => [...all, { deploymentId: result.deploymentId as string, appId: result.appId as string }]);
         }
         setSelectedApp(null);
         return result;
@@ -382,22 +375,22 @@ export default function App() {
     setPendingDeployment(null);
   };
 
-  const handleDeploymentComplete = async (completionSuccess: boolean, summary?: unknown) => {
-    setDeploymentProgress(null);
-    if (completionSuccess) {
-      await fetchContainers();
-      success('Deployment Successful', 'Container is running. Check the Deployed Apps tab.');
-      setActiveCategory('deployed');
-    } else {
-      // The backend's reason can tell the user what to do (for example, update
-      // the AppArmor profile), so show it rather than a generic hint.
-      const reason = (summary as { error?: unknown } | undefined)?.error;
-      showError('Deployment Failed', typeof reason === 'string' && reason ? reason : 'Check container logs for details.');
-    }
-  };
+  const forgetDeployment = (deploymentId: string) =>
+    setDeployments(all => all.filter(d => d.deploymentId !== deploymentId));
 
-  const handleCloseProgress = () => {
-    setDeploymentProgress(null);
+  const handleDeploymentComplete = async (deploymentId: string, completionSuccess: boolean, summary?: unknown) => {
+    const { check } = (summary ?? {}) as { check?: { message?: string } };
+    if (completionSuccess) {
+      forgetDeployment(deploymentId);
+      await fetchContainers();
+      success('App Deployed', check?.message || 'Check the Deployed Apps tab.');
+      setActiveCategory('deployed');
+      return;
+    }
+    fetchContainers();
+    // The window shows what went wrong, with the app's last messages. Bring it back if the
+    // deploy was sent to the background.
+    setDeployments(all => all.map(d => d.deploymentId === deploymentId ? { ...d, hidden: false } : d));
   };
 
   const sortedDeployedApps = [...deployedApps].sort((a, b) => {
@@ -555,7 +548,7 @@ export default function App() {
     // Category header
     const activeGroup = catalogGroups.find(g => g.id === activeCategory);
     const currentCategoryInfo = activeCategory === 'all-apps'
-      ? { name: 'All Apps', description: 'Every app in the catalogue', icon: SearchIcon }
+      ? { name: 'All Apps', description: 'Every app in the catalog', icon: SearchIcon }
       : activeGroup
         ? { name: activeGroup.label, description: activeGroup.subcategories.map(sc => sc.label).join(' · '), icon: getGroupIcon(activeGroup.id) }
         : null;
@@ -600,7 +593,7 @@ export default function App() {
         {/* Category Header */}
         {!searchQuery && currentCategoryInfo && (
           <div className="mb-6 p-6 bg-card rounded-lg border border-border">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div className="flex items-center">
                 <currentCategoryInfo.icon className="w-8 h-8 text-muted-foreground mr-3" />
                 <div>
@@ -837,15 +830,18 @@ export default function App() {
         )}
 
         {/* Deployment Progress Modal */}
-        {deploymentProgress && (
+        {deployments.map(({ deploymentId, appId, hidden }) => (
           <DeploymentProgressModal
-            isOpen={!!deploymentProgress}
-            deploymentId={deploymentProgress.deploymentId}
-            appId={deploymentProgress.appId}
-            onComplete={handleDeploymentComplete}
-            onClose={handleCloseProgress}
+            key={deploymentId}
+            isOpen={!hidden}
+            deploymentId={deploymentId}
+            appId={appId}
+            onComplete={(ok, summary) => handleDeploymentComplete(deploymentId, ok, summary)}
+            onClose={(finished) => finished
+              ? forgetDeployment(deploymentId)
+              : setDeployments(all => all.map(d => d.deploymentId === deploymentId ? { ...d, hidden: true } : d))}
           />
-        )}
+        ))}
 
         {/* Logs Modal */}
         {selectedContainerLogs && (

@@ -1,14 +1,16 @@
-name: Close inactive issues
+# Closes issues and pull requests nobody has touched for two months.
+name: Close quiet issues
+
 on:
-  workflow_dispatch:
   schedule:
-    - cron: "30 1 * * *"
+    - cron: '30 1 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  close-issues:
+  stale:
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -16,11 +18,8 @@ jobs:
     steps:
       - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93  # v11.0.0
         with:
-          days-before-issue-stale: 30
-          days-before-issue-close: 30
-          stale-issue-label: "stale"
-          stale-issue-message: "This issue has been automatically marked as stale due to 30 days of inactivity. It will be closed in 30 days if no further activity occurs."
-          close-issue-message: "This issue was closed due to 60 days of inactivity. Feel free to reopen if still relevant."
-          days-before-pr-stale: 30
-          days-before-pr-close: 30
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+          stale-issue-label: stale
+          days-before-stale: 30
+          days-before-close: 30
+          stale-issue-message: Nothing has happened here for 30 days. Leave a comment to keep it open, or it closes in another 30.
+          close-issue-message: Closed after 60 quiet days. Comment if it still matters and we will reopen it.

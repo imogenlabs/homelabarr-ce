@@ -82,7 +82,7 @@ HomelabARR CE reads its apps from the public [Eight.ly app catalog](https://gith
 2. Follow the folder layout (`docker-compose.yml`, `metadata.json`, `icon.*`) and schema rules in [eightly-templates/CONTRIBUTING.md](https://github.com/imogenlabs/eightly-templates/blob/main/CONTRIBUTING.md).
 3. Open a pull request against `main` in `imogenlabs/eightly-templates`.
 
-A weekly workflow (`.github/workflows/catalog-bump.yml`) opens a pull request in HomelabARR CE moving `catalog.lock` to the newest catalog release. Merging that pull request ships the updated templates in the next image.
+A weekly workflow (`.github/workflows/catalog-bump.yml`) opens a pull request in HomelabARR CE moving `catalog.lock` to the newest catalog release. Merging that pull request ships the updated templates in the next release.
 
 ### Local Custom Templates
 

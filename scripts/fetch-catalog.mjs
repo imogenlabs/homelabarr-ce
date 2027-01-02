@@ -17,6 +17,7 @@ export const LOCK_COPY = '.catalog-lock.json';
 const CATALOG_REPO = 'imogenlabs/eightly-templates';
 const HEX = '0123456789abcdef';
 const NOT_GROUPS = new Set(['schema']);
+const LICENSE_FILES = ['LICENSE', 'NOTICE'];
 
 function safeHex(value, length) {
   let out = '';
@@ -66,7 +67,8 @@ export function countApps(root) {
 }
 
 // Checks the archive against the lock, unpacks it and installs the app groups and
-// catalog-stats.json into dest (replacing what was there). Returns the number of apps.
+// catalog-stats.json into dest (replacing what was there), with the catalogue's LICENSE and
+// NOTICE, which its license says must travel with every copy. Returns the number of apps.
 export function installArchive(archive, lock, dest) {
   const digest = createHash('sha256').update(archive).digest('hex');
   if (digest !== lock.sha256) {
@@ -97,6 +99,10 @@ export function installArchive(archive, lock, dest) {
       }
     }
     fs.renameSync(statsFile, path.join(out, 'catalog-stats.json'));
+    for (const name of LICENSE_FILES) {
+      if (!fs.existsSync(path.join(src, name))) throw new Error(`catalogue archive has no ${name}`);
+      fs.renameSync(path.join(src, name), path.join(out, name));
+    }
 
     const found = countApps(out);
     if (found !== expected) {
@@ -115,7 +121,8 @@ export function installArchive(archive, lock, dest) {
 export function isInstalled(lock, dest) {
   try {
     const have = JSON.parse(fs.readFileSync(path.join(dest, LOCK_COPY), 'utf8'));
-    return have.commit === lock.commit && have.sha256 === lock.sha256;
+    return have.commit === lock.commit && have.sha256 === lock.sha256 &&
+      LICENSE_FILES.every(name => fs.existsSync(path.join(dest, name)));
   } catch {
     return false;
   }

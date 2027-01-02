@@ -51,8 +51,7 @@ pentest
 rebrand_backup*
 
 # HomelabARR specific
-# NOTE: apps/, scripts/, traefik/ are NOT ignored — backend needs them for CLI Bridge
-preinstall/
+# NOTE: apps/ and scripts/ are NOT ignored — the backend image copies them
 .claude/
 .installer/
 mcp/

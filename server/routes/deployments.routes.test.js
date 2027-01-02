@@ -29,7 +29,7 @@ delete process.env.SMTP_HOST;
 
 let request, express, cookieParser;
 let requireAuth, optionalAuth, generateToken;
-let deploymentRoutes;
+let deploymentRoutes, StreamingCLIBridge;
 
 beforeAll(async () => {
   request = (await import('supertest')).default;
@@ -40,6 +40,7 @@ beforeAll(async () => {
   optionalAuth = auth.optionalAuth;
   generateToken = auth.generateToken;
   deploymentRoutes = (await import('./deployments.js')).default;
+  ({ StreamingCLIBridge } = await import('../progress-stream.js'));
 });
 
 // A logged-in admin cookie produced by the REAL token signer, so the REAL
@@ -170,7 +171,7 @@ describe('AC4 — POST /stream/deployments/:deploymentId/subscribe', () => {
 describe('AC4 — GET /deployments/:deploymentId/status', () => {
   it('returns 200 with the deployment when the streaming bridge has a status', async () => {
     const status = { id: 'dep-1', state: 'running', progress: 42 };
-    const streamingCLIBridge = { getDeploymentStatus: vi.fn().mockReturnValue(status) };
+    const streamingCLIBridge = { getDeploymentStatus: vi.fn().mockReturnValue(status), maySee: () => true };
     const { app } = buildApp({ authEnabled: false, streamingCLIBridge });
 
     const res = await request(app).get('/deployments/dep-1/status');
@@ -197,6 +198,34 @@ describe('AC4 — GET /deployments/:deploymentId/status', () => {
 
     expect(res.status).toBe(503);
     expect(res.body.error).toMatch(/not available/);
+  });
+});
+
+// HLCE-432: a deploy's output can hold the app's settings.
+describe('someone else\'s deploy', () => {
+  const user = id => `hl_session=${generateToken({ id, username: id, role: 'user' })}`;
+  function setup() {
+    const progressStream = stubProgressStream();
+    const bridge = new StreamingCLIBridge({}, progressStream);
+    bridge.activeDeployments.set('dep-1', { appId: 'plex', ownerId: 'u-1', status: 'in-progress' });
+    return { progressStream, ...buildApp({ authEnabled: true, streamingCLIBridge: bridge, progressStream }) };
+  }
+
+  it('cannot be read, listed or watched', async () => {
+    const { app, progressStream } = setup();
+    const cookie = user('u-2');
+    expect((await request(app).get('/deployments/dep-1/status').set('Cookie', cookie)).status).toBe(404);
+    expect((await request(app).get('/deployments/active').set('Cookie', cookie)).body.deployments).toEqual([]);
+    expect((await request(app).post('/stream/deployments/dep-1/subscribe').set('Cookie', cookie).send({ clientId: 'c' })).status).toBe(403);
+    expect(progressStream.subscribeToDeployment).not.toHaveBeenCalled();
+  });
+
+  it.each([['its owner', () => user('u-1')], ['an admin', () => adminCookie()]])('can be seen by %s', async (_who, cookie) => {
+    const { app, progressStream } = setup();
+    expect((await request(app).get('/deployments/dep-1/status').set('Cookie', cookie())).status).toBe(200);
+    expect((await request(app).get('/deployments/active').set('Cookie', cookie())).body.count).toBe(1);
+    expect((await request(app).post('/stream/deployments/dep-1/subscribe').set('Cookie', cookie()).send({ clientId: 'c' })).status).toBe(200);
+    expect(progressStream.subscribeToDeployment).toHaveBeenCalledTimes(1);
   });
 });
 

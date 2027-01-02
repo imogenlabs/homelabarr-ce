@@ -34,7 +34,7 @@ No. HomelabARR runs as Docker containers and deploys Docker containers. Docker i
 
 ### Is it free?
 
-CE (Community Edition) is 100% free and open source under the MIT license. There's also a paid [HomelabARR Mobile](https://homelabarr.com/#editions) app for managing your CE instance from your phone.
+CE (Community Edition) is 100% free and open source. The code is MIT licensed, and the app catalog inside it is Apache-2.0. There's also a paid [HomelabARR Mobile](https://homelabarr.com/#editions) app for managing your CE instance from your phone.
 
 ---
 
@@ -256,7 +256,20 @@ Run the install command again:
 curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
 ```
 
-It updates HomelabARR in `/opt/homelabarr` and restarts it. Your settings, apps and data are untouched. It also works if you installed HomelabARR by hand in that folder.
+It updates HomelabARR in `/opt/homelabarr` to the newest [release](https://github.com/imogenlabs/homelabarr-ce/releases) and restarts it. Your settings, apps and data are untouched. It also works if you installed HomelabARR by hand in that folder.
+
+When the version changes, it first saves a copy of HomelabARR's own data (accounts, settings and activity) in `/opt/homelabarr/backups`, and keeps the newest three.
+
+### How do I go back to an earlier version?
+
+Put the version you want in `/opt/homelabarr/.env`, without a `v`, and run the install command again. For example, for 2.9.0:
+
+```bash
+echo 'HOMELABARR_VERSION=2.9.0' | sudo tee -a /opt/homelabarr/.env
+curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash
+```
+
+HomelabARR stays at that version until you delete the line and run the install command once more.
 
 ---
 

@@ -146,7 +146,7 @@ cosign verify \
   ghcr.io/imogenlabs/homelabarr-backend:<tag>
 ```
 
-Image tags have no `v`: release `v2.8.1` is the tag `2.8.1`.
+Image tags have no `v`: release `v2.8.1` is the tag `2.8.1`. `latest` is the newest release, rebuilt every week for security updates.
 
 To extract the SBOM:
 

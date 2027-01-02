@@ -57,7 +57,7 @@ filter_category() {
       docker:Dockerfile*|docker:homelabarr.yml) echo "$line" ;;
       cicd:.github/workflows/*) echo "$line" ;;
       config:package.json|config:CNAME|config:.env.example|config:nginx.conf.template) echo "$line" ;;
-      scripts:install.sh|scripts:install-remote.sh|scripts:preinstall/*|scripts:scripts/*) echo "$line" ;;
+      scripts:install-remote.sh|scripts:scripts/*) echo "$line" ;;
       docs:README.md|docs:CONTRIBUTING.md|docs:SECURITY.md|docs:CHANGELOG.md) echo "$line" ;;
       wiki:wiki/*) echo "$line" ;;
     esac
@@ -74,7 +74,7 @@ filter_other() {
       Dockerfile*|homelabarr.yml) ;;
       .github/workflows/*) ;;
       package.json|CNAME|.env.example|nginx.conf.template) ;;
-      install.sh|install-remote.sh|preinstall/*|scripts/*) ;;
+      install-remote.sh|scripts/*) ;;
       README.md|CONTRIBUTING.md|SECURITY.md|CHANGELOG.md) ;;
       wiki/*) ;;
       *) echo "$line" ;;
