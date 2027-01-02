@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1648
+**Total brand references found:** 1650
 
 ---
 
@@ -327,7 +327,7 @@
 
 ## Root documentation
 
-**102 references**
+**104 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -358,6 +358,7 @@
 | `CHANGELOG.md` | 1 x | `- **Fix deploy endpoint 404 — deploy-from-UI was unreachable in production** (Epic [HLCE-209](https://mjashley.atlassi` |
 | `CHANGELOG.md` | 1 x | `- **Fix: 'GET /containers?stats=true' no longer blocks the event loop** (HLCE-275, [#331](https://github.com/imogenlabs/` |
 | `CHANGELOG.md` | 1 x | `- **Frontend security-component tests + lib/api gap-fills + a password-policy fix** (Epic [HLCE-270](https://mjashley.at` |
+| `CHANGELOG.md` | 1 x | `- **Go back to an earlier version**: one line in your settings file picks the version you run. The [FAQ](https://wiki.ho` |
 | `CHANGELOG.md` | 1 x | `- **High-value component tests (RTL)** (Epic [HLCE-209](https://mjashley.atlassian.net/browse/HLCE-209), HLCE-225, [#307` |
 | `CHANGELOG.md` | 1 x | `- **HomelabARR now sends anonymous usage data, and you can turn it off**: v2.6.7 turned analytics off for everyone, whic` |
 | `CHANGELOG.md` | 1 x | `- **Login limiter no longer counts successful logins** (Epic [HLCE-209](https://mjashley.atlassian.net/browse/HLCE-209),` |
@@ -385,6 +386,7 @@
 | `CHANGELOG.md` | 1 x | `- **The dashboard warns about apps that still use a password everyone knows**: v2.6.5 stopped giving new deploys default` |
 | `CHANGELOG.md` | 1 x | `- **The deploy dialog fits small screens** ([#643](https://github.com/imogenlabs/homelabarr-ce/issues/643)): with advanc` |
 | `CHANGELOG.md` | 1 x | `- **The log names the Docker endpoint it really uses** ([HLCE-364](https://mjashley.atlassian.net/browse/HLCE-364)): wit` |
+| `CHANGELOG.md` | 1 x | `- **The old terminal menu is gone**: it no longer worked. Apps install from the dashboard, and updating removes the 'hom` |
 | `CHANGELOG.md` | 1 x | `- **Untested-route integration tests + a surfaced Router() bug fixed** (Epic [HLCE-270](https://mjashley.atlassian.net/b` |
 | `CHANGELOG.md` | 1 x | `- **Wiki cleanup**: Removed Professional Edition section; replaced placeholder octopus with optimized v3b WebP at proper` |
 | `CHANGELOG.md` | 1 x | `- **Workflow permissions**: Added explicit 'permissions: contents: read' to all workflows missing it. Resolves CodeQL al` |
