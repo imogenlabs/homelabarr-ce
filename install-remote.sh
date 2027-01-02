@@ -174,6 +174,7 @@ main() {
   fi
 
   bash scripts/install-apparmor.sh >/dev/null
+  bash scripts/install-selinux.sh
   # Earlier versions installed a terminal menu that is gone. Only our own file is removed.
   for tool in /usr/local/bin/homelabarr-cli /usr/bin/homelabarr-cli; do
     if [[ -f $tool ]] && head -n 5 "$tool" | grep -q 'HomelabARR CLI'; then rm -f "$tool"; fi
