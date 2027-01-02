@@ -82,3 +82,18 @@ jobs:
         run: |
           tests/walkthrough/vm.sh reboot
           tests/walkthrough/vm.sh ssh '. /etc/homelabarr.conf; HOMELABARR_DIR=$HOMELABARR_DIR bash tests/walkthrough/check.sh --no-deploy'
+
+  # GitHub's ARM machines cannot start another machine inside, so this one uses the machine itself.
+  arm:
+    name: ARM, fresh
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: packages
+          path: pkg
+      - name: Install, update, break, go back, remove, install again
+        run: uname -m && bash tests/packages/life.sh fresh
