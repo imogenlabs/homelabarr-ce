@@ -13,6 +13,8 @@ on:
       - 'scripts/install-*.sh'
       - '.github/workflows/packages.yml'
   workflow_dispatch:
+  push:
+    branches: [test/HLCE-436-system-docker]
 
 permissions:
   contents: read
