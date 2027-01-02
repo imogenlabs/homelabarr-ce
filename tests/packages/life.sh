@@ -59,21 +59,50 @@ sudo homelabarr status
 sudo ls "$dir/backups" | grep -q before-update || [[ $way == adopt ]] || bad "no copy was saved before the update"
 systemctl is-enabled --quiet homelabarr || bad "the update switched the service off"
 
-echo "== an update that does not work =="
-sudo docker pull -q alpine:3.22 >/dev/null
-for part in frontend backend; do sudo docker tag alpine:3.22 "ghcr.io/imogenlabs/homelabarr-$part:9.9.9"; done
+echo "== an update that does not work, and a power cut in the middle of it =="
+# This version damages the data before it stops, so going back has to bring the data back too.
+printf 'FROM alpine:3.22\nCMD ["sh", "-c", "echo broken >/app/data/left-by-9.9.9 && echo the data is damaged; sleep 2; exit 1"]\n' | sudo docker build -q -t broken - >/dev/null
+for part in frontend backend; do sudo docker tag broken "ghcr.io/imogenlabs/homelabarr-$part:9.9.9"; done
 good=$(sudo docker image inspect -f '{{.Id}}' ghcr.io/imogenlabs/homelabarr-backend:2.10.0)
+in_data() { sudo docker run --rm -v homelabarr-data:/d alpine:3.22 ls /d; }
+back_again() {
+  for _ in $(seq 90); do
+    [[ $(systemctl show -p ActiveState --value homelabarr) != activating && $(sudo docker inspect -f '{{.Image}} {{.State.Health.Status}}' homelabarr-backend 2>/dev/null) == "$good healthy" ]] && return
+    sleep 4
+  done
+  bad "the version before it is not back"
+}
 put 9.9.9
-for _ in $(seq 90); do sudo test -f "$dir/backups/failed" && break; sleep 4; done
-sudo test -f "$dir/backups/failed" || bad "it did not notice that the update does not work"
-for _ in $(seq 40); do [[ $(sudo docker inspect -f '{{.Image}} {{.State.Health.Status}}' homelabarr-backend) == "$good healthy" ]] && break; sleep 3; done
-[[ $(sudo docker inspect -f '{{.Image}}' homelabarr-backend) == "$good" ]] || bad "the version before it is not back"
+for _ in $(seq 60); do [[ $(runs) == *:9.9.9* ]] && break; sleep 2; done
+sleep 8
+in_data | grep -q left-by-9.9.9 || bad "the broken version did not damage the data, so this proves nothing"
+sudo systemctl kill -s KILL homelabarr
+sudo systemctl start --no-block homelabarr
+back_again
+! in_data | grep -q left-by-9.9.9 || bad "the data is still as the broken version left it"
 check --no-deploy
 sudo systemctl restart homelabarr
 [[ $(sudo docker inspect -f '{{.Image}}' homelabarr-backend) == "$good" ]] || bad "a restart tried the broken version again"
-echo "ok: the version before it runs again, with the same accounts"
+echo "ok: the version before it runs again, with the data as it was"
+away
+put 9.9.9
+back_again
+check --no-deploy
+echo "ok: also after removing the broken version and installing it again"
 [[ $(sudo journalctl -u homelabarr -o cat --no-pager | grep -c "did not start. Going back") == 1 ]] || bad "it tried the broken version more than once"
 sudo journalctl --rotate -q; sudo journalctl --vacuum-time=1s -q
+
+echo "== stop, and put back a copy =="
+copy=$(sudo sh -c "ls $dir/backups/before-update-*.tar.gz" | tail -n 1)
+sudo homelabarr stop
+! sudo homelabarr status >/dev/null || bad "it says it is running after a stop"
+tar -czf other.tgz install-remote.sh
+if sudo homelabarr restore other.tgz 2>/dev/null; then bad "it took a file that is not a copy"; fi
+in_data | grep -q homelabarr.db || bad "refusing that file emptied the data"
+sudo homelabarr restore "$copy"
+back_again
+check --no-deploy
+echo "ok: a copy can be put back after a stop, and another file is refused"
 
 echo "== back to an older version =="
 put 2.9.0

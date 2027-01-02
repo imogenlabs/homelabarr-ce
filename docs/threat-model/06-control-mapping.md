@@ -34,6 +34,6 @@
 | Honey routes + attackTag | R10.5, R10.7 | Scanner detection (I precursor) | 9-byte "Not Found" body |
 | CIS/ASVS/NIST compliance trace | R11 | Governance gap | compliance/*.md |
 | Deploy output limited to its owner and admins, secrets masked, kept in memory for at most 30 seconds after the end and never written to disk or the activity log | HLCE-432 | App settings read by another signed-in user (I) | server/progress-stream.js `maySee`, server/deploy-check.js `maskSecrets` |
-| The package never owns keys or data, saves a copy before a version change and goes back when a version does not start | HLCE-436 | Loss of data or service through an update or a removal (D) | packaging/homelabarr, tests/packages/life.sh |
+| The package never owns keys or data, saves a copy before a version change, and goes back with the data of before when a version does not start, also after a power cut | HLCE-436 | Loss of data or service through an update or a removal (D) | packaging/homelabarr, tests/packages/life.sh |
 | Chaos experiments | R12 | Resilience under failure | chaos/experiments/ |
 | SLO baseline | R12 | Operational visibility | R12-slo.md |
