@@ -15,6 +15,20 @@ Latest releases and what changed in each.
 
 ---
 
+## [v2.10.0] - 2027-01-02
+
+### 🚀 Features
+
+- check that deployed apps run, ship releases only, remove the old menu by @smashingtags in #813
+
+### 📚 Documentation
+
+- changelog for v2.9.0 by @github-actions[bot] in #810
+
+### 🔧 Maintenance
+
+- remove files nothing uses by @smashingtags in #812
+
 ## [v2.9.0] - 2026-12-31
 
 ### 🚀 Features
