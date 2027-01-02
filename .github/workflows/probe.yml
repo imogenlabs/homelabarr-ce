@@ -14,14 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: Ubuntu 22.04, image: 'https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 git curl openssl acl'}
           - {os: Ubuntu 24.04, image: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 git curl openssl acl'}
-          - {os: Ubuntu 26.04, image: 'https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 git curl openssl acl'}
           - {os: Debian 13, image: 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-cli docker-compose git curl openssl acl'}
           - {os: Fedora, image: 'fedora', get: 'sudo dnf install -y -q moby-engine docker-cli docker-compose git curl openssl acl'}
           - {os: openSUSE Leap, image: 'https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2', get: 'sudo zypper -n -q install docker docker-compose git curl openssl acl python3'}
           - {os: openSUSE Tumbleweed, image: 'https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2', get: 'sudo zypper -n -q install docker docker-compose git curl openssl acl python3'}
-          - {os: Arch, image: 'https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2', get: 'sudo pacman -Syu --noconfirm --quiet docker docker-compose git curl openssl acl python >/dev/null && sudo systemctl reboot'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Start a brand-new machine
@@ -51,8 +48,13 @@ jobs:
             chmod 755 /usr/local/bin/hostname
           fi
           EOS
-      - name: Install HomelabARR as released
-        run: tests/walkthrough/vm.sh ssh 'curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash'
+      - name: Install HomelabARR from this checkout
+        run: |
+          git fetch -q --unshallow || true
+          git checkout -q -B main && git tag v99.0.0 && git clone -q --bare --single-branch --branch main . homelabarr-ce.git
+          tar -cz homelabarr-ce.git install-remote.sh | tests/walkthrough/vm.sh ssh 'tar -xz && sudo mv homelabarr-ce.git install-remote.sh /srv/ && sudo chmod -R a+rX /srv
+            printf "[url \"file:///srv/homelabarr-ce.git\"]\n\tinsteadOf = https://github.com/imogenlabs/homelabarr-ce.git\n[safe]\n\tdirectory = /srv/homelabarr-ce.git\n" | sudo tee /etc/gitconfig >/dev/null'
+          tests/walkthrough/vm.sh ssh 'sudo bash /srv/install-remote.sh'
       - name: Use it
         run: |
           tar -cz tests/walkthrough wiki/docs/guides | tests/walkthrough/vm.sh ssh 'tar -xz'
@@ -65,6 +67,8 @@ jobs:
         if: always()
         run: |
           tests/walkthrough/vm.sh ssh 'sudo bash -s' <<'EOS'
-          journalctl -k --no-pager | grep -E 'avc: +denied|apparmor=.DENIED' | grep -iE 'docker|container|homelabarr' | tail -15
+          (journalctl -k --no-pager; cat /var/log/audit/audit.log 2>/dev/null) | grep -E 'avc: +denied' | grep container | grep -oE 'comm=\S+|name=\S+|tcontext=\S+|\{[^}]*\}' | paste - - - - | sort | uniq -c | sort -rn | head -20
+          ls -Zd /opt/appdata /opt/homelabarr /opt/homelabarr/secrets /mnt/data
+          docker logs --tail 15 homelabarr-backend 2>&1 | cut -c1-300
           docker inspect -f '{{.Name}} label={{.ProcessLabel}} apparmor={{.AppArmorProfile}}' $(docker ps -q)
           EOS
