@@ -65,6 +65,8 @@ keep_docker() {
   done
   ((${#have[@]})) || return 0
   if command -v apt-mark >/dev/null; then apt-mark manual "${have[@]}" >/dev/null
+  elif [[ -f /var/lib/zypp/AutoInstalled ]]; then # zypper has no command for this, only its list
+    for name in "${have[@]}"; do sed -i "/^$name\$/d" /var/lib/zypp/AutoInstalled; done
   elif command -v dnf5 >/dev/null; then dnf5 -y -q mark user "${have[@]}" >/dev/null
   elif command -v dnf >/dev/null; then dnf -y -q mark install "${have[@]}" >/dev/null
   fi
