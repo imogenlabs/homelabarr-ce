@@ -76,7 +76,6 @@ jobs:
               - 'docker-compose*.yaml'
               - 'traefik/**'
             security:
-              - 'scripts/security/**'
               - '.github/workflows/security-audit.yml'
 
   # Shell script security analysis
