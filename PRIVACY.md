@@ -4,7 +4,7 @@
 
 From v2.6.8, HomelabARR sends anonymous usage data to the project unless you turn it off. We use it to see how many installs are in use, on which version, and which parts of the dashboard get used.
 
-**To turn it off**, sign in as an admin and open **Settings → Usage Data**. Nothing more is sent from that page, and every other open page stops when it next loads.
+**To turn it off**, sign in as an admin and open **Settings → Usage Data**. Nothing you do after that is sent from that page (what it had already noted may still leave within seconds), and every other open page stops when it next loads.
 
 Or set `ANALYTICS=off` on the frontend container (in `.env` next to `homelabarr.yml`, or as a container variable) and restart it. The dashboard then loads no analytics code at all, and the switch in Settings cannot turn it back on.
 

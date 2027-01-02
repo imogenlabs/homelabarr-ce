@@ -1,3 +1,4 @@
+import { maskSecrets } from './deploy-check.js';
 import { spawn } from 'child_process';
 import { randomBytes } from 'crypto';
 import { isIPv4 } from 'net';
@@ -999,13 +1000,13 @@ export class CLIBridge {
 
       dockerCompose.stdout.on('data', (data) => {
         stdout += data.toString();
-        this.streamProgress(data.toString());
+        this.streamProgress(maskSecrets(data.toString()));
         onOutput?.(data.toString(), 'info');
       });
 
       dockerCompose.stderr.on('data', (data) => {
         stderr += data.toString();
-        this.streamProgress(data.toString(), 'error');
+        this.streamProgress(maskSecrets(data.toString()), 'error');
         onOutput?.(data.toString(), 'error');
       });
 
@@ -1088,8 +1089,14 @@ export class CLIBridge {
    */
   deployedServices(appPath) {
     const doc = yaml.parse(fs.readFileSync(appPath, 'utf8'));
-    const services = Object.entries(doc?.services || {}).filter(([, service]) => !service?.profiles?.length);
-    return { project: appProjectName(), services: services.map(([name]) => name) };
+    const main = CLIBridge.appService(doc, appFileStem(appPath));
+    const services = Object.entries(doc?.services || {})
+      .filter(([, service]) => !service?.profiles?.length && service?.scale !== 0 && service?.deploy?.replicas !== 0);
+    return {
+      project: appProjectName(),
+      services: services.map(([name]) => name),
+      main: services.find(([, service]) => service === main)?.[0],
+    };
   }
 
   /**

@@ -9,9 +9,9 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const workflow = read('.github/workflows/docker-build-push.yml');
 
 describe('what moves :latest', () => {
-  it('is a release, for both images', () => {
+  it('is the newest release, for both images', () => {
     const rules = [...workflow.matchAll(/type=raw,value=latest,(.*)/g)].map(m => m[1]);
-    expect(rules).toEqual(Array(2).fill("enable=${{ needs.target.outputs.release != '' }}"));
+    expect(rules).toEqual(Array(2).fill("enable=${{ needs.target.outputs.newest == 'true' }}"));
     expect(workflow).not.toContain('is_default_branch');
     expect(workflow.match(/flavor: latest=false/g)).toHaveLength(2);
   });

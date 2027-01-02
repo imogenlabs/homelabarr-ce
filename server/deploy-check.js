@@ -108,12 +108,13 @@ function progressText(all) {
 
 /**
  * Watch the containers of `services` in compose project `project`. `since` is when the
- * deploy began, in seconds.
+ * deploy began, in seconds. `main` is the service that is the app itself: a helper may
+ * finish, the app may not.
  * Resolves to { state, message }, where state is 'healthy', 'running', 'starting' (still
  * getting ready when time was up) or 'unknown' (Docker could not be asked).
  * Throws DeployCheckError when the app does not run.
  */
-export async function checkDeploy({ dockerManager, project, services, since = 0, onProgress = () => {} }, {
+export async function checkDeploy({ dockerManager, project, services, main, since = 0, onProgress = () => {} }, {
   watchMs = WATCH_MS, steadyMs = STEADY_MS, pollMs = POLL_MS, now = Date.now, sleep = sleepFor,
 } = {}) {
   const unknown = { state: 'unknown', message: 'Started. HomelabARR could not ask Docker how it is doing, so open it to be sure.' };
@@ -122,7 +123,7 @@ export async function checkDeploy({ dockerManager, project, services, since = 0,
   const seen = new Map();
   let deadline = now() + watchMs;
   let extended = false;
-  let gone = 0;
+  const missing = new Map(); // service -> how many answers in a row it was not in
   let said;
 
   for (;;) {
@@ -134,23 +135,28 @@ export async function checkDeploy({ dockerManager, project, services, since = 0,
         return Promise.all(mine.map(c => docker.getContainer(c.Id).inspect()));
       }, 'check the deployed app');
       all = infos.map(info => look(info, seen, now()));
-      gone = all.length === 0 ? gone + 1 : 0;
+      const here = new Set(infos.map(info => info.Config?.Labels?.['com.docker.compose.service']));
+      for (const service of wanted) missing.set(service, here.has(service) ? 0 : (missing.get(service) ?? 0) + 1);
     } catch {
       // Docker was busy, or a container was replaced between the two questions. Ask again.
     }
 
     if (all) {
-      if (gone >= 2) throw new DeployCheckError('The app\'s container is gone. It was removed while HomelabARR was watching it.');
+      const gone = [...missing].find(([, times]) => times >= 2)?.[0];
+      if (gone) throw new DeployCheckError(`The container of ${gone} is gone. It was removed while HomelabARR was watching it.`);
       const fail = async (c) => { throw new DeployCheckError(whyFailed(c), await lastLines(dockerManager, c, since)); };
 
       const stopped = all.find(c => c.status === 'stopped');
       if (stopped) await fail(stopped);
 
+      const ended = all.find(c => c.status === 'finished' && c.info.Config?.Labels?.['com.docker.compose.service'] === main);
+      if (ended) await fail(ended);
+
       const alive = all.filter(c => c.status !== 'finished');
       if (all.length > 0 && alive.length === 0) await fail(all[0]);
 
       const settled = (c) => c.status === 'healthy' || (c.status === 'up' && c.steady >= steadyMs);
-      if (alive.length > 0 && alive.every(settled)) {
+      if (alive.length > 0 && alive.every(settled) && ![...missing.values()].some(Boolean)) {
         return alive.every(c => c.status === 'healthy')
           ? { state: 'healthy', message: 'Running and healthy' }
           : { state: 'running', message: 'Running. This app has no health check of its own, so open it to be sure.' };

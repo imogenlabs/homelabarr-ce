@@ -11,6 +11,8 @@ type Props = Record<string, string | number | boolean>;
 export interface Instance {
   install: string | null;
   demo: boolean;
+  /** The server did not answer, so the rest is a guess. */
+  unknown?: boolean;
 }
 
 const PRIVACY_URL = 'https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md';

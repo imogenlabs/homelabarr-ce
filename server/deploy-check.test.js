@@ -14,7 +14,7 @@ function world(scripts, { log = '', logsFail = false, env = [], oom = false } = 
     const code = /^exit (\d+)$/.exec(state)?.[1];
     const Health = ['healthy', 'unhealthy', 'starting'].includes(state) ? { Status: state } : undefined;
     return {
-      Id: service, Name: `/${service}`, RestartCount: starts.length - 1, Config: { Env: env },
+      Id: service, Name: `/${service}`, RestartCount: starts.length - 1, Config: { Env: env, Labels: { 'com.docker.compose.service': service } },
       State: {
         Status: code ? 'exited' : Health || state === 'up' ? 'running' : state, Restarting: state === 'restarting',
         StartedAt: `start-${starts.length}`, ExitCode: Number(code ?? 0), OOMKilled: oom, Health,
@@ -31,8 +31,8 @@ function world(scripts, { log = '', logsFail = false, env = [], oom = false } = 
   };
   const dockerManager = { executeWithRetry: vi.fn(async (operation) => operation(docker)) };
   const said = [];
-  const run = (services = Object.keys(scripts)) => checkDeploy(
-    { dockerManager, project: 'data', services, since: 990, onProgress: m => said.push(m) },
+  const run = (services = Object.keys(scripts), main = services[0]) => checkDeploy(
+    { dockerManager, project: 'data', services, main, since: 990, onProgress: m => said.push(m) },
     { now: () => t, sleep: async (ms) => { t += ms; } });
   return { run, said, docker, dockerManager, logs, seconds: () => t / 1000 };
 }
@@ -121,9 +121,20 @@ describe('an app that does not run', () => {
     ['fails its own health check', [[0, 'starting'], [40, 'unhealthy']], {}, /^app is running, but its own health check fails/],
     ['never starts', [[0, 'created']], {}, /^app was created but did not start/],
     ['runs out of memory', [[0, 'exit 137']], { oom: true }, /^app ran out of memory/],
-    ['is removed meanwhile', [[0, 'up'], [6, null]], {}, /container is gone/],
+    ['is removed meanwhile', [[0, 'up'], [6, null]], {}, /^The container of app is gone/],
   ])('because it %s', async (_why, script, options, message) => {
     expect((await failure(world({ app: script }, options))).message).toMatch(message);
+  });
+
+  it('is not hidden by a healthy database when the app itself is removed', async () => {
+    const w = world({ app: [[0, 'starting'], [6, null]], db: [[0, 'starting'], [10, 'healthy']] });
+    expect((await failure(w)).message).toMatch(/^The container of app is gone/);
+  });
+
+  it('is not hidden by a healthy database when the app itself just stops', async () => {
+    const w = world({ db: [[0, 'healthy']], app: [[0, 'up'], [4, 'exit 0']] });
+    const error = await w.run(['db', 'app'], 'app').then(() => null, e => e);
+    expect(error?.message).toMatch(/^app started and then stopped by itself/);
   });
 
   it('is still a failure when Docker refuses to hand over the log', async () => {

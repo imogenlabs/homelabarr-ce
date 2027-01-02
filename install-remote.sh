@@ -49,19 +49,22 @@ secret_setting() {
 # Only when the version really changes, with the backend stopped, and only the newest three.
 save_data() {
   local old new file stale
-  old=$(docker inspect -f '{{.Image}}' homelabarr-backend 2>/dev/null) || return 0
+  # No container, but data from before: someone ran "docker compose down". Save that too.
+  old=$(docker inspect -f '{{.Image}}' homelabarr-backend 2>/dev/null) || old=none
+  [[ $old != none ]] || docker volume inspect homelabarr-data >/dev/null 2>&1 || return 0
   new=$(docker image inspect -f '{{.Id}}' "$(docker compose -f homelabarr.yml config --images | grep homelabarr-backend)")
   [[ $old != "$new" ]] || return 0
   step "Saving a copy of your HomelabARR data"
   install -d -m 700 backups
   file=backups/before-update-$(date +%Y%m%d-%H%M%S).tar.gz
-  docker stop homelabarr-backend >/dev/null
-  if ! (umask 077 && docker run --rm --user 0 --network none --entrypoint tar -v homelabarr-data:/from/homelabarr-data:ro \
-      -v homelabarr-config:/from/homelabarr-config:ro -v homelabarr-activity:/from/homelabarr-activity:ro "$old" -czf - -C /from . >"$file"); then
-    rm -f "$file"
-    docker start homelabarr-backend >/dev/null
+  # Whatever ends this script before the new version starts, the old one runs again.
+  trap 'exit 1' INT TERM HUP
+  trap 'rm -f "$INSTALL_DIR"/backups/unfinished.tar.gz; docker start homelabarr-backend >/dev/null 2>&1 || true' EXIT
+  [[ $old == none ]] || docker stop homelabarr-backend >/dev/null
+  (umask 077 && docker run --rm --user 0 --network none --entrypoint tar -v homelabarr-data:/from/homelabarr-data:ro \
+      -v homelabarr-config:/from/homelabarr-config:ro -v homelabarr-activity:/from/homelabarr-activity:ro "$new" -czf - -C /from . >backups/unfinished.tar.gz) ||
     fail "a copy of your data could not be saved, so nothing was updated. The message above says why."
-  fi
+  mv backups/unfinished.tar.gz "$file"
   for stale in $(printf '%s\n' backups/before-update-*.tar.gz | sort -r | tail -n +4); do rm -f "$stale"; done
   echo "Saved to $INSTALL_DIR/$file"
 }
@@ -71,6 +74,8 @@ save_data() {
 use_newest_release() {
   local tag as_owner=(runuser -u "$1" -- git -C "$INSTALL_DIR" -c core.fileMode=false)
   "${as_owner[@]}" fetch -q --tags origin main || fail "GitHub could not be reached. Nothing was changed. Run the same command again in a few minutes."
+  # A shallow copy does not know its own past, and would look like it had changes.
+  if [[ $("${as_owner[@]}" rev-parse --is-shallow-repository) == true ]]; then "${as_owner[@]}" fetch -q --unshallow origin; fi
   "${as_owner[@]}" merge-base --is-ancestor HEAD FETCH_HEAD || return 1
   tag=$("${as_owner[@]}" tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p) || true
   "${as_owner[@]}" checkout -q -B main "${tag:-FETCH_HEAD}"
@@ -178,6 +183,7 @@ main() {
   download
   save_data
   docker compose -f homelabarr.yml up -d --quiet-pull
+  trap - EXIT INT TERM HUP
 
   local deadline=$((SECONDS + 180))
   until curl -fsS -m 5 -o /dev/null "http://$host:$port/" 2>/dev/null &&

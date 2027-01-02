@@ -73,6 +73,7 @@ jobs:
     outputs:
       ref: ${{ steps.pick.outputs.ref }}
       release: ${{ steps.pick.outputs.release }}
+      newest: ${{ steps.pick.outputs.newest }}
     steps:
     - id: pick
       env:
@@ -85,9 +86,16 @@ jobs:
           ref=refs/tags/$(gh api 'repos/${{ github.repository }}/releases/latest' --jq .tag_name)
         fi
         if [[ "$ref" =~ ^refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then release=${BASH_REMATCH[1]}; fi
+        # A fix to an older version must not take latest back to it.
+        newest=false
+        if [ -n "$release" ]; then
+          top=$(gh api --paginate 'repos/${{ github.repository }}/tags?per_page=100' --jq '.[].name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [ "$release" = "$top" ]; then newest=true; fi
+        fi
         {
           echo "ref=$ref"
           echo "release=$release"
+          echo "newest=$newest"
         } >> "$GITHUB_OUTPUT"
         echo "building $ref ${release:+(release $release)}"
 
@@ -149,6 +157,11 @@ jobs:
       run: |
         echo "${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
 
+    # The weekly run starts from main but builds a release; the label must name what was built.
+    - name: Note the commit
+      id: source
+      run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
     # Labels only here — tags are applied once, on the merged manifest.
     - name: Extract metadata for frontend
       id: meta-frontend
@@ -159,6 +172,7 @@ jobs:
           org.opencontainers.image.title=HomelabARR Frontend
           org.opencontainers.image.description=React frontend for HomelabARR CE container management
           org.opencontainers.image.vendor=HomelabARR CE
+          org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
           org.opencontainers.image.licenses=MIT
 
     - name: Extract metadata for backend
@@ -170,6 +184,7 @@ jobs:
           org.opencontainers.image.title=HomelabARR Backend
           org.opencontainers.image.description=Node.js backend with CE Bridge for HomelabARR container management
           org.opencontainers.image.vendor=HomelabARR CE
+          org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
           org.opencontainers.image.licenses=MIT AND Apache-2.0
 
     - name: Build and push frontend by digest
@@ -304,8 +319,8 @@ jobs:
           type=ref,event=branch,enable=${{ github.event_name != 'schedule' }}
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
-          type=semver,pattern={{major}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
-          type=raw,value=latest,enable=${{ needs.target.outputs.release != '' }}
+          type=semver,pattern={{major}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.newest == 'true' }}
+          type=raw,value=latest,enable=${{ needs.target.outputs.newest == 'true' }}
 
     - name: Extract metadata for backend
       id: meta-backend
@@ -321,8 +336,8 @@ jobs:
           type=ref,event=branch,enable=${{ github.event_name != 'schedule' }}
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
-          type=semver,pattern={{major}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.release != '' }}
-          type=raw,value=latest,enable=${{ needs.target.outputs.release != '' }}
+          type=semver,pattern={{major}},value=${{ needs.target.outputs.release }},enable=${{ needs.target.outputs.newest == 'true' }}
+          type=raw,value=latest,enable=${{ needs.target.outputs.newest == 'true' }}
 
     - name: Create multi-arch manifests
       id: manifests

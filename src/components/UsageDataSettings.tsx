@@ -11,13 +11,14 @@ export function UsageDataSettings() {
   const [demo, setDemo] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
+  const [unread, setUnread] = useState(false);
 
-  useEffect(() => {
-    void getInstance().then(instance => {
-      setOn(instance.install !== null);
-      setDemo(instance.demo);
-    });
-  }, []);
+  const read = () => getInstance().then(instance => {
+    setUnread(!!instance.unknown);
+    setOn(instance.unknown ? null : instance.install !== null);
+    setDemo(instance.demo);
+  });
+  useEffect(() => { void read(); }, []);
 
   const change = async () => {
     setSaving(true);
@@ -38,13 +39,19 @@ export function UsageDataSettings() {
     <div className="space-y-4 text-sm">
       <div>
         <h3 className="text-lg font-medium text-foreground">
-          {!available || on === false ? 'Usage data is off' : 'Usage data is on'}
+          {!available || on === false ? 'Usage data is off' : on ? 'Usage data is on' : 'Usage data'}
         </h3>
         <p className="mt-1 text-muted-foreground">
           HomelabARR can tell us which version you run and which parts of the dashboard get used. It never sends names,
           addresses, passwords or settings. <a className="underline underline-offset-4" href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">See exactly what is sent</a>.
         </p>
       </div>
+      {available && unread && (
+        <div className="space-y-2">
+          <p role="alert" className="text-red-700 dark:text-red-300">The server did not answer, so the setting is not known.</p>
+          <Button variant="outline" onClick={() => void read()}>Try again</Button>
+        </div>
+      )}
       {!available
         ? <p className="text-muted-foreground">It was turned off for this server with <code>ANALYTICS=off</code>, so nothing is sent.</p>
         : demo

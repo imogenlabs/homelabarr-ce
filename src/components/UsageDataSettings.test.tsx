@@ -36,6 +36,16 @@ describe('UsageDataSettings', () => {
     expect(analytics.stopAnalytics).not.toHaveBeenCalled();
   });
 
+  it('does not call a setting it could not read "off"', async () => {
+    api.getInstance.mockResolvedValueOnce({ install: null, demo: false, unknown: true });
+    render(<UsageDataSettings />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('not known');
+    expect(screen.queryByText('Usage data is off')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /turn/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Usage data is on')).toBeInTheDocument();
+  });
+
   it('says when the server setting turned it off, and offers no button', () => {
     analytics.analyticsAvailable.mockReturnValue(false);
     render(<UsageDataSettings />);

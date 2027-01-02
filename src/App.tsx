@@ -379,7 +379,7 @@ export default function App() {
     setDeployments(all => all.filter(d => d.deploymentId !== deploymentId));
 
   const handleDeploymentComplete = async (deploymentId: string, completionSuccess: boolean, summary?: unknown) => {
-    const { error: reason, check } = (summary ?? {}) as { error?: unknown; check?: { message?: string } };
+    const { check } = (summary ?? {}) as { check?: { message?: string } };
     if (completionSuccess) {
       forgetDeployment(deploymentId);
       await fetchContainers();
@@ -388,12 +388,9 @@ export default function App() {
       return;
     }
     fetchContainers();
-    // An open window already shows what went wrong, with the app's last messages.
-    if (!deployments.find(d => d.deploymentId === deploymentId)?.hidden) return;
-    // The backend's reason can tell the user what to do (for example, update
-    // the AppArmor profile), so show it rather than a generic hint.
-    forgetDeployment(deploymentId);
-    showError('Deployment Failed', typeof reason === 'string' && reason ? reason : 'Check container logs for details.');
+    // The window shows what went wrong, with the app's last messages. Bring it back if the
+    // deploy was sent to the background.
+    setDeployments(all => all.map(d => d.deploymentId === deploymentId ? { ...d, hidden: false } : d));
   };
 
   const sortedDeployedApps = [...deployedApps].sort((a, b) => {

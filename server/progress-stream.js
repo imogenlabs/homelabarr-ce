@@ -366,7 +366,8 @@ export class StreamingCLIBridge {
    */
   maySee(deploymentId, user) {
     const deployment = this.activeDeployments.get(deploymentId);
-    return !deployment || deployment.ownerId === null || user?.role === 'admin' || deployment.ownerId === user?.id;
+    if (!deployment) return false;
+    return deployment.ownerId === null || user?.role === 'admin' || deployment.ownerId === user?.id;
   }
 
   /** Forget finished deploys after an hour, and all but the newest hundred. */
@@ -512,7 +513,6 @@ export class StreamingCLIBridge {
         appId,
         deploymentMode: deploymentMode.type,
         completedAt: new Date().toISOString(),
-        result: deploymentResult,
         check: outcome
       });
 
@@ -526,6 +526,8 @@ export class StreamingCLIBridge {
       return deploymentResult;
 
     } catch (error) {
+      // Compose quotes settings in its errors, and this message is shown, kept and logged.
+      error.message = maskSecrets(error.message);
       this.progressStream.streamError(deploymentId, error, {
         appId,
         deploymentMode: deploymentMode.type,

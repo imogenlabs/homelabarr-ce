@@ -266,6 +266,24 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
     expect(JSON.stringify(bridge.getDeploymentStatus('dep1'))).not.toContain('/config');
   });
 
+  it('masks secrets in the error of a failed Compose run everywhere it goes', async () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const stream = fakeStream();
+    const cli = { ...fakeCli(), deployStandard: vi.fn().mockRejectedValue(new Error('failed: DB_PASSWORD=hunter22')) };
+    const bridge = new StreamingCLIBridge(cli, stream);
+    await expect(bridge.deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1')).rejects.toThrow('DB_PASSWORD=***');
+    expect(JSON.stringify([stream.events, bridge.getDeploymentStatus('dep1')])).not.toContain('hunter22');
+  });
+
+  it('does not repeat Compose\'s raw output in the result', async () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true);
+    const stream = { ...fakeStream(), streamDeploymentComplete: vi.fn() };
+    const cli = { ...fakeCli(), deployStandard: vi.fn().mockResolvedValue({ stdout: 'TOKEN=abcdef' }) };
+    await new StreamingCLIBridge(cli, stream, { check: async () => ({ state: 'running', message: 'm' }) })
+      .deployApplicationWithProgress('media-plex', {}, { type: 'standard' }, 'dep1');
+    expect(JSON.stringify(stream.streamDeploymentComplete.mock.calls)).not.toContain('abcdef');
+  });
+
   it.each(['starting', 'unknown'])('does not call an app that is "%s" verified', async (state) => {
     vi.spyOn(fs, 'existsSync').mockReturnValue(true);
     const stream = fakeStream();
@@ -297,6 +315,7 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
     expect(ids({ id: 'u2', role: 'user' })).toEqual(['open']);
     expect(ids({ id: 'u2', role: 'admin' })).toEqual(['mine', 'open']);
     expect(ids(undefined)).toEqual(['open']);
+    expect(bridge.maySee('forgotten', { id: 'u1', role: 'admin' })).toBe(false);
   });
 
   it('keeps the newest hundred finished deploys for an hour, and every running one', () => {
