@@ -6,7 +6,7 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1650
+**Total brand references found:** 1652
 
 ---
 
@@ -438,7 +438,7 @@
 
 ## Wiki content
 
-**375 references**
+**377 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -613,6 +613,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- bump Playwright workers from 1 to 4 by @smashingtags in #157` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bump backend base + weekly no-cache rebuild (fix stale docker-cli CVE) by @smashingtags in #370` |
 | `wiki/docs/install/changelog.md` | 1 x | `- bump cross-spawn to 7.1.2 by @smashingtags in #732` |
+| `wiki/docs/install/changelog.md` | 1 x | `- check that deployed apps run, ship releases only, remove the old menu by @smashingtags in #813` |
 | `wiki/docs/install/changelog.md` | 1 x | `- check the webhook up front so a missing one is not silent by @smashingtags in #467` |
 | `wiki/docs/install/changelog.md` | 1 x | `- clear the dev-dependency audit findings by @smashingtags in #630` |
 | `wiki/docs/install/changelog.md` | 1 x | `- clear the open findings on the security page by @smashingtags in #807` |
@@ -742,6 +743,7 @@
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.6.8 by @smashingtags in #705` |
 | `wiki/docs/install/changelog.md` | 1 x | `- release v2.7.0 by @smashingtags in #774` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove Pro Edition section + Author → Developer by @smashingtags in #155` |
+| `wiki/docs/install/changelog.md` | 1 x | `- remove files nothing uses by @smashingtags in #812` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove npm from the backend image instead of patching its deps by @smashingtags in #438` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove stale octopus favicons by @smashingtags in #153` |
 | `wiki/docs/install/changelog.md` | 1 x | `- remove stale tracked files by @smashingtags in #150` |
