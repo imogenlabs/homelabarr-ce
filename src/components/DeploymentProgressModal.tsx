@@ -64,7 +64,6 @@ export function DeploymentProgressModal({
   isOpen
 }: DeploymentProgressModalProps) {
   const [steps, setSteps] = useState<DeploymentStep[]>([]);
-  const [currentStep, setCurrentStep] = useState<string>('');
   const [isComplete, setIsComplete] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,10 +145,6 @@ export function DeploymentProgressModal({
           return [...prev, step];
         }
       });
-
-      if (data.status === 'started' || data.status === 'progress') {
-        setCurrentStep(data.step);
-      }
     };
 
     const handleCommandOutput = (data: CommandOutputEvent) => {
@@ -162,7 +157,6 @@ export function DeploymentProgressModal({
     const handleDeploymentComplete = (data: DeploymentCompleteEvent) => {
       setIsComplete(true);
       setIsSuccess(data.success);
-      setCurrentStep('');
 
       reportOnce(data.success, data.summary);
     };
@@ -172,7 +166,6 @@ export function DeploymentProgressModal({
       setAppLog(data.log ?? []);
       setIsComplete(true);
       setIsSuccess(false);
-      setCurrentStep('');
 
       reportOnce(false, { error: data.error });
     };
@@ -358,16 +351,6 @@ export function DeploymentProgressModal({
                 </div>
               </div>
             ))}
-            
-            {/* Current Step Indicator */}
-            {!isComplete && currentStep && (
-              <div className="flex items-center space-x-3 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span className="text-sm">
-                  Processing {currentStep}...
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Error Display */}

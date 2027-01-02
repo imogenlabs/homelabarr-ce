@@ -498,6 +498,7 @@ export class StreamingCLIBridge {
         outcome = await this.check({
           dockerManager: this.cliBridge.dockerManager,
           ...this.cliBridge.deployedServices(appPath),
+          since: Math.floor(Date.parse(this.activeDeployments.get(deploymentId).startedAt) / 1000),
           onProgress: message => report('progress', message)
         });
       } catch (error) {

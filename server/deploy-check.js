@@ -73,10 +73,11 @@ function look(info, seen, now) {
   return { info, name: (info.Name || '').replace(/^\//, ''), status, steady, ...memory };
 }
 
-async function lastLines(dockerManager, { info }) {
+// Only what it wrote since this deploy: a container that was there before keeps its old log.
+async function lastLines(dockerManager, { info }, since) {
   try {
     const raw = await dockerManager.executeWithRetry(
-      docker => docker.getContainer(info.Id).logs({ stdout: true, stderr: true, tail: LOG_LINES }),
+      docker => docker.getContainer(info.Id).logs({ stdout: true, stderr: true, tail: LOG_LINES, since }),
       'read the log of an app that did not start'
     );
     return maskSecrets(logText(raw, info.Config?.Tty), info.Config?.Env)
@@ -106,12 +107,13 @@ function progressText(all) {
 }
 
 /**
- * Watch the containers of `services` in compose project `project`.
+ * Watch the containers of `services` in compose project `project`. `since` is when the
+ * deploy began, in seconds.
  * Resolves to { state, message }, where state is 'healthy', 'running', 'starting' (still
  * getting ready when time was up) or 'unknown' (Docker could not be asked).
  * Throws DeployCheckError when the app does not run.
  */
-export async function checkDeploy({ dockerManager, project, services, onProgress = () => {} }, {
+export async function checkDeploy({ dockerManager, project, services, since = 0, onProgress = () => {} }, {
   watchMs = WATCH_MS, steadyMs = STEADY_MS, pollMs = POLL_MS, now = Date.now, sleep = sleepFor,
 } = {}) {
   const unknown = { state: 'unknown', message: 'Started. HomelabARR could not ask Docker how it is doing, so open it to be sure.' };
@@ -139,7 +141,7 @@ export async function checkDeploy({ dockerManager, project, services, onProgress
 
     if (all) {
       if (gone >= 2) throw new DeployCheckError('The app\'s container is gone. It was removed while HomelabARR was watching it.');
-      const fail = async (c) => { throw new DeployCheckError(whyFailed(c), await lastLines(dockerManager, c)); };
+      const fail = async (c) => { throw new DeployCheckError(whyFailed(c), await lastLines(dockerManager, c, since)); };
 
       const stopped = all.find(c => c.status === 'stopped');
       if (stopped) await fail(stopped);

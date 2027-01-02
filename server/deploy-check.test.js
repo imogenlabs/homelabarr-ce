@@ -32,9 +32,9 @@ function world(scripts, { log = '', logsFail = false, env = [], oom = false } = 
   const dockerManager = { executeWithRetry: vi.fn(async (operation) => operation(docker)) };
   const said = [];
   const run = (services = Object.keys(scripts)) => checkDeploy(
-    { dockerManager, project: 'data', services, onProgress: m => said.push(m) },
+    { dockerManager, project: 'data', services, since: 990, onProgress: m => said.push(m) },
     { now: () => t, sleep: async (ms) => { t += ms; } });
-  return { run, said, docker, dockerManager, logs, seconds: () => t / 1000, advance: (ms) => { t += ms; } };
+  return { run, said, docker, dockerManager, logs, seconds: () => t / 1000 };
 }
 
 const failure = async (w, services) => {
@@ -95,14 +95,14 @@ describe('an app that runs', () => {
 });
 
 describe('an app that does not run', () => {
-  it('and keeps restarting fails, with its last lines', async () => {
+  it('and keeps restarting fails, with its last lines since the deploy began', async () => {
     const script = [[0, 'up']];
     for (let s = 2; s < 200; s += 10) script.push([s, 'restarting'], [s + 8, 'up']);
     const w = world({ app: script }, { log: 'one\n\ncannot open /config\n' });
     const error = await failure(w);
     expect(error.message).toMatch(/^app keeps stopping\. Docker has restarted it \d+ times\. It is still listed under Deployed Apps/);
     expect(error.log).toEqual(['one', 'cannot open /config']);
-    expect(w.logs).toHaveBeenCalledWith({ stdout: true, stderr: true, tail: 15 });
+    expect(w.logs).toHaveBeenCalledWith({ stdout: true, stderr: true, tail: 15, since: 990 });
   });
 
   it('and stops with an error fails at once', async () => {

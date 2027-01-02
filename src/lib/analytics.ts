@@ -42,6 +42,7 @@ function showNoticeOnce() {
   toast('HomelabARR now shares anonymous usage data', {
     description: 'It helps us see what gets used. No names, addresses or settings are sent. An admin can turn it off in Settings.',
     duration: Infinity,
+    closeButton: true,
     action: { label: 'What is sent', onClick: () => window.open(PRIVACY_URL, '_blank', 'noopener') },
   });
 }

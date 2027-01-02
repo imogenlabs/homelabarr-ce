@@ -247,7 +247,7 @@ describe('StreamingCLIBridge.deployApplicationWithProgress (AC2)', () => {
       'verify:started', 'verify:completed',
     ]);
     expect(stream.events).toContainEqual({ kind: 'complete', success: true });
-    expect(check).toHaveBeenCalledWith(expect.objectContaining({ project: 'data', services: ['plex'] }));
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ project: 'data', services: ['plex'], since: expect.any(Number) }));
     expect(bridge.getDeploymentStatus('dep1')).toMatchObject({ status: 'completed', check: { state: 'healthy' } });
   });
 

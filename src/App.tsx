@@ -297,13 +297,10 @@ export default function App() {
   }, [activeCategory, deployedApps.length, info]);
 
   const handleDeploy = async (appId: string, config: Record<string, string>, mode: DeploymentMode) => {
-    info('Deployment Started', `Deploying ${appId} via HomelabARR CLI...`);
-
     try {
       const result = await deployApp(appId, config, mode);
 
       if (result.source === 'cli-streaming') {
-        info('Real-time Deployment', `${appId} deployment started with live progress tracking`);
         if (result.deploymentId) {
           setDeployments(all => [...all, { deploymentId: result.deploymentId as string, appId: result.appId as string }]);
         }
@@ -599,7 +596,7 @@ export default function App() {
         {/* Category Header */}
         {!searchQuery && currentCategoryInfo && (
           <div className="mb-6 p-6 bg-card rounded-lg border border-border">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div className="flex items-center">
                 <currentCategoryInfo.icon className="w-8 h-8 text-muted-foreground mr-3" />
                 <div>

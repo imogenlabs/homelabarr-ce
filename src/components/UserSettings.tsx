@@ -283,7 +283,8 @@ export function UserSettings({ isOpen, onClose }: UserSettingsProps) {
           </button>
         </div>
 
-        <fieldset disabled={codesShowing} className="flex overflow-x-auto border-b border-gray-200 dark:border-gray-700 disabled:opacity-40">
+        {/* min-w-0: a fieldset is otherwise as wide as its tabs, and the window scrolls instead of the row */}
+        <fieldset disabled={codesShowing} className="flex min-w-0 overflow-x-auto border-b border-gray-200 dark:border-gray-700 disabled:opacity-40">
           <button
             onClick={() => setActiveTab('password')}
             className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
