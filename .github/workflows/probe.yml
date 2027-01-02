@@ -1,0 +1,70 @@
+# Throwaway: does the released HomelabARR run on each system's own Docker? Never merged.
+name: System Docker probe
+on:
+  push:
+    branches: [test/HLCE-436-system-docker]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: Ubuntu 22.04, image: 'https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 git curl openssl acl'}
+          - {os: Ubuntu 24.04, image: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 git curl openssl acl'}
+          - {os: Ubuntu 26.04, image: 'https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 git curl openssl acl'}
+          - {os: Debian 13, image: 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', get: 'sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-cli docker-compose git curl openssl acl'}
+          - {os: Fedora, image: 'fedora', get: 'sudo dnf install -y -q moby-engine docker-cli docker-compose git curl openssl acl'}
+          - {os: openSUSE Leap, image: 'https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2', get: 'sudo zypper -n -q install docker docker-compose git curl openssl acl python3'}
+          - {os: openSUSE Tumbleweed, image: 'https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2', get: 'sudo zypper -n -q install docker docker-compose git curl openssl acl python3'}
+          - {os: Arch, image: 'https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2', get: 'sudo pacman -Syu --noconfirm --quiet docker docker-compose git curl openssl acl python >/dev/null && sudo systemctl reboot'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Start a brand-new machine
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils >/dev/null
+          if [ "$IMAGE" = fedora ]; then
+            IMAGE=$(curl -fsSL https://fedoraproject.org/releases.json | jq -r '[.[]|select(.variant=="Cloud" and .arch=="x86_64" and (.link|test("Generic.*qcow2$")) and (.version|test("^[0-9]+$")))]|sort_by(.version|tonumber)|last.link')
+          fi
+          tests/walkthrough/vm.sh boot "$IMAGE"
+      - name: Install the system's own Docker
+        env:
+          GET: ${{ matrix.get }}
+        run: |
+          tests/walkthrough/vm.sh ssh "$GET" || true
+          sleep 10; for _ in $(seq 40); do tests/walkthrough/vm.sh ssh true && break; sleep 3; done
+          tests/walkthrough/vm.sh ssh 'sudo bash -s' <<'EOS'
+          echo "== docker service: $(systemctl is-enabled docker) $(systemctl is-active docker)"
+          systemctl enable --now docker
+          echo "== docker $(docker version -f '{{.Server.Version}}') compose $(docker compose version --short)"
+          echo "== security $(docker info -f '{{.SecurityOptions}}') selinux: $(getenforce 2>/dev/null || echo none) apparmor: $(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || echo none)"
+          if ! hostname -I >/dev/null 2>&1; then
+            echo "== no hostname -I here"
+            printf '%s\n' '#!/bin/sh' "ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p'" >/usr/local/bin/hostname
+            chmod 755 /usr/local/bin/hostname
+          fi
+          EOS
+      - name: Install HomelabARR as released
+        run: tests/walkthrough/vm.sh ssh 'curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh | sudo bash'
+      - name: Use it
+        run: |
+          tar -cz tests/walkthrough wiki/docs/guides | tests/walkthrough/vm.sh ssh 'tar -xz'
+          tests/walkthrough/vm.sh ssh 'bash tests/walkthrough/check.sh'
+      - name: After a restart
+        run: |
+          tests/walkthrough/vm.sh reboot
+          tests/walkthrough/vm.sh ssh 'bash tests/walkthrough/check.sh --no-deploy'
+      - name: What was denied
+        if: always()
+        run: |
+          tests/walkthrough/vm.sh ssh 'sudo bash -s' <<'EOS'
+          journalctl -k --no-pager | grep -E 'avc: +denied|apparmor=.DENIED' | grep -iE 'docker|container|homelabarr' | tail -15
+          docker inspect -f '{{.Name}} label={{.ProcessLabel}} apparmor={{.AppArmorProfile}}' $(docker ps -q)
+          EOS
