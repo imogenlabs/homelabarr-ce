@@ -17,7 +17,7 @@ else
   }
   away() { sudo dnf remove -y -q homelabarr; }
 fi
-bad() { echo "CHECK FAILED: $*"; sudo homelabarr status || true; sudo journalctl -u homelabarr -n 60 -o cat --no-pager; sudo journalctl -u docker -n 30 -o cat --no-pager; sudo docker ps -a; sudo docker logs --tail 20 homelabarr-backend 2>&1 || true
+bad() { echo "CHECK FAILED: $*"; sudo homelabarr status || true; sudo journalctl -u homelabarr -n 60 -o cat --no-pager; sudo journalctl -u docker -n 30 -o cat --no-pager; uname -r; rpm -q kernel-core kernel-modules-extra kernel-modules-extra-matched 2>/dev/null || true; sudo docker ps -a; sudo docker logs --tail 20 homelabarr-backend 2>&1 || true
   sudo cat /var/log/audit/audit.log 2>/dev/null | grep 'avc: *denied' | tail -5; exit 1; }
 runs() { sudo docker inspect -f '{{.Config.Image}} {{.State.Health.Status}}' homelabarr-backend 2>/dev/null || true; }
 wait_for() {

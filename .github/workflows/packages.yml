@@ -47,7 +47,7 @@ jobs:
           - {os: Debian 12, way: fresh, image: 'https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2', first: 'sudo apt-get update -qq && sudo apt-get install -y -qq ca-certificates curl && sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" | sudo tee /etc/apt/sources.list.d/docker.list && sudo apt-get update -qq'}
           - {os: Debian 13, way: fresh, image: 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', first: 'sudo apt-get update -qq'}
           - {os: Fedora, way: fresh, image: 'fedora', first: 'true'}
-          - {os: Rocky Linux 10, way: fresh, image: 'https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2', first: 'sudo dnf install -y -q dnf-plugins-core && sudo dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo'}
+          - {os: Rocky Linux 10, way: fresh, image: 'https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2', first: 'sudo dnf install -y -q dnf-plugins-core && sudo dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo && sudo dnf upgrade -y -q && uname -r && rpm -q kernel-core'}
           - {os: openSUSE Leap, way: fresh, image: 'https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2', first: 'sudo zypper -n -q install python3'}
           - {os: openSUSE Tumbleweed, way: fresh, image: 'https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2', first: 'sudo zypper -n -q install python3'}
           - {os: Ubuntu 24.04, way: adopt, image: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img', first: 'sudo apt-get update -qq'}
@@ -71,7 +71,9 @@ jobs:
       - name: What its page says to do first
         env:
           FIRST: ${{ matrix.first }}
-        run: tests/walkthrough/vm.sh ssh "$FIRST"
+        run: |
+          tests/walkthrough/vm.sh ssh "$FIRST"
+          if [ '${{ matrix.os }}' = 'Rocky Linux 10' ]; then tests/walkthrough/vm.sh reboot; fi
       - name: Install, update, break, go back, remove, install again
         run: |
           tar -cz pkg install-remote.sh tests wiki/docs/guides | tests/walkthrough/vm.sh ssh 'tar -xz'

@@ -26,10 +26,16 @@ contents:
   - {src: LICENSE, dst: /usr/share/doc/homelabarr/LICENSE, packager: rpm}
   - {src: LICENSE, dst: /usr/share/doc/homelabarr/copyright, packager: deb}
 scripts:
-  postinstall: packaging/after-install.sh
   preremove: packaging/before-remove.sh
+# rpm: after everything that is installed with it, not in between.
+rpm:
+  scripts:
+    posttrans: packaging/after-install.sh
 overrides:
   deb:
+    scripts:
+      postinstall: packaging/after-install.sh
+      preremove: packaging/before-remove.sh
     depends: [bash, curl, openssl, acl, 'docker-ce | docker.io', 'docker-ce-cli | docker-cli | docker.io', 'docker-compose-plugin | docker-compose-v2 | docker-compose (>= 2)']
   rpm:
     depends: [bash, curl, openssl, acl, '(docker-ce or moby-engine or docker)', '(docker-compose-plugin or docker-compose)']

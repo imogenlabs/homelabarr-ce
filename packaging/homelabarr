@@ -35,7 +35,21 @@ need_docker() {
   docker info >/dev/null 2>&1 || systemctl enable --now docker >/dev/null 2>&1 || true
   docker info >/dev/null 2>&1 && return
   journalctl -u docker -n 40 -o cat --no-pager 2>/dev/null | grep -iE 'error|fail' | tail -n 3 >&2 || true
+  # Docker's network needs a module that comes with the newest kernel, not the one still running.
+  if command -v modprobe >/dev/null && ! modprobe xt_addrtype 2>/dev/null; then
+    fail "Docker needs a restart of this machine first. HomelabARR then starts by itself."
+  fi
   fail "Docker does not start, so HomelabARR cannot either. Its own message is above, if it gave one."
+}
+
+# Installing this package can bring Docker and its security rules along. Started before those
+# are in place, containers crash. So wait for the system to finish installing.
+wait_for_installer() {
+  command -v pgrep >/dev/null || return 0
+  for _ in $(seq 180); do
+    pgrep -x 'zypper|dnf|dnf5|yum|rpm|apt|apt-get|dpkg' >/dev/null || return 0
+    sleep 5
+  done
 }
 
 # Docker may have come along with this package. Your apps need it, so it has to stay when
@@ -125,6 +139,7 @@ go_back() {
 
 # --boot is how the system starts it: it leaves a version alone that failed before.
 start() {
+  if [[ ${1:-} == --boot ]]; then wait_for_installer; fi
   need_docker
   keep_docker || echo "Docker could not be marked as wanted. Before you ever remove HomelabARR, check that your system does not remove Docker with it."
   find_folder
