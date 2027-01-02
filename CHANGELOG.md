@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [v2.10.0] - January 1, 2027
+
+### ✨ New
+- **Deploys tell you what really happened**: HomelabARR now watches an app after it starts. It tells you if the app is running, still getting ready, or keeps stopping, and shows the app's last messages when something is wrong. Before, it said a deploy worked as soon as Docker had started the app.
+- **Go back to an earlier version**: one line in your settings file picks the version you run. The [FAQ](https://wiki.homelabarr.com/guides/faq/#how-do-i-go-back-to-an-earlier-version) shows how. The install command also saves a copy of your accounts, settings and activity before it changes versions.
+- **Turn usage data off in Settings**: admins can switch off anonymous usage data for the whole install, under Settings, then Usage Data.
+
+### ✨ Improvements
+- **You get finished releases**: installs now follow releases instead of every change we make along the way. The newest release is still rebuilt every week with security updates.
+- **A clearer activity log**: it shows when a deploy started, and whether it worked or failed.
+- **Settings work better on a phone**: the tabs scroll on their own, and windows dim the page behind them instead of turning it black.
+
+### 🐛 Fixes
+- **Traefik mode tells you when Traefik is missing**: a deploy now stops and links to the setup guide, instead of giving you an address that does not open.
+- **No double deploys**: the same app can no longer be deployed twice at the same moment.
+
+### 🔒 Security
+- Only the person who started a deploy, and admins, can see its progress and output. Before, anyone signed in could.
+- Passwords and keys are hidden in deploy output and error messages.
+
+### 🔧 Good to know
+- **The old terminal menu is gone**: it no longer worked. Apps install from the dashboard, and updating removes the `homelabarr-cli` command. A Traefik you already run is left alone.
+- The images now include the licenses of HomelabARR, the app catalog and Docker Compose.
+
 ## [v2.9.0] - December 31, 2026
 
 ### ✨ New
