@@ -1,0 +1,17 @@
+[Unit]
+Description=HomelabARR
+Documentation=https://wiki.homelabarr.com
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# The first start downloads the images, which takes as long as it takes.
+TimeoutStartSec=infinity
+ExecStart=/usr/bin/homelabarr start --boot
+# No network yet, or a registry with a bad minute.
+Restart=on-failure
+RestartSec=5min
+
+[Install]
+WantedBy=multi-user.target

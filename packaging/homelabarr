@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# The homelabarr command of the .deb and .rpm packages. The package itself owns nothing below
+# the folder with your keys, settings and apps, so removing it can never take them along.
+set -euo pipefail
+
+SHARE=/usr/share/homelabarr
+CONF=/etc/homelabarr.conf
+# shellcheck disable=SC2034  # read by install-remote.sh
+HOMELABARR_LIBRARY=1
+# shellcheck source=../install-remote.sh
+. "$SHARE/install-remote.sh"
+SCRIPTS=$SHARE/scripts
+VERSION=$(<"$SHARE/version")
+
+fail() { printf '\nHomelabARR: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<EOF
+HomelabARR $VERSION
+
+  sudo homelabarr status         is it running, and where
+  sudo homelabarr start          start it, or try a version again that failed
+  sudo homelabarr stop           stop it. Your apps keep running
+  sudo homelabarr logs           what the server says
+  sudo homelabarr restore FILE   put back a copy of your data from the backups folder
+  sudo homelabarr delete-data    delete your accounts, keys and settings. It asks first
+
+It updates with the rest of your system.
+EOF
+}
+
+need_docker() {
+  command -v docker >/dev/null || fail "it needs Docker. See https://docs.docker.com/engine/install/"
+  docker compose version >/dev/null 2>&1 || fail "it needs Docker Compose version 2 or newer. See https://docs.docker.com/compose/install/linux/"
+  docker info >/dev/null 2>&1 || systemctl enable --now docker >/dev/null 2>&1 || true
+  docker info >/dev/null 2>&1 || fail "Docker is not running. Start it with: sudo systemctl start docker"
+}
+
+label() { docker inspect -f "{{index .Config.Labels \"com.docker.compose.project$1\"}}" homelabarr-backend 2>/dev/null || true; }
+
+# An install that is already here keeps its folder. What is found is written down once.
+find_folder() {
+  if [[ ! -f $CONF ]]; then
+    local dir project
+    dir=$(label .working_dir) project=$(label '')
+    if [[ -z $dir || ! -d $dir ]]; then
+      project=homelabarr
+      if [[ -d /opt/homelabarr/secrets ]]; then dir=/opt/homelabarr; else dir=/var/lib/homelabarr; fi
+    fi
+    {
+      echo "# Where the keys, settings and own apps of HomelabARR are, and the name Docker knows it by."
+      printf 'HOMELABARR_DIR=%q\nHOMELABARR_PROJECT=%q\n' "$dir" "$project"
+    } >"$CONF"
+  fi
+  # shellcheck disable=SC1090
+  . "$CONF"
+  INSTALL_DIR=$HOMELABARR_DIR
+  [[ -d $INSTALL_DIR ]] || install -d -m 755 "$INSTALL_DIR"
+  cd "$INSTALL_DIR"
+}
+
+# The package decides the version, also when .env names another one.
+compose_with() {
+  local file=$1; shift
+  CLI_BRIDGE_HOST_PATH=$INSTALL_DIR HOMELABARR_VERSION=$VERSION \
+    docker compose -p "$HOMELABARR_PROJECT" --project-directory "$INSTALL_DIR" --env-file "$INSTALL_DIR/.env" -f "$file" "$@"
+}
+compose() { compose_with "$SHARE/homelabarr.yml" "$@"; }
+
+# These images never change, so one that is here does not need the network.
+have_images() {
+  local image
+  for image in $(compose config --images); do docker image inspect "$image" >/dev/null 2>&1 || return 1; done
+}
+
+# Without this, starting up with no internet would look like a version that does not work.
+eval "$(declare -f download | sed '1s/^download/download_images/')"
+download() { have_images || download_images; }
+
+image_of() { docker inspect -f '{{.Image}}' "homelabarr-$1" 2>/dev/null || true; }
+
+put_back() {
+  local file=$1 image=$2
+  tar -tzf "$file" >/dev/null || fail "$file is damaged. Nothing was changed."
+  docker stop homelabarr-backend >/dev/null 2>&1 || true
+  docker run --rm -i --user 0 --network none --entrypoint sh -v homelabarr-data:/to/homelabarr-data \
+    -v homelabarr-config:/to/homelabarr-config -v homelabarr-activity:/to/homelabarr-activity "$image" \
+    -c 'find /to/homelabarr-data /to/homelabarr-config /to/homelabarr-activity -mindepth 1 -delete && tar -xzf - -C /to' <"$file"
+}
+
+# The new version did not start: the old images, with the data as it was, run again.
+go_back() {
+  local front=$1 back=$2 mark=$3 file copy
+  step "$VERSION did not start. Going back to the version you had"
+  file=$SHARE/homelabarr.yml
+  [[ ! -f homelabarr.yml ]] || file=$INSTALL_DIR/homelabarr.yml
+  [[ ! -f backups/running.yml ]] || file=$INSTALL_DIR/backups/running.yml
+  copy=$(find backups -name 'before-update-*.tar.gz' -newer "$mark" | sort | tail -n 1)
+  compose down >/dev/null 2>&1 || true
+  [[ -z $copy ]] || put_back "$copy" "$back"
+  printf 'services:\n  frontend: {image: "%s"}\n  backend: {image: "%s"}\n' "$front" "$back" >backups/previous.yml
+  compose_with "$file" -f "$INSTALL_DIR/backups/previous.yml" up -d --quiet-pull
+  echo "$VERSION" >backups/failed
+}
+
+# --boot is how the system starts it: it leaves a version alone that failed before.
+start() {
+  need_docker
+  find_folder
+  if [[ ${1:-} == --boot && -f backups/failed && $(<backups/failed) == "$VERSION" ]]; then
+    echo "$VERSION failed to start earlier, so the version before it keeps running. To try again: sudo homelabarr start"
+    return
+  fi
+  local owner front back mark
+  owner=$(stat -c %U "$INSTALL_DIR")
+  # New keys next to old data would lock that data for good.
+  if [[ ! -e secrets/jwt_key_current ]] && ! grep -qs '_FILE=' .env && [[ -z $(image_of backend) ]] && docker volume inspect homelabarr-data >/dev/null 2>&1; then
+    fail "there is data from an earlier install, but its keys are not in $INSTALL_DIR/secrets. Put that folder back, then run: sudo homelabarr start"
+  fi
+  install -d -o "$owner" -g "$(stat -c %G "$INSTALL_DIR")" apps apps/myapps
+  install -d -m 700 backups
+  front=$(image_of frontend) back=$(image_of backend)
+  set_up "$owner"
+  # On SELinux systems the server may only read folders that are marked for containers.
+  bash "$SCRIPTS/install-selinux.sh" "$INSTALL_DIR"
+  if grep -qs '^HOMELABARR_VERSION=' .env; then
+    echo "HOMELABARR_VERSION in $INSTALL_DIR/.env is not used: the package runs $VERSION. For another version, install that version of the package."
+  fi
+  download
+  mark=$(mktemp)
+  # In the background, so that one failing step ends it; inside an if it would carry on.
+  launch &
+  if wait $!; then
+    rm -f "$mark" backups/failed backups/previous.yml
+    cp "$SHARE/homelabarr.yml" backups/running.yml
+    return
+  fi
+  if [[ -n $back && $back != "$(docker image inspect -f '{{.Id}}' "ghcr.io/imogenlabs/homelabarr-backend:$VERSION")" ]]; then
+    go_back "$front" "$back" "$mark"
+    rm -f "$mark"
+    fail "$VERSION did not start, so the version you had is running again, with your data. Please tell us: https://github.com/imogenlabs/homelabarr-ce/issues"
+  fi
+  rm -f "$mark"
+  exit 1
+}
+
+status() {
+  local unit health
+  unit=$(systemctl show -p ActiveState --value homelabarr 2>/dev/null || true)
+  if [[ $unit == activating ]]; then
+    echo "HomelabARR is being set up. The first download can take a few minutes."
+    echo "Now: $(journalctl -u homelabarr -n 20 -o cat 2>/dev/null | grep '^==>' | tail -n 1 | cut -c5- || true)"
+    return
+  fi
+  need_docker
+  health=$(docker inspect -f '{{.State.Health.Status}}' homelabarr-backend 2>/dev/null || true)
+  if [[ -z $health || ! -f $CONF ]]; then
+    echo "HomelabARR is not running. Its last messages:"
+    journalctl -u homelabarr -n 15 -o cat 2>/dev/null || true
+    echo "To try again: sudo homelabarr start"
+    return 1
+  fi
+  find_folder
+  local running; running=$(docker inspect -f '{{.Config.Image}}' homelabarr-backend)
+  cat <<EOF
+HomelabARR is running ($health).
+
+  Open:            $(compose config | sed -n 's/^ *CORS_ORIGIN: *//p' | tr -d "\"'")
+  Username:        admin
+  First password:  sudo cat $INSTALL_DIR/secrets/default_admin_password
+  Settings:        $INSTALL_DIR/.env (then: sudo homelabarr start)
+  Your own apps:   $INSTALL_DIR/apps/myapps
+EOF
+  [[ $running == *":$VERSION" ]] || echo "
+It still runs the version before $VERSION, which did not start. To try again: sudo homelabarr start"
+}
+
+restore() {
+  [[ -n ${1:-} ]] || fail "which one? Your copies are in the backups folder: sudo homelabarr status shows where."
+  local file; file=$(realpath -e "$1") || fail "$1 is not there."
+  need_docker
+  find_folder
+  put_back "$file" "$(image_of backend)"
+  docker start homelabarr-backend >/dev/null
+  echo "Your data is as it was in $file."
+}
+
+delete_data() {
+  need_docker
+  find_folder
+  local answer name
+  cat <<EOF
+This deletes, for good:
+  - every HomelabARR account, setting and the activity log
+  - the keys and settings in $INSTALL_DIR, and the copies in its backups folder
+Your apps, their files and $INSTALL_DIR/apps/myapps stay.
+EOF
+  read -r -p 'Type "delete" to go on: ' answer
+  [[ $answer == delete ]] || fail "nothing was deleted."
+  compose down >/dev/null 2>&1 || true
+  for name in data config activity; do docker volume rm "homelabarr-$name" >/dev/null; done
+  for name in secrets backups; do
+    [[ ! -d $name ]] || find "$INSTALL_DIR/$name" -maxdepth 1 -type f -delete
+  done
+  rm -f .env "$CONF"
+  echo "Deleted."
+}
+
+case ${1:-} in
+start | stop | status | logs | restore | delete-data) [[ $EUID -eq 0 ]] || fail "put sudo in front: sudo homelabarr $*" ;;
+esac
+case ${1:-} in
+start) start "${2:-}" ;;
+stop) need_docker; find_folder; compose down ;;
+status) status ;;
+logs) need_docker; docker logs --tail 200 -f homelabarr-backend ;;
+restore) restore "${2:-}" ;;
+delete-data) delete_data ;;
+version | --version) echo "$VERSION" ;;
+*) usage ;;
+esac
