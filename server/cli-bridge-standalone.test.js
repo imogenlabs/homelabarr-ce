@@ -43,7 +43,7 @@ beforeAll(() => {
   process.env.DATA_DIR = path.join(dir, 'data');
   bridge = new CLIBridge();
   vi.spyOn(bridge, 'ensureTraefikRunning').mockResolvedValue();
-  vi.spyOn(bridge, 'ensureAutheliaRunning').mockResolvedValue();
+  vi.spyOn(bridge, 'autheliaWarning').mockResolvedValue(null);
 });
 
 beforeEach(() => {

@@ -137,7 +137,10 @@ main() {
   fi
 
   bash scripts/install-apparmor.sh >/dev/null
-  install -m 755 .installer/homelabber /usr/local/bin/homelabarr-cli
+  # Earlier versions installed a terminal menu that is gone. Only our own file is removed.
+  for tool in /usr/local/bin/homelabarr-cli /usr/bin/homelabarr-cli; do
+    if [[ -f $tool ]] && head -n 5 "$tool" | grep -q 'HomelabARR CLI'; then rm -f "$tool"; fi
+  done
 
   step "Starting HomelabARR (the first download takes a minute or two)"
   download

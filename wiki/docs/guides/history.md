@@ -48,8 +48,7 @@ Sudobox was the right idea at the right time — but it never shipped. The commu
 
 HomelabARR CE is the GUI that actually shipped:
 
-- **A web GUI** — React-based dashboard with a 117+ app catalog. No more editing YAML files or running Ansible playbooks. Browse apps, click Deploy, watch it happen.
-- **A CLI menu system** — interactive terminal interface for users who prefer the command line.
+- **A web GUI** — React-based dashboard with thousands of apps. No more editing YAML files or running Ansible playbooks. Browse apps, click Deploy, watch it happen.
 - **No plugin dependencies** — removed the `local-persist` volume plugin requirement. Everything works with standard Docker out of the box.
 - **Proper CI/CD** — GitHub Actions pipelines, automated Docker image builds, Dependabot updates, CodeQL security scanning.
 - **Comprehensive documentation** — full wiki with migration guides for every major platform (Saltbox, Cloudbox, PGBlitz, Dockserver).

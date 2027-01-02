@@ -417,20 +417,17 @@ export class StreamingCLIBridge {
           deploymentId, 
           'infrastructure', 
           'started', 
-          'Setting up reverse proxy infrastructure...'
+          'Checking that Traefik is running...'
         );
 
         await this.cliBridge.ensureTraefikRunning();
-        
-        if (deploymentMode.type === 'authelia') {
-          await this.cliBridge.ensureAutheliaRunning();
-        }
+        const warning = deploymentMode.type === 'authelia' ? await this.cliBridge.autheliaWarning() : null;
 
         this.progressStream.streamDeploymentStep(
-          deploymentId, 
-          'infrastructure', 
-          'completed', 
-          'Infrastructure setup completed'
+          deploymentId,
+          'infrastructure',
+          warning ? 'warning' : 'completed',
+          warning || 'Traefik is running'
         );
       }
 

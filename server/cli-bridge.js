@@ -100,6 +100,8 @@ export function appProjectName() {
   return path.basename(composeWorkDir()).toLowerCase().replace(/[^a-z0-9_-]/g, '');
 }
 
+const TRAEFIK_GUIDE = 'https://wiki.homelabarr.com/guides/traefik-setup/';
+
 /**
  * CLI Bridge - Connects React frontend to HomelabARR CLI system
  * Reads the app catalogue and deploys its apps with Docker Compose
@@ -172,7 +174,6 @@ export class CLIBridge {
     // (scripts/fetch-catalog.mjs). CATALOG_PATH points somewhere else for development.
     this.catalogPath = process.env.CATALOG_PATH || path.join(this.cliPath, 'catalog');
     this.scriptsPath = path.join(this.cliPath, 'scripts');
-    this.traefik = path.join(this.cliPath, 'traefik');
 
     // Verify CLI installation
     this.verifyCLIInstallation();
@@ -202,17 +203,9 @@ export class CLIBridge {
       throw new Error(`HomelabARR apps directory not found at ${this.appsPath}. Set CLI_BRIDGE_HOST_PATH env var to the CLI repo root.`);
     }
 
-    // Optional paths — warn but don't block startup
-    const optionalPaths = [
-      this.scriptsPath,
-      path.join(this.cliPath, 'install.sh'),
-      path.join(this.cliPath, 'traefik', 'install.sh')
-    ];
-
-    for (const optionalPath of optionalPaths) {
-      if (!fs.existsSync(optionalPath)) {
-        console.warn(`Optional CLI path not found: ${optionalPath}`);
-      }
+    // Optional: warn but don't block startup
+    if (!fs.existsSync(this.scriptsPath)) {
+      console.warn(`Optional CLI path not found: ${this.scriptsPath}`);
     }
   }
 
@@ -305,7 +298,7 @@ export class CLIBridge {
         applications[category] ||= [];
 
         const files = fs.readdirSync(categoryPath)
-          .filter(file => file.endsWith('.yml') && file !== 'install.sh');
+          .filter(file => file.endsWith('.yml'));
 
         for (const file of files) {
           const appPath = path.join(categoryPath, file);
@@ -457,7 +450,6 @@ export class CLIBridge {
    * Deploy application with Traefik integration
    */
   async deployWithTraefik(appPath, config, deployEnv = CLIBridge.trustedDefaults(config, { type: 'traefik' }), { onOutput } = {}) {
-    // Ensure Traefik is installed and running
     await this.ensureTraefikRunning();
 
     // Parse compose so we can inject docker.sock GID for any service that needs it
@@ -930,9 +922,7 @@ export class CLIBridge {
    * Deploy application with Authelia authentication
    */
   async deployWithAuthelia(appPath, config, deployEnv = CLIBridge.trustedDefaults(config, { type: 'authelia' }), { onOutput } = {}) {
-    // Ensure both Traefik and Authelia are running
     await this.ensureTraefikRunning();
-    await this.ensureAutheliaRunning();
 
     // Parse compose so we can inject docker.sock GID for any service that needs it
     const content = fs.readFileSync(appPath, 'utf8');
@@ -1070,73 +1060,46 @@ export class CLIBridge {
   }
 
   /**
-   * Ensure Traefik is running
+   * Stop a Traefik deploy before it starts when nothing would answer for the app.
    */
   async ensureTraefikRunning() {
-    const traefikPath = path.join(this.traefik, 'docker-compose.yml');
-    
-    if (!fs.existsSync(traefikPath)) {
-      // Install Traefik if not present
-      await this.installTraefik();
-    }
-
-    if (!(await this.isContainerRunning('traefik'))) {
-      await this.executeDockerCompose(traefikPath, 'up -d');
-    }
+    const state = await this.containerState('traefik');
+    if (state === 'running') return;
+    throw new Error(state === 'missing'
+      ? `Traefik is not running on this server, so nothing would open at the app's address. Set it up first: ${TRAEFIK_GUIDE}`
+      : 'HomelabARR could not ask Docker whether Traefik is running, so the app was not deployed. Check that Docker is running, then try again.');
   }
 
-  async isContainerRunning(name) {
-    if (!this.dockerManager) {
-      DeploymentLogger.logNetworkActivity(`No Docker manager, treating ${name} as not running`, {
-        level: 'warn',
-        component: 'CLIBridge'
-      });
-      return false;
-    }
+  /**
+   * What to tell someone who asked for the Authelia login when it is not found
+   * here, or null. Only a warning: Authelia may run on another machine.
+   */
+  async autheliaWarning() {
+    const state = await this.containerState('authelia');
+    if (state === 'running') return null;
+    return state === 'missing'
+      ? `Authelia is not running on this server. Unless it runs somewhere else, the app will not open. Set it up: ${TRAEFIK_GUIDE}#adding-authelia-recommended-for-internet-facing-apps`
+      : 'HomelabARR could not ask Docker whether Authelia is running.';
+  }
+
+  /**
+   * 'running', 'missing', or 'unknown' when Docker cannot say. Docker matches
+   * part of a name, so a container called "compose-traefik-1" counts too.
+   */
+  async containerState(name) {
     try {
       const running = await this.dockerManager.executeWithRetry(
         docker => docker.listContainers({ filters: { status: ['running'], name: [name] } }),
         `check ${name} is running`
       );
-      return running.length > 0;
+      return running.length > 0 ? 'running' : 'missing';
     } catch (error) {
       DeploymentLogger.logNetworkActivity(`Could not check whether ${name} is running: ${error.message}`, {
         level: 'warn',
         component: 'CLIBridge'
       });
-      return false;
+      return 'unknown';
     }
-  }
-
-  /**
-   * Ensure Authelia is running
-   */
-  async ensureAutheliaRunning() {
-    if (await this.isContainerRunning('authelia')) return;
-    const autheliaPath = path.join(this.traefik, 'authelia', 'docker-compose.yml');
-    if (fs.existsSync(autheliaPath)) {
-      await this.executeDockerCompose(autheliaPath, 'up -d');
-    }
-  }
-
-  /**
-   * Install Traefik using CLI installer
-   */
-  async installTraefik() {
-    return new Promise((resolve, reject) => {
-      const installer = spawn('bash', [path.join(this.traefik, 'install.sh')], {
-        cwd: this.cliPath,
-        stdio: ['pipe', 'pipe', 'pipe']
-      });
-
-      installer.on('close', (code) => {
-        if (code === 0) {
-          resolve();
-        } else {
-          reject(new Error(`Traefik installation failed with exit code ${code}`));
-        }
-      });
-    });
   }
 
   /**

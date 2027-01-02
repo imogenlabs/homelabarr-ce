@@ -34,7 +34,7 @@ const deploy = async (method, listContainers) => {
   const docker = { listContainers: vi.fn(listContainers) };
   const bridge = new CLIBridge({ executeWithRetry: operation => operation(docker) });
   vi.spyOn(bridge, 'ensureTraefikRunning').mockResolvedValue();
-  vi.spyOn(bridge, 'ensureAutheliaRunning').mockResolvedValue();
+  vi.spyOn(bridge, 'autheliaWarning').mockResolvedValue(null);
   await bridge[method](appPath, { domain: 'home.test' });
   return docker;
 };

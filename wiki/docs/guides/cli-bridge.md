@@ -108,7 +108,7 @@ services:
       - traefik.http.services.radarr-svc.loadbalancer.server.port=7878
 ```
 
-Catalog templates name their Traefik certificate resolver `cloudflare`. HomelabARR's Traefik defines `cloudflare` alongside its own `dns-cloudflare`: same Cloudflare account, same `acme.json`. See [Traefik Setup](traefik-setup.md).
+Catalog templates name their Traefik certificate resolver `cloudflare`. The [Traefik guide](traefik-setup.md) sets up that resolver. If your own Traefik calls it something else, add one named `cloudflare`.
 
 ### Available Variables
 

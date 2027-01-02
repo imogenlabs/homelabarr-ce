@@ -487,7 +487,6 @@ jobs:
           echo "curl -o homelabarr.yml https://raw.githubusercontent.com/${{ github.repository }}/main/homelabarr.yml"
           echo ""
           echo "# Configure environment"
-          echo "export CLI_BRIDGE_HOST_PATH=/path/to/your/homelabarr-cli"
           echo "export DOCKER_GID=\$(getent group docker | cut -d: -f3)"
           echo "export CORS_ORIGIN=https://your-domain.com"
           echo "export JWT_SECRET=\$(openssl rand -base64 32)"
