@@ -1,0 +1,35 @@
+# One recipe for the .deb and the .rpm. Build it with packaging/build.sh.
+name: homelabarr
+arch: all
+platform: linux
+version: ${PKG_VERSION}
+release: ${PKG_RELEASE}
+section: admin
+priority: optional
+maintainer: Imogen Labs <security@imogenlabs.ai>
+vendor: Imogen Labs
+homepage: https://homelabarr.com
+license: MIT
+description: |
+  Dashboard for self-hosted apps
+  Pick from thousands of apps, such as Plex, Jellyfin and Home Assistant, and
+  run them with Docker from your browser.
+contents:
+  - {src: packaging/homelabarr, dst: /usr/bin/homelabarr, file_info: {mode: 0755}}
+  - {src: packaging/homelabarr.service, dst: /usr/lib/systemd/system/homelabarr.service}
+  - {src: homelabarr.yml, dst: /usr/share/homelabarr/homelabarr.yml}
+  - {src: install-remote.sh, dst: /usr/share/homelabarr/install-remote.sh, file_info: {mode: 0644}}
+  - {src: scripts/init-secrets.sh, dst: /usr/share/homelabarr/scripts/init-secrets.sh}
+  - {src: scripts/install-apparmor.sh, dst: /usr/share/homelabarr/scripts/install-apparmor.sh}
+  - {src: scripts/install-selinux.sh, dst: /usr/share/homelabarr/scripts/install-selinux.sh}
+  - {src: packaging/dist/version, dst: /usr/share/homelabarr/version, file_info: {mode: 0644}}
+  - {src: LICENSE, dst: /usr/share/doc/homelabarr/LICENSE, packager: rpm}
+  - {src: LICENSE, dst: /usr/share/doc/homelabarr/copyright, packager: deb}
+scripts:
+  postinstall: packaging/after-install.sh
+  preremove: packaging/before-remove.sh
+overrides:
+  deb:
+    depends: [bash, curl, openssl, acl, 'docker-ce | docker.io', 'docker-ce-cli | docker-cli | docker.io', 'docker-compose-plugin | docker-compose-v2 | docker-compose (>= 2)']
+  rpm:
+    depends: [bash, curl, openssl, acl, '(docker-ce or moby-engine or docker)', '(docker-compose-plugin or docker-compose)']

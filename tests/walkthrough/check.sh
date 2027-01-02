@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # What a customer has after following the instructions: the dashboard opens at this machine's
 # address, the printed password signs in and stays signed in, and an app can be deployed and opened.
-# Usage: check.sh [--no-deploy]
+# Usage: check.sh [--no-deploy]     HOMELABARR_DIR=... for an install that is not in /opt/homelabarr
 set -uo pipefail
-ip=$(hostname -I | awk '{print $1}')
+home=${HOMELABARR_DIR:-/opt/homelabarr}
+ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
 port=$(sudo docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{.HostPort}}{{end}}' homelabarr-frontend); base=http://$ip:${port:-8084}
 bad() { echo "CHECK FAILED: $*"; sudo docker ps -a; sudo docker logs --tail 30 homelabarr-backend 2>&1
   echo "blocked by AppArmor:"; sudo journalctl -k --no-pager | grep 'apparmor="DENIED"' | grep -oE '(profile|name|requested_mask)="[^"]*"' | paste - - - | sort | uniq -c | sort -rn | head -20; exit 1; }
@@ -12,7 +13,7 @@ for _ in $(seq 60); do curl -fsS -m 5 -o /dev/null "$base/" 2>/dev/null && break
 curl -fsS -m 5 "$base/" | grep -qi homelabarr || bad "the dashboard does not open at $base"
 echo "ok: the dashboard opens at $base"
 
-password=$(sudo cat /opt/homelabarr/secrets/default_admin_password)
+password=$(sudo cat "$home/secrets/default_admin_password")
 jar=$(mktemp)
 for _ in $(seq 20); do
   code=$(printf '{"username":"admin","password":"%s"}' "$password" | curl -s -o /dev/null -w '%{http_code}' -c "$jar" \
@@ -45,7 +46,8 @@ app = re.search(r'^```yaml\n# (\S+)\n(.*?)^```', page, re.M | re.S)
 open('my-app.path', 'w').write(app.group(1))
 open('my-app.yml', 'w').write(app.group(2).replace('my-image:latest', 'corentinth/it-tools:latest').replace('9000:9000', '9000:80'))
 PY
-cp my-app.yml "$(cat my-app.path)" || bad "an ordinary user cannot add their own app"
+path=$(cat my-app.path)
+if [[ $home == /opt/homelabarr ]]; then cp my-app.yml "$path"; else sudo cp my-app.yml "${path/#\/opt\/homelabarr/$home}"; fi || bad "an ordinary user cannot add their own app"
 sudo docker restart homelabarr-backend >/dev/null
 for _ in $(seq 30); do curl -s -b "$jar" "$base/api/applications" | grep -q '"id":"myapps-my-app"' && break; sleep 3; done
 curl -s -b "$jar" "$base/api/applications" | grep -q '"id":"myapps-my-app"' || bad "an app in apps/myapps does not show up"

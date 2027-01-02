@@ -1,0 +1,82 @@
+name: Packages
+
+# Builds the .deb and .rpm, and follows each through its whole life on a brand-new machine.
+on:
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'tests/packages/**'
+      - 'tests/walkthrough/**'
+      - 'install-remote.sh'
+      - 'homelabarr.yml'
+      - 'scripts/init-secrets.sh'
+      - 'scripts/install-*.sh'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build 2.9.0, 2.10.0 and one that does not work
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          for version in 2.9.0 2.10.0 9.9.9; do PATH="$(go env GOPATH)/bin:$PATH" packaging/build.sh "$version"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: packages
+          path: packaging/dist/homelabarr*
+
+  life:
+    name: ${{ matrix.os }}, ${{ matrix.way }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: Ubuntu 22.04, way: fresh, image: 'https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img', first: 'sudo apt-get update -qq'}
+          - {os: Ubuntu 24.04, way: fresh, image: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img', first: 'sudo apt-get update -qq'}
+          - {os: Ubuntu 26.04, way: fresh, image: 'https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img', first: 'sudo apt-get update -qq'}
+          - {os: Debian 12, way: fresh, image: 'https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2', first: 'sudo apt-get update -qq && sudo apt-get install -y -qq ca-certificates curl && sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" | sudo tee /etc/apt/sources.list.d/docker.list && sudo apt-get update -qq'}
+          - {os: Debian 13, way: fresh, image: 'https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2', first: 'sudo apt-get update -qq'}
+          - {os: Fedora, way: fresh, image: 'fedora', first: 'true'}
+          - {os: Rocky Linux 10, way: fresh, image: 'https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2', first: 'sudo dnf install -y -q dnf-plugins-core && sudo dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo'}
+          - {os: openSUSE Leap, way: fresh, image: 'https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2', first: 'sudo zypper -n -q install python3'}
+          - {os: openSUSE Tumbleweed, way: fresh, image: 'https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2', first: 'sudo zypper -n -q install python3'}
+          - {os: Ubuntu 24.04, way: adopt, image: 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img', first: 'sudo apt-get update -qq'}
+          - {os: Fedora, way: adopt, image: 'fedora', first: 'true'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: packages
+          path: pkg
+      - name: Start a brand-new machine
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils >/dev/null
+          if [ "$IMAGE" = fedora ]; then
+            IMAGE=$(curl -fsSL https://fedoraproject.org/releases.json | jq -r '[.[]|select(.variant=="Cloud" and .arch=="x86_64" and (.link|test("Generic.*qcow2$")) and (.version|test("^[0-9]+$")))]|sort_by(.version|tonumber)|last.link')
+          fi
+          tests/walkthrough/vm.sh boot "$IMAGE"
+      - name: What its page says to do first
+        env:
+          FIRST: ${{ matrix.first }}
+        run: tests/walkthrough/vm.sh ssh "$FIRST"
+      - name: Install, update, break, go back, remove, install again
+        run: |
+          tar -cz pkg install-remote.sh tests wiki/docs/guides | tests/walkthrough/vm.sh ssh 'tar -xz'
+          tests/walkthrough/vm.sh ssh 'bash tests/packages/life.sh ${{ matrix.way }}'
+      - name: Restart the machine
+        run: |
+          tests/walkthrough/vm.sh reboot
+          tests/walkthrough/vm.sh ssh '. /etc/homelabarr.conf; HOMELABARR_DIR=$HOMELABARR_DIR bash tests/walkthrough/check.sh --no-deploy'
