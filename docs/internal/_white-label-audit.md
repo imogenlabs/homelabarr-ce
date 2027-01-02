@@ -6,13 +6,13 @@
 > Do not edit by hand — your changes will be overwritten. See the companion
 > [White-Label & Forking guide](white-label.md) for the narrative walkthrough.
 
-**Total brand references found:** 1669
+**Total brand references found:** 1648
 
 ---
 
 ## User-facing UI (`src/`, `index.html`)
 
-**23 references**
+**25 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -22,6 +22,7 @@
 | `src/App.tsx` | 1 x | `            <a href="https://discord.gg/Pc7mXX786x" target="_blank" rel="noopener noreferrer" className="hover:text-fore` |
 | `src/App.tsx` | 1 x | `            <a href="https://github.com/imogenlabs/homelabarr-ce" target="_blank" rel="noopener noreferrer" className="h` |
 | `src/App.tsx` | 1 x | `            <a href="https://wiki.homelabarr.com" target="_blank" rel="noopener noreferrer" className="hover:text-foregr` |
+| `src/components/EnhancedMountOnboarding.tsx` | 1 x | `                    <a className="underline underline-offset-4" href="https://wiki.homelabarr.com/guides/traefik-setup/"` |
 | `src/components/EnhancedMountOnboarding.tsx` | 1 x | `      helpUrl: 'https://docs.homelabarr.com/installation/authelia'` |
 | `src/components/EnhancedMountOnboarding.tsx` | 1 x | `      helpUrl: 'https://docs.homelabarr.com/installation/traefik'` |
 | `src/components/EnhancedMountOnboarding.tsx` | 1 x | `      helpUrl: 'https://docs.homelabarr.com/setup/domain'` |
@@ -31,6 +32,7 @@
 | `src/components/HelpModal.tsx` | 1 x | `                  { label: "Wiki & Docs", href: "https://wiki.homelabarr.com", desc: "Full documentation" },` |
 | `src/components/LoginScreen.tsx` | 1 x | `          <a className="underline underline-offset-4 hover:text-foreground" href="https://github.com/imogenlabs/homelaba` |
 | `src/components/TwoFactorSettings.tsx` | 1 x | `            <a href={'data:text/plain;charset=utf-8,${encodeURIComponent('HomelabARR backup codes\n\n${text}\n')}'} down` |
+| `src/components/UsageDataSettings.tsx` | 1 x | `const PRIVACY_URL = 'https://github.com/imogenlabs/homelabarr-ce/blob/main/PRIVACY.md';` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-uploader': Zap,` |
 | `src/data/app-metadata.ts` | 1 x | `  'homelabarr-web-interface': LayoutDashboard,` |
 | `src/data/popular.ts` | 1 x | `// lead the public App Store on homelabarr.com, and every one is installed for real by` |
@@ -42,7 +44,7 @@
 
 ## Backend & server (`server/`, `docker-entrypoint.sh`)
 
-**39 references**
+**44 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -53,7 +55,9 @@
 | `server/auth.js` | 1 x | `  return Buffer.from(hkdfSync('sha256', current, Buffer.alloc(0), 'homelabarr-api-key-hmac/v1', 32)).toString('hex');` |
 | `server/auth.js` | 1 x | `const DUMMY_PASSWORD_HASH = bcrypt.hashSync('homelabarr-timing-equalizer', BCRYPT_COST);` |
 | `server/cli-bridge-exec.test.js` | 1 x | `// homelabarr.yml runs the backend read-only with only /app/data,` |
+| `server/cli-bridge-running-checks.test.js` | 1 x | `const GUIDE = 'https://wiki.homelabarr.com/guides/traefik-setup/';` |
 | `server/cli-bridge.js` | 1 x | ` * homelabarr.yml runs the backend with a read-only root, /app/server/data` |
+| `server/cli-bridge.js` | 1 x | `const TRAEFIK_GUIDE = 'https://wiki.homelabarr.com/guides/traefik-setup/';` |
 | `server/db.js` | 1 x | `const DB_PATH = process.env.DB_PATH \|\| path.join(process.env.DATA_DIR \|\| path.join(process.cwd(), 'data'), 'homelaba` |
 | `server/disable-mfa.js` | 1 x | `//   sudo docker exec homelabarr-backend node server/disable-mfa.js USERNAME` |
 | `server/email.test.js` | 1 x | `      from: 'noreply@homelabarr.com',` |
@@ -70,6 +74,9 @@
 | `server/progress-stream.test.js` | 1 x | `    mgr.addClient('ok', ok, fakeReq({ origin: 'https://demo.homelabarr.com' }));` |
 | `server/regression/install-download-retry.regression.test.js` | 1 x | `  expect(read('homelabarr.yml')).toMatch(/image: ghcr\.io\/linuxserver\/socket-proxy:[\d.]+@sha256:[0-9a-f]{64}/);` |
 | `server/regression/plain-http-switch.regression.test.js` | 1 x | `    const compose = fs.readFileSync(path.join(root, 'homelabarr.yml'), 'utf8');` |
+| `server/regression/release-tags.regression.test.js` | 1 x | `      'imogenlabs/homelabarr-backend:${HOMELABARR_VERSION:-latest}',` |
+| `server/regression/release-tags.regression.test.js` | 1 x | `      'imogenlabs/homelabarr-frontend:${HOMELABARR_VERSION:-latest}',` |
+| `server/regression/release-tags.regression.test.js` | 1 x | `    expect(read('homelabarr.yml').match(/imogenlabs\/homelabarr-\w+:\S+/g)).toEqual([` |
 | `server/regression/root-start.regression.test.js` | 1 x | `    const mounted = [...read('homelabarr.yml').matchAll(/^\s+- homelabarr-[a-z]+:(\/app\/[^\s:]+)/gm)]` |
 | `server/regression/root-start.regression.test.js` | 1 x | `  it('fixes ownership of every data volume homelabarr.yml mounts into the backend', () => {` |
 | `server/regression/root-start.regression.test.js` | 1 x | `// else runs, and the folders it fixes are the ones homelabarr.yml mounts.` |
@@ -87,7 +94,7 @@
 
 ## Docker (`Dockerfile*`, `homelabarr.yml`)
 
-**62 references**
+**63 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -116,6 +123,7 @@
 | `Dockerfile` | 1 x | `COPY --chown=homelabarr:homelabarr public/icons /usr/share/nginx/html/icons` |
 | `Dockerfile` | 1 x | `COPY --chown=homelabarr:homelabarr public/mascot-2x.webp /usr/share/nginx/html/mascot-2x.webp` |
 | `Dockerfile` | 1 x | `COPY --chown=homelabarr:homelabarr public/mascot.webp /usr/share/nginx/html/mascot.webp` |
+| `Dockerfile` | 1 x | `COPY LICENSE /usr/share/licenses/homelabarr/LICENSE` |
 | `Dockerfile` | 1 x | `LABEL io.homelabarr.security.contact="https://github.com/imogenlabs/homelabarr-ce/security/policy"` |
 | `Dockerfile` | 1 x | `LABEL org.opencontainers.image.documentation="https://github.com/imogenlabs/homelabarr-ce/blob/main/README.md"` |
 | `Dockerfile` | 1 x | `LABEL org.opencontainers.image.source="https://github.com/imogenlabs/homelabarr-ce"` |
@@ -135,8 +143,8 @@
 | `homelabarr.yml` | 1 x | `    container_name: homelabarr-backend` |
 | `homelabarr.yml` | 1 x | `    container_name: homelabarr-frontend` |
 | `homelabarr.yml` | 1 x | `    container_name: homelabarr-socket-proxy` |
-| `homelabarr.yml` | 1 x | `    image: ghcr.io/imogenlabs/homelabarr-backend:latest` |
-| `homelabarr.yml` | 1 x | `    image: ghcr.io/imogenlabs/homelabarr-frontend:latest` |
+| `homelabarr.yml` | 1 x | `    image: ghcr.io/imogenlabs/homelabarr-backend:${HOMELABARR_VERSION:-latest}` |
+| `homelabarr.yml` | 1 x | `    image: ghcr.io/imogenlabs/homelabarr-frontend:${HOMELABARR_VERSION:-latest}` |
 | `homelabarr.yml` | 1 x | `    name: homelabarr` |
 | `homelabarr.yml` | 1 x | `    name: homelabarr-activity` |
 | `homelabarr.yml` | 1 x | `    name: homelabarr-config` |
@@ -154,7 +162,7 @@
 
 ## CI/CD workflows (`.github/workflows/`)
 
-**66 references**
+**61 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -167,12 +175,7 @@
 | `.github/workflows/deploy-drift.yml` | 1 x | `                  body: 'Deploy drift detected for release ${releaseTag}.\n\n${summary}\n\nDeploy the pinned release dig` |
 | `.github/workflows/deploy-drift.yml` | 1 x | `            const LIVE_URL = 'https://demo.homelabarr.com/';` |
 | `.github/workflows/docker-build-push.yml` | 2 x | `          --certificate-identity-regexp 'https://github.com/imogenlabs/homelabarr-ce/.github/workflows/' \` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `          echo "curl -o homelabarr.yml https://raw.githubusercontent.com/${{ github.repository }}/main/homelabarr.yml"` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `          echo "docker-compose -f homelabarr.yml up -d"` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `          echo "export CLI_BRIDGE_HOST_PATH=/path/to/your/homelabarr-cli"` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `        # Update homelabarr.yml with latest image tags` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `        sed -i 's\|ghcr.io/.*/homelabarr-backend:.*\|${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.BACKEND_IMAGE_NAME` |
-| `.github/workflows/docker-build-push.yml` | 1 x | `        sed -i 's\|ghcr.io/.*/homelabarr-frontend:.*\|${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.FRONTEND_IMAGE_NA` |
+| `.github/workflows/docker-build-push.yml` | 1 x | `          echo "To install or update: https://wiki.homelabarr.com/guides/quick-start/"` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `  # Docker Hub namespace stays smashingtags: that's where the existing repos,` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `  # to BOTH GHCR (imogenlabs) and Docker Hub (smashingtags) — Docker Hub is the` |
 | `.github/workflows/docker-build-push.yml` | 1 x | `  BACKEND_IMAGE_NAME: homelabarr-backend` |
@@ -216,9 +219,9 @@
 | `.github/workflows/walkthrough.yml` | 1 x | `            printf "[url \"file:///srv/homelabarr-ce.git\"]\n\tinsteadOf = https://github.com/imogenlabs/homelabarr-ce.g` |
 | `.github/workflows/walkthrough.yml` | 1 x | `          docker build -q -f Dockerfile.backend -t ghcr.io/imogenlabs/homelabarr-backend:latest .` |
 | `.github/workflows/walkthrough.yml` | 1 x | `          docker save ghcr.io/imogenlabs/homelabarr-backend:latest \| gzip -1 \| tests/walkthrough/vm.sh ssh 'gunzip \| ` |
-| `.github/workflows/walkthrough.yml` | 1 x | `          git checkout -q -B main && git clone -q --bare --single-branch --branch main . homelabarr-ce.git` |
+| `.github/workflows/walkthrough.yml` | 1 x | `          git checkout -q -B main && git tag v99.0.0 && git clone -q --bare --single-branch --branch main . homelabarr-c` |
 | `.github/workflows/walkthrough.yml` | 1 x | `          sed -i 's#https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/#file:///srv/#' steps/*.sh update/*.` |
-| `.github/workflows/walkthrough.yml` | 1 x | `          tar -czf send.tgz homelabarr-ce.git install-remote.sh steps update backup restore tests/walkthrough wiki/docs/` |
+| `.github/workflows/walkthrough.yml` | 1 x | `          tar -czf send.tgz homelabarr-ce.git install-remote.sh steps update back backup restore tests/walkthrough wiki/` |
 | `.github/workflows/walkthrough.yml` | 1 x | `          tests/walkthrough/vm.sh ssh 'cat > send.tgz && tar -xzf send.tgz && sudo mv homelabarr-ce.git install-remote.s` |
 | `.github/workflows/walkthrough.yml` | 1 x | `          tests/walkthrough/vm.sh ssh 'sudo cat /opt/homelabarr/secrets/default_admin_password /opt/homelabarr/.env \| s` |
 | `.github/workflows/walkthrough.yml` | 1 x | `          tests/walkthrough/vm.sh ssh 'sudo cat /opt/homelabarr/secrets/default_admin_password /opt/homelabarr/.env \| s` |
@@ -237,10 +240,11 @@
 
 ## Install & utility scripts
 
-**84 references**
+**80 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
+| `install-remote.sh` | 1 x | `      -v homelabarr-config:/from/homelabarr-config:ro -v homelabarr-activity:/from/homelabarr-activity:ro "$new" -czf - ` |
 | `install-remote.sh` | 1 x | `      docker compose -f homelabarr.yml ps >&2` |
 | `install-remote.sh` | 1 x | `      docker logs --tail 20 homelabarr-backend >&2 \|\| true` |
 | `install-remote.sh` | 1 x | `      done < <(docker inspect -f '{{range .Mounts}}{{println .Destination .Source}}{{end}}' homelabarr-backend 2>/dev/nu` |
@@ -249,28 +253,23 @@
 | `install-remote.sh` | 1 x | `    docker compose -f homelabarr.yml pull -q && return` |
 | `install-remote.sh` | 1 x | `    port=${port:-$(docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{if and .HostIp (ne .HostIp ` |
 | `install-remote.sh` | 1 x | `    running=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' homelabarr-backend 2>/dev/null \|\| true)` |
+| `install-remote.sh` | 1 x | `  (umask 077 && docker run --rm --user 0 --network none --entrypoint tar -v homelabarr-data:/from/homelabarr-data:ro \` |
+| `install-remote.sh` | 1 x | `  [[ $old != none ]] \|\| docker volume inspect homelabarr-data >/dev/null 2>&1 \|\| return 0` |
+| `install-remote.sh` | 1 x | `  [[ $old == none ]] \|\| docker stop homelabarr-backend >/dev/null` |
 | `install-remote.sh` | 1 x | `  docker compose -f homelabarr.yml pull -q \|\|` |
 | `install-remote.sh` | 1 x | `  docker compose -f homelabarr.yml up -d --quiet-pull` |
+| `install-remote.sh` | 1 x | `  for tool in /usr/local/bin/homelabarr-cli /usr/bin/homelabarr-cli; do` |
 | `install-remote.sh` | 1 x | `  if [[ -z $(docker ps -q --filter name=homelabarr-frontend) ]] && (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; then` |
-| `install-remote.sh` | 1 x | `  install -m 755 .installer/homelabber /usr/local/bin/homelabarr-cli` |
+| `install-remote.sh` | 1 x | `  new=$(docker image inspect -f '{{.Id}}' "$(docker compose -f homelabarr.yml config --images \| grep homelabarr-backend` |
+| `install-remote.sh` | 1 x | `  old=$(docker inspect -f '{{.Image}}' homelabarr-backend 2>/dev/null) \|\| old=none` |
 | `install-remote.sh` | 1 x | `  settings=$(docker compose -f homelabarr.yml config) \|\| fail "$INSTALL_DIR/.env has a problem. The message above says` |
+| `install-remote.sh` | 1 x | `  trap 'rm -f "$INSTALL_DIR"/backups/unfinished.tar.gz; docker start homelabarr-backend >/dev/null 2>&1 \|\| true' EXIT` |
+| `install-remote.sh` | 1 x | `  unset CORS_ORIGIN FRONTEND_PORT ALLOW_PLAIN_HTTP TZ HOMELABARR_VERSION` |
 | `install-remote.sh` | 1 x | `#   curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh \| sudo bash` |
 | `install-remote.sh` | 1 x | `#   curl ... \| sudo CORS_ORIGIN=https://homelabarr.example.com bash` |
 | `install-remote.sh` | 1 x | `# The setting in homelabarr.yml that says where a secret file is.` |
 | `install-remote.sh` | 1 x | `INSTALL_DIR="/opt/homelabarr"` |
 | `install-remote.sh` | 1 x | `REPO="https://github.com/imogenlabs/homelabarr-ce.git"` |
-| `preinstall/README.md` | 1 x | `**To install HomelabARR, use the [one-line install](https://wiki.homelabarr.com/guides/quick-start/). You do not need an` |
-| `preinstall/README.md` | 1 x | `After it, 'sudo bash install.sh' in '/opt/homelabarr' opens the menu. The menu sets up Traefik with Authelia, and can re` |
-| `preinstall/README.md` | 1 x | `It installs Docker, the older 'docker-compose' command and a few system packages, then creates '/opt/appdata' and gives ` |
-| `preinstall/README.md` | 1 x | `cd /opt/homelabarr/preinstall` |
-| `preinstall/installer/subinstall/lxc.sh` | 1 x | `    $(command -v ansible-playbook) /opt/homelabarr/preinstall/installer/subinstall/lxc.yml 1>/dev/null 2>&1` |
-| `preinstall/installer/subinstall/lxc.sh` | 1 x | `  if [[ ! -f "/home/.lxcstart.sh" ]]; then $(command -v rsync) -aqhv /opt/homelabarr/preinstall/installer/subinstall/lxc` |
-| `preinstall/installer/subinstall/lxc.sh` | 1 x | `  if [[ -f "/home/.lxcstart.sh" ]]; then $(command -v ansible-playbook) /opt/homelabarr/preinstall/installer/subinstall/` |
-| `preinstall/installer/ubuntu.sh` | 1 x | `chown -R 1000:1000 /opt/homelabarr` |
-| `preinstall/installer/ubuntu.sh` | 1 x | `mkdir -p /opt/homelabarr` |
-| `preinstall/templates/local/gpu.sh` | 1 x | `# Author(s):  homelabarr-cli                  #` |
-| `preinstall/templates/local/gpu.sh` | 1 x | `# Docker Maintainer homelabarr-cli            #` |
-| `preinstall/templates/local/gpu.sh` | 1 x | `# Docker owned homelabarr-cli                 #` |
 | `scripts/announce-release.mjs` | 1 x | `  const repo = process.env.GITHUB_REPOSITORY \|\| 'imogenlabs/homelabarr-ce';` |
 | `scripts/announce-release.mjs` | 1 x | `  const tail = '\n\nInstalled with the one-line command? Run it again to update. New here? <https://homelabarr.com>'` |
 | `scripts/announce-release.mjs` | 1 x | `  { id: 'homelabarr', name: 'HomelabARR releases', secret: 'DISCORD_RLS', guild: '1334411584927301682' },` |
@@ -437,7 +436,7 @@
 
 ## Wiki content
 
-**370 references**
+**375 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -462,6 +461,7 @@
 | `wiki/docs/guides/configuration.md` | 1 x | `\| './secrets/' files \| The JWT signing keys, the initial admin password, and the database key are read from files, not` |
 | `wiki/docs/guides/configuration.md` | 1 x | `\| 'ANALYTICS' \| 'on' \| Frontend only. Anonymous usage data (install count, version, page views, masked clicks, deploy` |
 | `wiki/docs/guides/configuration.md` | 1 x | `\| 'CORS_ORIGIN' \| The exact address you open the dashboard at, e.g. 'http://192.0.2.100:8084' or 'https://homelabarr.e` |
+| `wiki/docs/guides/configuration.md` | 1 x | `\| 'HOMELABARR_VERSION' \| 'latest' \| The version to run, such as '2.9.0'. 'latest' is the newest release. See [going b` |
 | `wiki/docs/guides/configuration.md` | 1 x | `\| 'TZ' \| The 'TZ' line in '/opt/homelabarr/.env', or 'UTC' \| The app's timezone, such as 'America/New_York' \|` |
 | `wiki/docs/guides/contributing.md` | 1 x | `**☕ [Support on Ko-fi](https://ko-fi.com/homelabarr)** - Help fund development time, infrastructure costs, and project` |
 | `wiki/docs/guides/contributing.md` | 1 x | `- **Discord**: [HomelabARR Community](https://discord.gg/Pc7mXX786x)` |
@@ -477,26 +477,29 @@
 | `wiki/docs/guides/faq.md` | 1 x | `- **[GitHub Discussions](https://github.com/imogenlabs/homelabarr-ce/discussions)** — questions and feature requests` |
 | `wiki/docs/guides/faq.md` | 1 x | `- **[GitHub Issues](https://github.com/imogenlabs/homelabarr-ce/issues)** — bug reports` |
 | `wiki/docs/guides/faq.md` | 1 x | `- **[homelabarr.com](https://homelabarr.com)** — product page` |
-| `wiki/docs/guides/faq.md` | 1 x | `CE (Community Edition) is 100% free and open source under the MIT license. There's also a paid [HomelabARR Mobile](https` |
+| `wiki/docs/guides/faq.md` | 1 x | `CE (Community Edition) is 100% free and open source. The code is MIT licensed, and the app catalog inside it is Apache-2` |
 | `wiki/docs/guides/faq.md` | 1 x | `Check the backend container logs ('docker logs homelabarr-backend'). The app catalog is built into the backend image at ` |
 | `wiki/docs/guides/faq.md` | 1 x | `If the server has a new address, change 'CORS_ORIGIN' in '/opt/homelabarr/.env' and run the last command again. Then dep` |
 | `wiki/docs/guides/faq.md` | 1 x | `It holds your apps' settings and data, your HomelabARR accounts and keys, and your own app files. Your media in '/mnt/da` |
-| `wiki/docs/guides/faq.md` | 1 x | `It updates HomelabARR in '/opt/homelabarr' and restarts it. Your settings, apps and data are untouched. It also works if` |
+| `wiki/docs/guides/faq.md` | 1 x | `It updates HomelabARR in '/opt/homelabarr' to the newest [release](https://github.com/imogenlabs/homelabarr-ce/releases)` |
 | `wiki/docs/guides/faq.md` | 1 x | `Maybe not. Before v2.6.5, leaving the password empty gave n8n and Flowise the password 'changeme' and aria2 the secret '` |
 | `wiki/docs/guides/faq.md` | 1 x | `No. HomelabARR controls Docker on your server, so anyone who could open it could run anything. If you set 'AUTH_ENABLED=` |
 | `wiki/docs/guides/faq.md` | 1 x | `Or pick another port for HomelabARR. Change both lines in '/opt/homelabarr/.env':` |
+| `wiki/docs/guides/faq.md` | 1 x | `Put the version you want in '/opt/homelabarr/.env', without a 'v', and run the install command again. For example, for 2` |
 | `wiki/docs/guides/faq.md` | 1 x | `Restart HomelabARR ('sudo docker restart homelabarr-backend'), refresh the dashboard, and your app shows up in **My Apps` |
 | `wiki/docs/guides/faq.md` | 1 x | `Restore onto a new server, before you add any apps to it. Install HomelabARR first and put the backup at '/root/homelaba` |
 | `wiki/docs/guides/faq.md` | 1 x | `Run 'bash scripts/init-secrets.sh' in '/opt/homelabarr' first. It creates the secret files the stack mounts, and prints ` |
 | `wiki/docs/guides/faq.md` | 1 x | `Set it in '/opt/homelabarr/.env':` |
 | `wiki/docs/guides/faq.md` | 1 x | `The shipped 'homelabarr.yml' already sets it. This affects you only if you wrote your own compose file or run your own p` |
 | `wiki/docs/guides/faq.md` | 1 x | `The shipped 'homelabarr.yml' reaches Docker through the 'socket-proxy' container at 'tcp://socket-proxy:2375'; the backe` |
+| `wiki/docs/guides/faq.md` | 1 x | `When the version changes, it first saves a copy of HomelabARR's own data (accounts, settings and activity) in '/opt/home` |
 | `wiki/docs/guides/faq.md` | 1 x | `Yes. Create a Docker Compose file in '/opt/homelabarr/apps/myapps/':` |
 | `wiki/docs/guides/faq.md` | 1 x | `You're on a plain 'http://' address and the login cookie is HTTPS-only, so the browser drops it. Serve the dashboard ove` |
 | `wiki/docs/guides/faq.md` | 1 x | `cd /opt/homelabarr` |
 | `wiki/docs/guides/faq.md` | 3 x | `cd /opt/homelabarr && sudo docker compose -f homelabarr.yml up -d` |
-| `wiki/docs/guides/faq.md` | 1 x | `curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh \| sudo bash` |
+| `wiki/docs/guides/faq.md` | 2 x | `curl -fsSL https://raw.githubusercontent.com/imogenlabs/homelabarr-ce/main/install-remote.sh \| sudo bash` |
 | `wiki/docs/guides/faq.md` | 1 x | `docker compose -f homelabarr.yml up -d --force-recreate socket-proxy` |
+| `wiki/docs/guides/faq.md` | 1 x | `echo 'HOMELABARR_VERSION=2.9.0' \| sudo tee -a /opt/homelabarr/.env` |
 | `wiki/docs/guides/faq.md` | 1 x | `sudo docker compose -f homelabarr.yml down --volumes` |
 | `wiki/docs/guides/faq.md` | 1 x | `sudo docker compose -f homelabarr.yml up --no-start` |
 | `wiki/docs/guides/faq.md` | 1 x | `sudo docker compose -f homelabarr.yml up -d` |
@@ -811,7 +814,7 @@
 
 ## Other
 
-**919 references**
+**894 references**
 
 | File | Count | Match |
 | ---- | ----- | ----- |
@@ -820,25 +823,7 @@
 | `.gitleaks.toml` | 1 x | `id = "homelabarr-admin-password"` |
 | `.gitleaks.toml` | 1 x | `id = "homelabarr-jwt-secret"` |
 | `.gitleaks.toml` | 1 x | `title = "homelabarr-ce gitleaks config"` |
-| `.installer/homelabber` | 1 x | `     $(command -v chown) -cR 1000:1000 ${homelabarr} 1>/dev/null 2>&1` |
-| `.installer/homelabber` | 1 x | `     $(command -v rsync) ${homelabarr}/homelabarr-ce/docker.yml $basefolder/$compose -aqhv` |
-| `.installer/homelabber` | 1 x | `   $(command -v cd) ${homelabarr} && $(command -v bash) install.sh` |
-| `.installer/homelabber` | 1 x | `  appfolder="/opt/homelabarr"` |
-| `.installer/homelabber` | 1 x | `  cd /opt/homelabarr/` |
-| `.installer/homelabber` | 1 x | `  find /opt/homelabarr-cli/apps/ -type f -name '*${APP}*' -exec cp "{}" $basefolder/$compose \;` |
-| `.installer/homelabber` | 1 x | `# Visit homelabarr.com               #` |
-| `.installer/homelabber` | 1 x | `envmigrate="$homelabarr/apps/.subactions/envmigrate.sh"` |
-| `.installer/homelabber` | 1 x | `homelabarr="/opt/homelabarr-cli"` |
-| `.installer/homelabber` | 2 x | `homelabarr=/opt/homelabarr` |
-| `.installer/homelabber` | 1 x | `if [[ -d ${homelabarr} ]];then` |
-| `.installer/ubuntu.sh` | 1 x | `      cd /opt/homelabarr/${LOCATION} && $(command -v bash) install.sh` |
-| `.installer/ubuntu.sh` | 1 x | `   # Support both traditional /opt/homelabarr and current directory` |
-| `.installer/ubuntu.sh` | 1 x | `   if [[ -d "/opt/homelabarr/${LOCATION}" ]]; then` |
-| `.installer/ubuntu.sh` | 1 x | `# Docker Maintainer smashingtags    #` |
-| `.installer/ubuntu.sh` | 1 x | `file=/opt/homelabarr/.installer/homelabber` |
-| `.installer/ubuntu.sh` | 1 x | `if [[ -f "/bin/homelabarr-cli" ]];then` |
-| `.installer/ubuntu.sh` | 1 x | `store2=/usr/bin/homelabarr-cli` |
-| `.installer/ubuntu.sh` | 1 x | `store=/bin/homelabarr-cli` |
+| `.installer/homelabber` | 1 x | `echo "The HomelabARR terminal menu is gone. Use the dashboard, or see https://wiki.homelabarr.com"` |
 | `.zap/scan-config.yml` | 1 x | `    - https://dev.homelabarr.com` |
 | `.zap/scan-config.yml` | 1 x | `    - https://dev.homelabarr.com/.*` |
 | `.zap/scan-config.yml` | 1 x | `    - https://dev.homelabarr.com/\.well-known/.*` |
@@ -852,18 +837,8 @@
 | `.zap/scan-config.yml` | 1 x | `  name: homelabarr-ce` |
 | `AGENTS.md` | 1 x | `  Do not touch the mobile app ('homelabarr-mobile').` |
 | `Makefile` | 1 x | `encrypt-db:      ; docker compose exec backend bash scripts/encrypt-db.sh /app/data/homelabarr.db /run/secrets/sqlcipher` |
-| `PRIVACY.md` | 1 x | `**To turn it off**, set 'ANALYTICS=off' on the frontend container (in '.env' next to 'homelabarr.yml', or as a container` |
+| `PRIVACY.md` | 1 x | `Or set 'ANALYTICS=off' on the frontend container (in '.env' next to 'homelabarr.yml', or as a container variable) and re` |
 | `PRIVACY.md` | 1 x | `The public demo at demo.homelabarr.com reports the same things, except that each visitor's browser keeps its own random ` |
-| `apps/.installer/ubuntu.sh` | 1 x | `     buildapp=$(ls -1p /opt/homelabarr/apps/${section}/ \| $(command -v sed) -e 's/.yml//g' \| grep -x $typed)` |
-| `apps/.installer/ubuntu.sh` | 1 x | `     checksection=$(ls -1p /opt/homelabarr/apps/ \| grep '/$' \| $(command -v sed) 's/\/$//' \| grep -x $section)` |
-| `apps/.installer/ubuntu.sh` | 3 x | `   appfolder=/opt/homelabarr/apps/` |
-| `apps/.installer/ubuntu.sh` | 2 x | `  --exclude-from=/opt/homelabarr/apps/.backup/backup_excludes \` |
-| `apps/.installer/ubuntu.sh` | 1 x | `  appfolder="/opt/homelabarr/apps"` |
-| `apps/.installer/ubuntu.sh` | 1 x | `# Docker Maintainer homelabarr      #` |
-| `apps/.installer/ubuntu.sh` | 1 x | `# Docker owned homelabarr           #` |
-| `apps/.installer/ubuntu.sh` | 1 x | `appfolder="/opt/homelabarr/apps"` |
-| `apps/.installer/ubuntu.sh` | 1 x | `buildshow=$(ls -1p /opt/homelabarr/apps/ \| grep '/$' \| $(command -v sed) 's/\/$//')` |
-| `apps/.installer/ubuntu.sh` | 1 x | `buildshow=$(ls -1p /opt/homelabarr/apps/${section}/ \| sed -e 's/.yml//g' )` |
 | `chaos/experiments/01-pod-kill-backend.md` | 1 x | `1. 'curl -s https://dev.homelabarr.com/api/health' returns '{"ok":true}'` |
 | `chaos/experiments/01-pod-kill-backend.md` | 1 x | `3. Honey probe 'curl -s https://dev.homelabarr.com/wp-login.php' returns 9-byte "Not Found"` |
 | `chaos/experiments/01-pod-kill-backend.md` | 1 x | `docker kill homelabarr-demo-backend` |
@@ -1594,7 +1569,7 @@
 | `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Choosing between systems?** [Compare HomelabARR with CasaOS, Umbrel and Unraid](https://homelabarr.com/compare).` |
 | `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Help:** [Discord](https://discord.gg/Pc7mXX786x) or [r/homelabarr](https://www.reddit.com/r/homelabarr/).` |
 | `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Security:** [how to report a problem](https://github.com/imogenlabs/homelabarr-ce/blob/main/SECURITY.md).` |
-| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Usage data:** HomelabARR sends anonymous usage data unless you set 'ANALYTICS=off'. [See exactly what is sent](https` |
+| `docs/docker-hub/homelabarr-backend.md` | 1 x | `- **Usage data:** HomelabARR sends anonymous usage data unless you turn it off in Settings or set 'ANALYTICS=off'. [See ` |
 | `docs/docker-hub/homelabarr-backend.md` | 1 x | `- The same images are on GitHub: 'ghcr.io/imogenlabs/homelabarr-backend'.` |
 | `docs/docker-hub/homelabarr-backend.md` | 1 x | `This is the server behind the dashboard. It reads the app catalog, deploys and manages your apps, and handles sign-in. I` |
 | `docs/docker-hub/homelabarr-backend.md` | 1 x | `Want to do each step yourself? Follow the [install guide](https://wiki.homelabarr.com/guides/quick-start/).` |
@@ -1603,7 +1578,7 @@
 | `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Choosing between systems?** [Compare HomelabARR with CasaOS, Umbrel and Unraid](https://homelabarr.com/compare).` |
 | `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Help:** [Discord](https://discord.gg/Pc7mXX786x) or [r/homelabarr](https://www.reddit.com/r/homelabarr/).` |
 | `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Security:** [how to report a problem](https://github.com/imogenlabs/homelabarr-ce/blob/main/SECURITY.md).` |
-| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Usage data:** HomelabARR sends anonymous usage data unless you set 'ANALYTICS=off'. [See exactly what is sent](https` |
+| `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- **Usage data:** HomelabARR sends anonymous usage data unless you turn it off in Settings or set 'ANALYTICS=off'. [See ` |
 | `docs/docker-hub/homelabarr-frontend.md` | 1 x | `- The same images are on GitHub: 'ghcr.io/imogenlabs/homelabarr-frontend'.` |
 | `docs/docker-hub/homelabarr-frontend.md` | 1 x | `This is the dashboard you open in your browser. It needs [homelabarr-backend](https://hub.docker.com/r/smashingtags/home` |
 | `docs/docker-hub/homelabarr-frontend.md` | 1 x | `Want to do each step yourself? Follow the [install guide](https://wiki.homelabarr.com/guides/quick-start/).` |
@@ -1677,22 +1652,30 @@
 | `tests/walkthrough/check.sh` | 1 x | `password=$(sudo cat /opt/homelabarr/secrets/default_admin_password)` |
 | `tests/walkthrough/check.sh` | 1 x | `port=$(sudo docker inspect -f '{{range (index .HostConfig.PortBindings "8080/tcp")}}{{.HostPort}}{{end}}' homelabarr-fro` |
 | `tests/walkthrough/check.sh` | 1 x | `sudo docker restart homelabarr-backend >/dev/null` |
+| `tests/walkthrough/older-install.sh` | 1 x | `  printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" \|` |
 | `tests/walkthrough/older-install.sh` | 1 x | `(cd /opt/homelabarr && sudo env FRONTEND_PORT=127.0.0.1:8085 CORS_ORIGIN="$CORS_ORIGIN" ALLOW_PLAIN_HTTP=true SQLCIPHER_` |
+| `tests/walkthrough/older-install.sh` | 1 x | `[[ ! -e /usr/local/bin/homelabarr-cli ]] \|\| { echo "CHECK FAILED: the old terminal menu is still there"; exit 1; }` |
 | `tests/walkthrough/older-install.sh` | 1 x | `[[ $(sudo docker port homelabarr-frontend 8080/tcp \| head -n 1) == *:8085 ]] \|\| { echo "CHECK FAILED: it runs on anot` |
 | `tests/walkthrough/older-install.sh` | 1 x | `[[ $(sudo docker port homelabarr-frontend 8080/tcp) == 127.0.0.1:8085 ]] \|\| { echo "CHECK FAILED: it opened the dashbo` |
+| `tests/walkthrough/older-install.sh` | 1 x | `back=$(git -C /opt/homelabarr tag -l 'v*' --sort=-v:refname \| grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \| grep -v '^v99' \| ` |
 | `tests/walkthrough/older-install.sh` | 1 x | `cd /opt/homelabarr` |
+| `tests/walkthrough/older-install.sh` | 1 x | `echo 'echo mine' \| sudo tee /usr/bin/homelabarr-cli >/dev/null` |
+| `tests/walkthrough/older-install.sh` | 1 x | `git show v2.9.0:.installer/homelabber \| sudo tee /usr/local/bin/homelabarr-cli >/dev/null` |
+| `tests/walkthrough/older-install.sh` | 1 x | `grep -q mine /usr/bin/homelabarr-cli \|\| { echo "CHECK FAILED: it removed a command that is not ours"; exit 1; }` |
 | `tests/walkthrough/older-install.sh` | 1 x | `grep -qx "CORS_ORIGIN=$CORS_ORIGIN" /opt/homelabarr/.env \|\| { echo "CHECK FAILED: it changed the address"; exit 1; }` |
 | `tests/walkthrough/older-install.sh` | 1 x | `grep -qx "FRONTEND_PORT=8085" /opt/homelabarr/.env \|\| { echo "CHECK FAILED: it changed the port"; exit 1; }` |
 | `tests/walkthrough/older-install.sh` | 1 x | `grep -qx "SQLCIPHER_KEY_FILE=$SQLCIPHER_KEY_FILE" /opt/homelabarr/.env \|\| { echo "CHECK FAILED: it lost the database k` |
+| `tests/walkthrough/older-install.sh` | 1 x | `image() { sudo docker inspect -f '{{.Image}}' homelabarr-backend; }` |
+| `tests/walkthrough/older-install.sh` | 1 x | `saved=$(sudo sh -c 'ls /opt/homelabarr/backups/before-update-*.tar.gz' \| tail -n 1)` |
+| `tests/walkthrough/older-install.sh` | 1 x | `sed -i '/^HOMELABARR_VERSION=/d' /opt/homelabarr/.env` |
 | `tests/walkthrough/older-install.sh` | 1 x | `sed -i 's/^FRONTEND_PORT=.*/FRONTEND_PORT="8085" # my port/' /opt/homelabarr/.env` |
 | `tests/walkthrough/older-install.sh` | 1 x | `sudo -E docker compose -f homelabarr.yml up -d` |
 | `tests/walkthrough/older-install.sh` | 1 x | `sudo chown -R "$USER": /opt/homelabarr` |
 | `tests/walkthrough/older-install.sh` | 1 x | `sudo git clone -q https://github.com/imogenlabs/homelabarr-ce.git /opt/homelabarr` |
 | `tests/walkthrough/older-install.sh` | 1 x | `sudo rm /opt/homelabarr/.env` |
+| `tests/walkthrough/older-install.sh` | 1 x | `sudo tar -tzf "$saved" \| grep -q 'homelabarr-data/.*\.db$' \|\| { echo "CHECK FAILED: the saved copy has no database"; ` |
+| `tests/walkthrough/older-install.sh` | 1 x | `tagged() { sudo docker image inspect -f '{{.Id}}' "ghcr.io/imogenlabs/homelabarr-backend:$1"; }` |
 | `tests/walkthrough/traefik.sh` | 1 x | `printf '{"username":"admin","password":"%s"}' "$(sudo cat /opt/homelabarr/secrets/default_admin_password)" \|` |
-| `traefik/installer/ubuntu.sh` | 2 x | `   envmigrate="/opt/homelabarr/apps/.subactions/envmigrate.sh"` |
-| `traefik/installer/ubuntu.sh` | 1 x | `   source="/opt/homelabarr/traefik/templates/"` |
-| `traefik/templates/compose/docker-compose.yml` | 1 x | `    image: 'smashingtags/cf-companion:latest'` |
 
 ---
 
